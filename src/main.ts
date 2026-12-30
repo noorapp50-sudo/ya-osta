@@ -714,7 +714,9 @@ async function boot(): Promise<void> {
         // keep the on-foot camera out of walls: shorten the boom on a hit
         const boomDir = new THREE.Vector3(Math.sin(heroHeading), 0, Math.cos(heroHeading)).multiplyScalar(-1);
         const ray = new RAPIER.Ray({ x: eye.x, y: eye.y, z: eye.z }, { x: boomDir.x, y: 0.12, z: boomDir.z });
-        const hit = world.castRay(ray, 4.2, true, undefined, undefined, undefined, vehicle.body);
+        // the ray starts inside the hero's own capsule, so skip it and the taxi:
+        // without that it hits at zero distance and glues the camera to the head
+        const hit = world.castRay(ray, 4.2, true, undefined, undefined, heroBody.body.collider(0), vehicle.body);
         const boom = hit ? Math.max(1.1, hit.timeOfImpact - 0.25) : 4.2;
         rig.updateFoot(hero.root.position.clone(), heroHeading, frameDt, boom);
         }
