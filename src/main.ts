@@ -234,6 +234,9 @@ function loadTaxiModel(taxi: TaxiVisual): void {
       // keeps the chassis origin where the physics body sits, so drop the model to
       // put its wheel arches on the wheels main.ts positions.
       model.position.y = -0.64;
+      // the modelled body reads as a limousine beside the physics box: pull the
+      // rear in and drop the roof line a touch so it sits like a 90s saloon
+      model.scale.set(1, 0.97, 0.93);
       taxi.shell.add(model);
       (window as unknown as { __TAXIMODEL__: unknown }).__TAXIMODEL__ = model;
     },
@@ -292,7 +295,8 @@ async function boot(): Promise<void> {
   canvasHost.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xc9d6de, 0.00024);
+  // a lighter haze: the far blocks have to stay readable as buildings
+  scene.fog = new THREE.FogExp2(0xc9d6de, 0.00016);
   const sky = buildSky(scene);
 
   const pmrem = new THREE.PMREMGenerator(renderer);

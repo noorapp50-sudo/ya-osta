@@ -121,8 +121,15 @@ export function figure(): Figure {
     hips: bucket(hipParts),
     legL: bucket(legParts(-1)),
     legR: bucket(legParts(1)),
-    shoeL: bucket([box(0.115, 0.075, 0.26, -0.085, 0.038, 0.035)]),
-    shoeR: bucket([box(0.115, 0.075, 0.26, 0.085, 0.038, 0.035)]),
+    // an ankle and a sole, so the shoe joins the leg instead of floating
+    shoeL: bucket([
+      box(0.105, 0.13, 0.11, -0.085, 0.075, 0),
+      box(0.115, 0.06, 0.27, -0.085, 0.03, 0.045),
+    ]),
+    shoeR: bucket([
+      box(0.105, 0.13, 0.11, 0.085, 0.075, 0),
+      box(0.115, 0.06, 0.27, 0.085, 0.03, 0.045),
+    ]),
     hair: bucket(hairParts),
   };
 }
