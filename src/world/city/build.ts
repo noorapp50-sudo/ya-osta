@@ -678,17 +678,26 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     chunked(openShops, unit, recessDark, (sp, mesh, i) => {
       place(mesh, i, sp, -1.22, 0, 3.24, sp.w, 0.14, 2.5);
     }, false);
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 0.9 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -1.22, 0, 0.05, sp.w * 0.96, 0.1, 2.5);
+    }, false);
     // a warm strip light on the ceiling of the recess
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 1.6, roughness: 0.6 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.1, 0, 3.12, sp.w * 0.6, 0.08, 0.34);
     }, false);
     // stock on the back wall, and a counter in front of it
     const stockGeo = mergeGeometries(
-      [1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.06, 0.34).translate(0, y, -2.3)),
+      [1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.09, 0.36).translate(0, y, -2.3)),
       false,
     ) ?? new THREE.BoxGeometry(1, 0.06, 0.34);
     chunked(openShops, stockGeo, new THREE.MeshStandardMaterial({ color: 0x7d5a35, roughness: 0.88 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0, 0, 0, sp.w * 0.72, 1, 1);
+    }, false);
+    // boxes and tins on the shelves, so the stock reads as goods
+    const goodsCols = [0xc0392b, 0x2e7d4f, 0xd4a017, 0x2f6f8a, 0xb03a2e, 0x8e6bb0];
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -2.28, 0, 1.44, sp.w * 0.6, 0.24, 0.26);
+      mesh.setColorAt(i, new THREE.Color(goodsCols[sp.k % goodsCols.length]));
     }, false);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.8 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5);
@@ -779,10 +788,18 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         });
       }
     }
-    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0xcbbfa6, roughness: 0.92 }), (sw, mesh, i) => {
+    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0xa89a80, roughness: 0.92 }), (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 1.8, sw.z);
       scale.set(0.2, 3.6, sw.w);
+      m.compose(pos, qq, scale);
+      mesh.setMatrixAt(i, m);
+    }, false);
+    // a floor band on the side walls so they are not one blank face
+    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8d8069, roughness: 0.95 }), (sw, mesh, i) => {
+      const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
+      pos.set(sw.x, 2.95, sw.z);
+      scale.set(0.24, 0.18, sw.w);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
