@@ -665,8 +665,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const facadeOf = (b: { x: number; z: number; style: number }): number => {
     const h = Math.abs(Math.sin(b.x * 12.9898 + b.z * 78.233) * 43758.5453) % 1;
     if (b.style === 4) return 6; // warehouses are grey concrete
-    if (h < 0.18) return 5; // brick red
-    if (h < 0.38) return 6; // grey
+    if (h < 0.24) return 5; // brick red
+    if (h < 0.52) return 6; // grey
     return b.style;
   };
 
@@ -691,7 +691,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       scale.set(spec.width, Math.max(2, spec.height - lift), spec.depth);
       m.compose(pos, q, scale);
       inst.setMatrixAt(i, m);
-      inst.setColorAt(i, new THREE.Color(spec.colour));
+      // every wall in a street was painted at a different time: a stable
+      // hash tints each building a little warmer or cooler than its style
+      const th = Math.abs(Math.sin(spec.x * 7.31 + spec.z * 3.17) * 24571.13) % 1;
+      const tint = new THREE.Color(spec.colour);
+      tint.multiplyScalar(0.84 + th * 0.3);
+      tint.offsetHSL((th - 0.5) * 0.02, (th - 0.5) * 0.08, 0);
+      inst.setColorAt(i, tint);
 
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(spec.x, spec.height / 2, spec.z));
       colliders.push(
@@ -1064,7 +1070,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const sz = dir.x;
       for (let j = 0; j < count; j++) {
         const off = -frontage / 2 + w * (j + 0.5);
-        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.45 });
+        // open or shut has to be a property of the place, not of the page
+        // load: Math.random() gave a different street every refresh
+        const seed = Math.abs(Math.sin((fx + sx * off) * 12.9898 + (fz + sz * off) * 78.233) * 43758.5453) % 1;
+        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: seed < 0.62 });
       }
       for (let j = 0; j <= count; j++) {
         const off = -frontage / 2 + w * j;
@@ -1295,7 +1304,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // the shutter rolled up on its barrel under the sign
     const coilGeo = new THREE.CylinderGeometry(0.085, 0.085, 1, 10).rotateZ(Math.PI / 2);
     batchAdd(openShops, 'coil', coilGeo, 0xffffff, (sp, out) => out.copy(placeM(sp, 0.18, 0, 2.86, sp.w * 0.84, 1, 1)), 'shutter');
-    batchAdd(closedShops, 'shutter', unit, 0xffffff, (sp, out) => out.copy(placeM(sp, 0.15, -sp.w * 0.2, 1.35, sp.w * 0.36, 2.55, 0.09)), 'shutter');
+    const shutterTints = [0xffffff, 0xc0a184, 0xa8aeb2, 0x9aa894, 0xd8cbb4, 0xb08c72];
+    batchAdd(closedShops, 'shutter', unit, (sp) => shutterTints[sp.k % shutterTints.length], (sp, out) => out.copy(placeM(sp, 0.15, -sp.w * 0.2, 1.35, sp.w * 0.36, 2.55, 0.09)), 'shutter');
+    // a padlock, a notice pasted on the metal, a boarded panel: a shut shop is
+    // not one flat colour repeated down the street
+    batchAdd(closedShops.filter((sp) => sp.k % 3 === 0), 'padlock', unit, 0x3b3f42, (sp, out) => out.copy(placeM(sp, 0.2, -sp.w * 0.2, 0.62, 0.12, 0.16, 0.1)));
+    batchAdd(closedShops.filter((sp) => sp.k % 4 === 1), 'notice', unit, 0xe8e2cc, (sp, out) => out.copy(placeM(sp, 0.2, sp.w * 0.05, 1.9, 0.42, 0.3, 0.02)));
+    batchAdd(closedShops.filter((sp) => sp.k % 5 === 2), 'board', unit, 0x8a6a44, (sp, out) => out.copy(placeM(sp, 0.21, sp.w * 0.1, 1.5, sp.w * 0.34, 0.5, 0.04)));
     chunked(
       closedShops,
       unit,
@@ -1357,6 +1372,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // floor windows was a bare band of plaster the length of the block
     batchAdd(shops, 'cornice', unit, 0xc2b8a2, (sp, out) => out.copy(placeM(sp, 0.2, 0, 4.42, sp.w, 0.22, 0.34)));
     batchAdd(shops, 'stringCourse', unit, 0xb6ac96, (sp, out) => out.copy(placeM(sp, 0.16, 0, 4.06, sp.w, 0.1, 0.2)));
+    // the band above the signs was a bare strip of plaster the length of the
+    // block: a moulding, a row of vent grilles and a small plaque break it
+    batchAdd(shops, 'moulding', unit, 0xbdb29a, (sp, out) => out.copy(placeM(sp, 0.18, 0, 4.86, sp.w, 0.14, 0.26)));
+    batchAdd(shops, 'vent', unit, 0x6b6f72, (sp, out) => out.copy(placeM(sp, 0.19, -sp.w * 0.24, 5.2, 0.5, 0.34, 0.12)));
+    batchAdd(shops.filter((sp) => sp.k % 3 === 0), 'wallPlaque', unit, 0xe4ddc8, (sp, out) => out.copy(placeM(sp, 0.19, sp.w * 0.18, 5.2, 0.7, 0.4, 0.05)));
     buildBatches(plasterMat, 'plaster');
     buildBatches(new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), 'shutter');
     buildBatches(valMat, 'valance');
