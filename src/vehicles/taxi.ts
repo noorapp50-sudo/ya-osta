@@ -14,6 +14,7 @@ export interface TaxiVisual {
   headlights: THREE.MeshStandardMaterial;
   indicatorLights: THREE.MeshStandardMaterial;
   setBraking(braking: boolean): void;
+  setDoor(index: number, openAmount: number): void;
   setIndicators(side: 'none' | 'left' | 'right'): void;
   applyBodyRoll(lateralAcceleration: number): void;
 }
@@ -248,6 +249,12 @@ export function createTaxi(): TaxiVisual {
     indicatorLights,
     setBraking(braking: boolean) {
       brakeLights.emissiveIntensity = braking ? 2.4 : 0.35;
+    },
+    setDoor(index: number, openAmount: number) {
+      const door = doors[index];
+      if (!door) return;
+      const side = index % 2 === 0 ? -1 : 1;
+      door.rotation.y = side * openAmount * 1.05;
     },
     setIndicators(side: 'none' | 'left' | 'right') {
       indicatorLights.emissiveIntensity = side === 'none' ? 0.15 : 1.6;

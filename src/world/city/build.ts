@@ -5,33 +5,69 @@ import type { City } from './generator';
 import { asphaltTexture, sandTexture } from '../textures';
 
 function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
-  const w = 128;
-  const h = 128;
+  const size = 256;
   const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
+  c.width = size;
+  c.height = size;
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('2D context unavailable');
+
+  // plaster wall with vertical weathering streaks
   ctx.fillStyle = base;
-  ctx.fillRect(0, 0, w, h);
-  const cw = w / windows;
-  const ch = h / floors;
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 90; i++) {
+    const x = Math.random() * size;
+    ctx.fillStyle = `rgba(0,0,0,${0.015 + Math.random() * 0.04})`;
+    ctx.fillRect(x, Math.random() * size * 0.4, 1 + Math.random() * 2, size * (0.3 + Math.random() * 0.7));
+  }
+
+  const cw = size / windows;
+  const ch = size / floors;
+
   for (let f = 0; f < floors; f++) {
+    // floor slab line
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.fillRect(0, f * ch, size, 2);
     for (let i = 0; i < windows; i++) {
-      const x = i * cw + cw * 0.22;
-      const y = f * ch + ch * 0.2;
-      ctx.fillStyle = Math.random() < 0.18 ? lit : '#2a2f33';
-      ctx.fillRect(x, y, cw * 0.56, ch * 0.52);
+      const x = i * cw + cw * 0.16;
+      const y = f * ch + ch * 0.18;
+      const w = cw * 0.68;
+      const h = ch * 0.58;
+
+      // reveal / frame
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+      ctx.fillStyle = '#c9c3b4';
+      ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+
+      // glass: vertical gradient with a sky reflection at the top
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      const isLit = Math.random() < 0.16;
+      if (isLit) {
+        grad.addColorStop(0, lit);
+        grad.addColorStop(1, '#c9a44e');
+      } else {
+        grad.addColorStop(0, '#4d5b63');
+        grad.addColorStop(0.45, '#2b353b');
+        grad.addColorStop(1, '#1c2429');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+
+      // mullion and sill shadow
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(x + w / 2 - 1, y, 2, h);
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(x - 2, y + h + 1, w + 4, 3);
+
+      // occasional shutters or AC unit
+      if (Math.random() < 0.18) {
+        ctx.fillStyle = '#9aa0a3';
+        ctx.fillRect(x + w * 0.15, y + h + 4, w * 0.5, h * 0.22);
+      }
     }
   }
-  ctx.strokeStyle = 'rgba(0,0,0,0.18)';
-  ctx.lineWidth = 2;
-  for (let f = 1; f < floors; f++) {
-    ctx.beginPath();
-    ctx.moveTo(0, f * ch);
-    ctx.lineTo(w, f * ch);
-    ctx.stroke();
-  }
+
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -227,6 +263,30 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     shops.receiveShadow = true;
     awnings.castShadow = true;
     group.add(shops, awnings);
+  }
+
+  if (shopBuildings.length) {
+    const signMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.5 });
+    const signs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), signMat, shopBuildings.length);
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x101014, roughness: 0.5, metalness: 0.2 });
+    const doors = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), doorMat, shopBuildings.length);
+    const signColours = [0xffd98a, 0x9be7c4, 0xffb3a7, 0xa7d8ff, 0xffe08a];
+    shopBuildings.forEach((spec, i) => {
+      pos.set(spec.x, 3.05, spec.z - spec.depth / 2 - 0.06);
+      e.set(0, 0, 0);
+      q.setFromEuler(e);
+      scale.set(spec.width * 0.72, 0.7, 0.12);
+      m.compose(pos, q, scale);
+      signs.setMatrixAt(i, m);
+      signs.setColorAt(i, new THREE.Color(signColours[i % signColours.length]));
+
+      pos.set(spec.x, 1.1, spec.z - spec.depth / 2 - 0.05);
+      scale.set(Math.min(2.2, spec.width * 0.34), 2.2, 0.1);
+      m.compose(pos, q, scale);
+      doors.setMatrixAt(i, m);
+    });
+    if (signs.instanceColor) signs.instanceColor.needsUpdate = true;
+    group.add(signs, doors);
   }
 
   const tanks = city.buildings.filter((b) => b.height > 9 && (b.x + b.z) % 3 < 1.4);

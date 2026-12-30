@@ -1,5 +1,10 @@
 # Known issues
 
+## Placeholder art that must be replaced (Seif's call, 2026-12-30)
+
+- **The driver on foot is a placeholder.** He is a box torso with a sphere head and stick legs. He will be on screen the whole game, so he must be replaced with a real character: proper head with face, hands with fingers, Egyptian clothing (galabeya, shirt and trousers, hijab variants), and real walk, run, sit, enter-car and door animations. Plan: build the character in Blender and retarget Mixamo animations (Mixamo is allowed by the brief), or use a Mixamo humanoid outright. Until then the placeholder stays and is labelled as such in the UI.
+- **Building windows are a painted texture**, not geometry: no real frames, mullions or glass. Ground floors have a shop band, a door and a lit sign now, but no shop openings with interiors. Replacing the facade with modelled window frames, balconies and shop openings is part of the city detail pass.
+
 ## Milestone 2 (current build)
 
 - Buildings are single boxes with a repeating facade texture: no balconies, shop fronts, signs, roofs or interiors yet.

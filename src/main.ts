@@ -199,6 +199,11 @@ async function boot(): Promise<void> {
   const heroBody = new HeroController(world, { x: start.x - 2.6, y: 1.1, z: start.z });
   let mode: 'foot' | 'driving' = 'foot';
   let heroHeading = 0;
+  // door 0 is the driver door (left front); it animates open on enter/exit
+  let doorTarget = 0;
+  let doorAmount = 0;
+  let pendingMode: 'foot' | 'driving' | null = null;
+  let modeTimer = 0;
   const prompt = document.getElementById('prompt');
 
   const carPosition = () => {
@@ -216,20 +221,34 @@ async function boot(): Promise<void> {
   };
 
   const enterCar = () => {
-    if (mode === 'driving') return;
+    if (mode === 'driving' || pendingMode) return;
     if (carPosition().distanceTo(new THREE.Vector3(heroBody.position.x, carPosition().y, heroBody.position.z)) > 4.2) return;
-    mode = 'driving';
-    hero.setVisible(false);
-    rig.set('chase');
+    pendingMode = 'driving';
+    modeTimer = 0;
+    doorTarget = 1;
     if (prompt) prompt.classList.add('hidden');
   };
 
   const exitCar = () => {
-    if (mode === 'foot') return;
-    mode = 'foot';
-    hero.setVisible(true);
-    placeHeroBesideCar();
-    rig.set('chase');
+    if (mode === 'foot' || pendingMode) return;
+    pendingMode = 'foot';
+    modeTimer = 0;
+    doorTarget = 1;
+  };
+
+  const finishModeChange = () => {
+    if (pendingMode === 'driving') {
+      mode = 'driving';
+      hero.setVisible(false);
+      rig.set('chase');
+    } else if (pendingMode === 'foot') {
+      mode = 'foot';
+      hero.setVisible(true);
+      placeHeroBesideCar();
+      rig.set('chase');
+    }
+    pendingMode = null;
+    doorTarget = 0;
   };
 
   const toggleVehicle = () => {
@@ -297,7 +316,11 @@ async function boot(): Promise<void> {
     1 / 60,
     (dt) => {
       const controls = input.state();
-      if (mode === 'driving') {
+      if (pendingMode) {
+        modeTimer += dt;
+        if (modeTimer > 0.55) finishModeChange();
+        vehicle.update(dt, { throttle: 0, brake: 0.5, steer: 0, handbrake: true });
+      } else if (mode === 'driving') {
         vehicle.update(dt, controls);
       } else {
         // parked car: hold the brakes so it cannot creep
@@ -320,6 +343,8 @@ async function boot(): Promise<void> {
       world.step();
     },
     (_alpha, frameDt) => {
+      doorAmount += (doorTarget - doorAmount) * Math.min(1, frameDt * 7);
+      taxi.setDoor(0, doorAmount);
       syncTaxi(taxi, vehicle);
       const t = vehicle.body.translation();
       const r = vehicle.body.rotation();
