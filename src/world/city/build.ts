@@ -82,9 +82,38 @@ function facadeTexture(windows: number, floors: number, base: string, lit: strin
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, w, h);
 
+      // not every window in a block of flats is the same window: some have a
+      // curtain half drawn, some are behind a closed wooden shutter, some have
+      // no mullion at all. Without this the whole facade reads as one grid.
+      const roll = Math.random();
+      if (roll < 0.26) {
+        const curtains = ['#c9bda2', '#8f9f88', '#a8988c', '#b4b8bd', '#9c8f7a', '#7f8f9c'];
+        ctx.fillStyle = curtains[Math.floor(Math.random() * curtains.length)];
+        const drop = 0.45 + Math.random() * 0.55;
+        ctx.globalAlpha = 0.86;
+        ctx.fillRect(x, y, w, h * drop);
+        ctx.globalAlpha = 1;
+        // the gap where the two curtains part
+        if (Math.random() < 0.6) {
+          ctx.fillStyle = 'rgba(20,26,30,0.75)';
+          ctx.fillRect(x + w * 0.42, y, w * 0.16, h * drop);
+        }
+      } else if (roll < 0.36) {
+        ctx.fillStyle = '#6d5636';
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        for (let k = 0; k < 9; k++) ctx.fillRect(x, y + (h / 9) * k, w, 1.4);
+      } else if (roll < 0.52) {
+        // a dark room with the telly or a lamp on
+        ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,196,120,0.35)' : 'rgba(120,150,190,0.28)';
+        ctx.fillRect(x + w * 0.12, y + h * 0.2, w * 0.5, h * 0.6);
+      }
+
       // mullion and sill shadow
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
-      ctx.fillRect(x + w / 2 - 1, y, 2, h);
+      if (Math.random() < 0.62) {
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(x + w / 2 - 1, y, 2, h);
+      }
       ctx.fillStyle = 'rgba(0,0,0,0.28)';
       ctx.fillRect(x - 2, y + h + 1, w + 4, 3);
 
@@ -902,7 +931,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const sz = dir.x;
       for (let j = 0; j < count; j++) {
         const off = -frontage / 2 + w * (j + 0.5);
-        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.55 });
+        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.72 });
       }
       for (let j = 0; j <= count; j++) {
         const off = -frontage / 2 + w * j;
@@ -980,7 +1009,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // the open shop is a recess cut into the building: back wall 2.5 m in,
     // dark side walls and ceiling, a lit panel on the ceiling, stock on the
     // shelves. This is what separates a shop from a wall painted beige.
-    const recessWall = new THREE.MeshStandardMaterial({ color: 0x6d6257, roughness: 0.92 });
+    const recessWall = new THREE.MeshStandardMaterial({ color: 0x8b7f6e, roughness: 0.92, emissive: 0x2a2118, emissiveIntensity: 0.55 });
     const recessDark = new THREE.MeshStandardMaterial({ color: 0x4a423a, roughness: 0.95 });
     chunked(openShops, unit, recessWall, (sp, mesh, i) => {
       place(mesh, i, sp, -2.45, 0, 1.65, sp.w * 0.94, 3.3, 0.12);
@@ -997,7 +1026,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       place(mesh, i, sp, -1.22, 0, 0.05, sp.w * 0.96, 0.1, 2.5);
     }, false);
     // a warm strip light on the ceiling of the recess
-    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 1.6, roughness: 0.6 }), (sp, mesh, i) => {
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 2.6, roughness: 0.6 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.1, 0, 3.12, sp.w * 0.6, 0.08, 0.34);
     }, false);
     // stock on the back wall, and a counter in front of it
