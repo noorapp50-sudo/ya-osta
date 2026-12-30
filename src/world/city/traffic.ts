@@ -1,8 +1,11 @@
-// Street traffic for milestone 4: cars that follow the road graph in their own
-// lane. One instanced mesh for the whole fleet, so the city pays one draw call.
+// Street traffic for milestone 4: three kinds of vehicle (saloon, microbus,
+// small truck) that follow the road graph in their own lane. Each kind is one
+// instanced mesh, so the whole fleet costs three draw calls.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { City } from './generator';
+
+type Kind = 'saloon' | 'microbus' | 'truck';
 
 interface Car {
   road: number;
@@ -10,6 +13,7 @@ interface Car {
   speed: number;
   lane: 1 | -1;
   dir: 1 | -1;
+  kind: Kind;
 }
 
 export interface TrafficField {
@@ -18,75 +22,136 @@ export interface TrafficField {
   readonly count: number;
 }
 
-const COUNT = 26;
+const FLEET: Array<{ kind: Kind; count: number; paints: number[] }> = [
+  { kind: 'saloon', count: 14, paints: [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f3a46] },
+  { kind: 'microbus', count: 7, paints: [0xe8e4dc, 0xdfe7ee, 0xd9cbb2, 0xc9d8e4] },
+  { kind: 'truck', count: 5, paints: [0xd8d2c4, 0x9fb7c9, 0xbfc6c2] },
+];
 const RANGE = 150;
-const PAINTS = [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f3a46];
 
-function carGeometry(): THREE.BufferGeometry {
+function wheels(halfTrack: number, axleFront: number, axleRear: number, radius: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const body = new THREE.BoxGeometry(1.70, 0.56, 3.90);
-  body.translate(0, 0.60, 0);
-  parts.push(body);
-  const cabin = new THREE.BoxGeometry(1.46, 0.52, 1.85);
-  cabin.translate(0, 1.10, -0.10);
-  parts.push(cabin);
-  // glazing band, so the car reads as a car and not a concrete block
-  const glass = new THREE.BoxGeometry(1.50, 0.34, 1.80);
-  glass.translate(0, 1.14, -0.10);
-  parts.push(glass);
-  const merged = mergeGeometries(parts, false);
-  parts.forEach((p) => p.dispose());
-
-  const geo = merged ?? new THREE.BoxGeometry(1.7, 1.4, 4);
-  // wheels, merged into the same geometry with a second material group
-  const wheels: THREE.BufferGeometry[] = [];
-  for (const x of [-0.82, 0.82]) {
-    for (const z of [-1.32, 1.30]) {
-      const w = new THREE.CylinderGeometry(0.33, 0.33, 0.20, 10);
+  for (const x of [-halfTrack, halfTrack]) {
+    for (const z of [axleFront, axleRear]) {
+      const w = new THREE.CylinderGeometry(radius, radius, 0.22, 10);
       w.rotateZ(Math.PI / 2);
-      w.translate(x, 0.33, z);
-      wheels.push(w);
+      w.translate(x, radius, z);
+      parts.push(w);
     }
   }
-  const wheelGeo = mergeGeometries(wheels, false);
-  wheels.forEach((w) => w.dispose());
-  if (!wheelGeo) return geo;
-  const combined = mergeGeometries([geo, wheelGeo], true);
-  geo.dispose();
-  wheelGeo.dispose();
-  return combined ?? geo;
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged ?? new THREE.BufferGeometry();
 }
+
+function saloon(): THREE.BufferGeometry {
+  const paint: THREE.BufferGeometry[] = [];
+  const body = new THREE.BoxGeometry(1.70, 0.54, 3.94);
+  body.translate(0, 0.58, 0);
+  paint.push(body);
+  const bonnet = new THREE.BoxGeometry(1.62, 0.22, 1.15);
+  bonnet.translate(0, 0.90, 1.34);
+  paint.push(bonnet);
+  const boot = new THREE.BoxGeometry(1.62, 0.24, 0.95);
+  boot.translate(0, 0.91, -1.42);
+  paint.push(boot);
+  const cabin = new THREE.BoxGeometry(1.50, 0.52, 1.86);
+  cabin.translate(0, 1.10, -0.08);
+  paint.push(cabin);
+  const glass = new THREE.BoxGeometry(1.53, 0.32, 1.80);
+  glass.translate(0, 1.16, -0.08);
+  const dark = new THREE.BoxGeometry(1.66, 0.14, 3.80);
+  dark.translate(0, 0.36, 0);
+  const wheelGeo = wheels(0.80, -1.32, 1.30, 0.32);
+  const paintGeo = mergeGeometries(paint, false);
+  paint.forEach((p) => p.dispose());
+  return mergeGeometries([paintGeo!, glass, dark, wheelGeo], true) ?? paintGeo!;
+}
+
+function microbus(): THREE.BufferGeometry {
+  const paint: THREE.BufferGeometry[] = [];
+  const body = new THREE.BoxGeometry(1.94, 1.44, 4.90);
+  body.translate(0, 1.05, 0);
+  paint.push(body);
+  const nose = new THREE.BoxGeometry(1.86, 0.62, 0.55);
+  nose.translate(0, 0.70, 2.52);
+  paint.push(nose);
+  const roof = new THREE.BoxGeometry(1.90, 0.10, 4.70);
+  roof.translate(0, 1.82, 0);
+  paint.push(roof);
+  const glass = new THREE.BoxGeometry(1.97, 0.52, 3.60);
+  glass.translate(0, 1.42, -0.25);
+  const windscreen = new THREE.BoxGeometry(1.80, 0.62, 0.10);
+  windscreen.translate(0, 1.36, 2.42);
+  const dark = new THREE.BoxGeometry(1.92, 0.22, 4.80);
+  dark.translate(0, 0.42, 0);
+  const wheelGeo = wheels(0.92, -1.55, 1.55, 0.36);
+  const paintGeo = mergeGeometries(paint, false);
+  paint.forEach((p) => p.dispose());
+  return mergeGeometries([paintGeo!, glass, windscreen, dark, wheelGeo], true) ?? paintGeo!;
+}
+
+function truck(): THREE.BufferGeometry {
+  const paint: THREE.BufferGeometry[] = [];
+  const cab = new THREE.BoxGeometry(1.86, 1.34, 1.70);
+  cab.translate(0, 1.02, 1.62);
+  paint.push(cab);
+  const bed = new THREE.BoxGeometry(1.90, 0.90, 2.90);
+  bed.translate(0, 0.94, -0.85);
+  paint.push(bed);
+  const chassis = new THREE.BoxGeometry(1.70, 0.24, 5.00);
+  chassis.translate(0, 0.46, 0);
+  paint.push(chassis);
+  const glass = new THREE.BoxGeometry(1.70, 0.52, 0.12);
+  glass.translate(0, 1.34, 2.46);
+  const dark = new THREE.BoxGeometry(1.88, 0.22, 5.00);
+  dark.translate(0, 0.30, 0);
+  const wheelGeo = wheels(0.86, -1.45, 1.65, 0.38);
+  const paintGeo = mergeGeometries(paint, false);
+  paint.forEach((p) => p.dispose());
+  return mergeGeometries([paintGeo!, glass, dark, wheelGeo], true) ?? paintGeo!;
+}
+
+const BUILDERS: Record<Kind, () => THREE.BufferGeometry> = { saloon, microbus, truck };
 
 export function createTraffic(city: City): TrafficField {
   const group = new THREE.Group();
-  const mesh = new THREE.InstancedMesh(
-    carGeometry(),
-    [
-      new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2 }),
-      new THREE.MeshStandardMaterial({ color: 0x1b1f22, roughness: 0.9 }),
-    ],
-    COUNT,
-  );
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  group.add(mesh);
-
+  const total = FLEET.reduce((sum, f) => sum + f.count, 0);
   const cars: Car[] = [];
-  const colour = new THREE.Color();
-  for (let i = 0; i < COUNT; i++) {
-    cars.push({
-      road: Math.floor(Math.random() * city.roads.length),
-      t: Math.random(),
-      speed: 7 + Math.random() * 6,
-      lane: Math.random() < 0.5 ? -1 : 1,
-      dir: Math.random() < 0.5 ? -1 : 1,
-    });
-    colour.setHex(PAINTS[Math.floor(Math.random() * PAINTS.length)]);
-    mesh.setColorAt(i, colour);
+  const meshes: Array<{ kind: Kind; mesh: THREE.InstancedMesh; slots: number[] }> = [];
+
+  const paintMat = new THREE.MeshStandardMaterial({ roughness: 0.48, metalness: 0.22 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x20272c, roughness: 0.25, metalness: 0.1 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.85 });
+  const rubberMat = new THREE.MeshStandardMaterial({ color: 0x121314, roughness: 0.95 });
+
+  let index = 0;
+  for (const spec of FLEET) {
+    const mesh = new THREE.InstancedMesh(BUILDERS[spec.kind](), [paintMat, glassMat, darkMat, rubberMat], spec.count);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    const slots: number[] = [];
+    const colour = new THREE.Color();
+    for (let i = 0; i < spec.count; i++) {
+      cars.push({
+        road: Math.floor(Math.random() * city.roads.length),
+        t: Math.random(),
+        speed: 7 + Math.random() * 6,
+        lane: Math.random() < 0.5 ? -1 : 1,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        kind: spec.kind,
+      });
+      colour.setHex(spec.paints[Math.floor(Math.random() * spec.paints.length)]);
+      mesh.setColorAt(i, colour);
+      slots.push(index++);
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    meshes.push({ kind: spec.kind, mesh, slots });
   }
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  void total;
 
   const reseed = (c: Car, focus: THREE.Vector3): void => {
     let best = -1;
@@ -116,6 +181,7 @@ export function createTraffic(city: City): TrafficField {
   const up = new THREE.Vector3(0, 1, 0);
 
   const update = (dt: number, focus: THREE.Vector3): void => {
+    const local = new Map<Kind, number>();
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i];
       let road = city.roads[c.road];
@@ -145,10 +211,13 @@ export function createTraffic(city: City): TrafficField {
       const heading = Math.atan2(dx * c.dir, dz * c.dir);
       quat.setFromAxisAngle(up, heading);
       matrix.compose(pos, quat, scale);
-      mesh.setMatrixAt(i, matrix);
+      const entry = meshes.find((m) => m.kind === c.kind)!;
+      const slot = local.get(c.kind) ?? 0;
+      entry.mesh.setMatrixAt(slot, matrix);
+      local.set(c.kind, slot + 1);
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    for (const entry of meshes) entry.mesh.instanceMatrix.needsUpdate = true;
   };
 
-  return { group, update, count: COUNT };
+  return { group, update, count: cars.length };
 }
