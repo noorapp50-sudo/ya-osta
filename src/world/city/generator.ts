@@ -320,7 +320,9 @@ export function generateCity(params: CityParams): City {
     roads,
     buildings,
     props,
-    spawn: { x: spawnX, z: spawnZ, heading: 0 },
+    // start mid-block, not on the junction: a cab sitting in the middle of a
+    // crossing reads as a bug in every screenshot
+    spawn: { x: spawnX + 72, z: spawnZ, heading: 0 },
     districtAt,
   };
 }
