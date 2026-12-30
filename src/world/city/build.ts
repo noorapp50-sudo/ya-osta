@@ -1446,14 +1446,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         doorBits.push({ x: dx, y: 0, z: dz, yaw: wd.yaw });
         plaqueBits.push({ x: wd.x + lx * (t + 1.12) + wd.nx * 0.12, y: 1.9, z: wd.z + lz * (t + 1.12) + wd.nz * 0.12, yaw: wd.yaw });
       }
-      const pipes = Math.max(1, Math.floor(wd.w / 7));
+      const pipes = Math.min(2, Math.max(1, Math.floor(wd.w / 18)));
       for (let k = 0; k < pipes; k++) {
-        const t = (k - (pipes - 1) / 2) * 7 + 3.5;
+        const t = (k - (pipes - 1) / 2) * 12 + 5.0;
         pipeBits.push({ x: wd.x + lx * t + wd.nx * 0.16, y: 0, z: wd.z + lz * t + wd.nz * 0.16, yaw: wd.yaw });
       }
-      const units = Math.max(1, Math.floor(wd.w / 6));
+      const units = Math.min(2, Math.max(1, Math.floor(wd.w / 16)));
       for (let k = 0; k < units; k++) {
-        const t = (k - (units - 1) / 2) * 6 + 2.5;
+        const t = (k - (units - 1) / 2) * 9 + 3.0;
         unitBits.push({ x: wd.x + lx * t + wd.nx * 0.3, y: 2.55, z: wd.z + lz * t + wd.nz * 0.3, yaw: wd.yaw });
       }
     }
@@ -1464,9 +1464,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     for (const wd of wallDetail) {
       const lx = Math.sin(wd.yaw);
       const lz = Math.cos(wd.yaw);
-      const n = Math.max(1, Math.floor(wd.w / 9));
+      const n = Math.min(2, Math.max(1, Math.floor(wd.w / 20)));
       for (let k = 0; k < n; k++) {
-        const t = (k - (n - 1) / 2) * 9 + 2.2;
+        const t = (k - (n - 1) / 2) * 11 + 2.2;
         const bx = wd.x + lx * t + wd.nx * 0.22;
         const bz = wd.z + lz * t + wd.nz * 0.22;
         if (k % 2 === 0) boxBits.push({ x: bx, y: 1.35, z: bz, yaw: wd.yaw });
