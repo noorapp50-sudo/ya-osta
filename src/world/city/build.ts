@@ -659,10 +659,6 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
     const openShops = shops.filter((sp) => sp.open);
     const closedShops = shops.filter((sp) => !sp.open);
-    // a shop that is open has its light on and its stock on the shelves
-    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x2a2118, emissive: 0xffbe78, emissiveIntensity: 1.15, roughness: 0.9 }), (sp, mesh, i) => {
-      place(mesh, i, sp, 0.01, 0, 1.45, sp.w * 0.84, 2.85, 0.1);
-    });
     chunked(closedShops, unit, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, emissive: 0xffc074, emissiveIntensity: 0.35, roughness: 0.9 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0.01, 0, 1.45, sp.w * 0.84, 2.85, 0.1);
     });
