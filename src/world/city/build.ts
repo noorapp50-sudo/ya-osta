@@ -121,11 +121,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const midZ = (a.z + b.z) / 2;
     const half = road.width / 2;
 
+    // kerbs stop short of the junction so they never cut across a crossing road
+    const kerbLength = Math.max(4, length - 20);
     for (const side of [-1, 1]) {
       pos.set(midX + (horizontal ? 0 : side * (half + 0.5)), 0, midZ + (horizontal ? side * (half + 0.5) : 0));
       e.set(0, 0, 0);
       q.setFromEuler(e);
-      scale.set(horizontal ? length : 1.1, 0.16, horizontal ? 1.1 : length);
+      scale.set(horizontal ? kerbLength : 1.1, 0.16, horizontal ? 1.1 : kerbLength);
       m.compose(pos, q, scale);
       kerbs.setMatrixAt(kerbIndex++, m);
     }

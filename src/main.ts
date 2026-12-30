@@ -30,7 +30,7 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      topColor: { value: new THREE.Color(0x1d5f9e) },
+      topColor: { value: new THREE.Color(0x3d84c4) },
       horizonColor: { value: new THREE.Color(0xe4d4b2) },
       sunColor: { value: new THREE.Color(0xfff0c4) },
       sunDirection: { value: new THREE.Vector3(0.62, 0.34, -0.71).normalize() },
