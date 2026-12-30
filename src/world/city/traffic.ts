@@ -24,22 +24,47 @@ const PAINTS = [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f
 
 function carGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
-  const body = new THREE.BoxGeometry(1.72, 0.62, 3.95);
-  body.translate(0, 0.62, 0);
+  const body = new THREE.BoxGeometry(1.70, 0.56, 3.90);
+  body.translate(0, 0.60, 0);
   parts.push(body);
-  const cabin = new THREE.BoxGeometry(1.52, 0.55, 1.95);
-  cabin.translate(0, 1.16, -0.15);
+  const cabin = new THREE.BoxGeometry(1.46, 0.52, 1.85);
+  cabin.translate(0, 1.10, -0.10);
   parts.push(cabin);
+  // glazing band, so the car reads as a car and not a concrete block
+  const glass = new THREE.BoxGeometry(1.50, 0.34, 1.80);
+  glass.translate(0, 1.14, -0.10);
+  parts.push(glass);
   const merged = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
-  return merged ?? new THREE.BoxGeometry(1.7, 1.4, 4);
+
+  const geo = merged ?? new THREE.BoxGeometry(1.7, 1.4, 4);
+  // wheels, merged into the same geometry with a second material group
+  const wheels: THREE.BufferGeometry[] = [];
+  for (const x of [-0.82, 0.82]) {
+    for (const z of [-1.32, 1.30]) {
+      const w = new THREE.CylinderGeometry(0.33, 0.33, 0.20, 10);
+      w.rotateZ(Math.PI / 2);
+      w.translate(x, 0.33, z);
+      wheels.push(w);
+    }
+  }
+  const wheelGeo = mergeGeometries(wheels, false);
+  wheels.forEach((w) => w.dispose());
+  if (!wheelGeo) return geo;
+  const combined = mergeGeometries([geo, wheelGeo], true);
+  geo.dispose();
+  wheelGeo.dispose();
+  return combined ?? geo;
 }
 
 export function createTraffic(city: City): TrafficField {
   const group = new THREE.Group();
   const mesh = new THREE.InstancedMesh(
     carGeometry(),
-    new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15 }),
+    [
+      new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2 }),
+      new THREE.MeshStandardMaterial({ color: 0x1b1f22, roughness: 0.9 }),
+    ],
     COUNT,
   );
   mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
