@@ -423,6 +423,29 @@ async function boot(): Promise<void> {
       });
       garage.group.add(parked);
     }
+    // parked cars along the kerb either side of the station, so the frontage
+    // does not read as an empty lot
+    if (carGltf && station) {
+      const rot = station.group.rotation.y;
+      const fx = Math.sin(rot);
+      const fz = Math.cos(rot);
+      const sx = -fz;
+      const sz = fx;
+      const yaw = Math.atan2(sx, sz);
+      for (const off of [-30, -22, 24, 32]) {
+        const parked = carGltf.scene.clone(true);
+        parked.position.set(station.x + fx * 5 + sx * off, 0.02, station.z + fz * 5 + sz * off);
+        parked.rotation.y = yaw + (off % 2 === 0 ? 0 : Math.PI);
+        parked.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (mesh.isMesh) {
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+          }
+        });
+        scene.add(parked);
+      }
+    }
     traffic = createTraffic(city, {
       saloon: carGltf?.scene ?? null,
       microbus: vanGltf?.scene ?? null,
