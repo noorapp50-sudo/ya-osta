@@ -142,7 +142,6 @@ box('headliner', 1.44, 1.02, 0.025, 0, 0.40, 1.425, DARK, bevel=0.01)
 A_ROT = Matrix.Rotation(math.radians(33), 3, 'X')
 C_ROT = Matrix.Rotation(math.radians(-27), 3, 'X')
 for sx in (-1, 1):
-    box('pillar_a_%d' % sx, 0.055, 0.60, 0.07, sx * 0.745, -0.40, 1.14, CREAM, bevel=0.008, rot=A_ROT)
     box('pillar_b_%d' % sx, 0.055, 0.08, 0.60, sx * 0.752, 0.42, 1.15, CREAM, bevel=0.008)
     box('pillar_c_%d' % sx, 0.06, 0.50, 0.08, sx * 0.745, 1.16, 1.13, CREAM, bevel=0.008, rot=C_ROT)
     box('belt_%d' % sx, 0.02, 2.05, 0.03, sx * 0.765, 0.36, 0.865, CHROME)
@@ -209,6 +208,27 @@ box('exhaust', 0.06, 0.16, 0.06, 0.42, 2.20, 0.28, BLACK)
 # ---- roof taxi sign -------------------------------------------------------
 box('sign_base', 0.34, 0.22, 0.03, 0, 0.30, 1.475, BLACK, bevel=0.008)
 box('sign', 0.36, 0.24, 0.15, 0, 0.30, 1.565, SIGN, bevel=0.02)
+def sign_text(body, y, face_back):
+    """Flat lettering on the roof sign. Blender's built-in font is Latin only."""
+    bpy.ops.object.text_add(location=(0, y, 1.545))
+    txt = bpy.context.object
+    txt.data.body = body
+    txt.data.size = 0.105
+    txt.data.align_x = 'CENTER'
+    txt.data.align_y = 'CENTER'
+    txt.data.extrude = 0.004
+    rot = Matrix.Rotation(math.radians(-90 if face_back else 90), 3, 'X')
+    txt.rotation_euler = rot.to_euler()
+    bpy.context.view_layer.objects.active = txt
+    bpy.ops.object.convert(target='MESH')
+    ob = bpy.context.object
+    ob.name = 'sign_text_back' if face_back else 'sign_text_front'
+    ob.data.materials.clear()
+    ob.data.materials.append(BLACK)
+    return ob
+
+sign_text('TAXI', 0.30 - 0.121, False)
+sign_text('TAXI', 0.30 + 0.121, True)
 
 # ---- interior -------------------------------------------------------------
 box('dash', 1.42, 0.24, 0.15, 0, -0.50, 0.86, DARK, bevel=0.02)

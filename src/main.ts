@@ -114,7 +114,7 @@ function syncTaxi(taxi: TaxiVisual, vehicle: RaycastVehicle): void {
 function loadTaxiModel(taxi: TaxiVisual): void {
   const loader = new GLTFLoader();
   loader.load(
-    `${import.meta.env.BASE_URL}assets/vehicles/taxi.glb?v=5`,
+    `${import.meta.env.BASE_URL}assets/vehicles/taxi.glb?v=6`,
     (gltf) => {
       const model = gltf.scene;
       model.traverse((obj) => {
