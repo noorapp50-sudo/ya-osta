@@ -12,6 +12,8 @@ export interface HudState {
   handbrake: boolean;
   money?: number;
   trips?: number;
+  /** 0..1 */
+  fuel?: number;
 }
 
 function el(id: string): HTMLElement {
@@ -29,6 +31,8 @@ export class Hud {
   private handbrake = el('hud-handbrake');
   private money = el('hud-money');
   private trips = el('hud-trips');
+  private fuelFill = el('hud-fuel-fill');
+  private fuelText = el('hud-fuel-text');
   private cash = document.querySelector('.cash') as HTMLElement | null;
   private shownMoney = 0;
   private devPanel = el('dev-panel');
@@ -69,6 +73,12 @@ export class Hud {
       this.cash?.classList.add('bump');
     }
     if (state.trips !== undefined) this.trips.textContent = `${state.trips} مشوار`;
+    if (state.fuel !== undefined) {
+      const pct = Math.max(0, Math.min(1, state.fuel));
+      this.fuelFill.style.width = `${(pct * 100).toFixed(1)}%`;
+      this.fuelFill.classList.toggle('low', pct < 0.18);
+      this.fuelText.textContent = pct < 0.18 ? 'بنزين — فاضي' : 'بنزين';
+    }
   }
 
   dev(text: string): void {

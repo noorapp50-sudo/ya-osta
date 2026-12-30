@@ -7,6 +7,8 @@ import { TestTrack } from './world/track';
 import { generateCity } from './world/city/generator';
 import { createPedestrians } from './world/city/pedestrians';
 import { createTraffic } from './world/city/traffic';
+import { createFuel } from './game/fuel';
+import { createStation } from './world/station';
 import { createSignals } from './world/city/lights';
 import { createFareSystem } from './game/fare';
 import { buildCity, type CityVisual } from './world/city/build';
@@ -247,6 +249,10 @@ async function boot(): Promise<void> {
   let cityVisual: CityVisual | null = null;
   let pedestrians: import('./world/city/pedestrians').PedestrianField | null = null;
   let traffic: import('./world/city/traffic').TrafficField | null = null;
+  let fuel: ReturnType<typeof createFuel> | null = null;
+  let station: ReturnType<typeof createStation> | null = null;
+  let flashFor = 0;
+  let flashText = '';
   let signals: import('./world/city/lights').SignalField | null = null;
   let fare: import('./game/fare').FareSystem | null = null;
   let farePrompt = '';
@@ -274,6 +280,14 @@ async function boot(): Promise<void> {
     city.buildings = city.buildings.filter(
       (b) => Math.hypot(b.x - homePos.x, b.z - homePos.z) > 24,
     );
+    // a petrol station on the corner: clear the lots it needs first
+    const stationPos = { x: city.spawn.x + 48, z: city.spawn.z + 24 };
+    city.buildings = city.buildings.filter(
+      (b) => Math.hypot(b.x - stationPos.x, b.z - stationPos.z) > 17,
+    );
+    station = createStation(stationPos.x, stationPos.z, Math.PI / 2);
+    scene.add(station.group);
+    fuel = createFuel();
     const built = buildCity(city, world);
     cityVisual = built;
     scene.add(built.group);
@@ -640,6 +654,30 @@ async function boot(): Promise<void> {
     return report;
   };
 
+  /** refuel at the station: F there fills the tank and takes the money */
+  const tryRefuel = (): boolean => {
+    if (!station || !fuel || mode !== 'driving') return false;
+    const t = vehicle.body.translation();
+    if (Math.hypot(t.x - station.x, t.z - station.z) > station.radius) return false;
+    if (vehicle.speedKmh > 6) return false;
+    const litres = fuel.capacity - fuel.litres;
+    if (litres < 0.4) {
+      flashText = 'التنك مليان';
+      flashFor = 2.2;
+      return true;
+    }
+    const cost = Math.ceil(litres * fuel.pricePerLitre);
+    if (!fare || !fare.spend(cost)) {
+      flashText = `مش معاك ${cost} جنيه`;
+      flashFor = 2.6;
+      return true;
+    }
+    fuel.fillToFull();
+    flashText = `اتعبّى بنزين — ${cost} جنيه`;
+    flashFor = 2.6;
+    return true;
+  };
+
   input.onAction((action) => {
     switch (action) {
       case 'camera':
@@ -663,7 +701,7 @@ async function boot(): Promise<void> {
         audio.setMuted(muted);
         break;
       case 'interact':
-        toggleVehicle();
+        if (!tryRefuel()) toggleVehicle();
         break;
     }
   });
@@ -683,7 +721,9 @@ async function boot(): Promise<void> {
         if (modeTimer > 0.55) finishModeChange();
         vehicle.update(dt, { throttle: 0, brake: 0.5, steer: 0, handbrake: true });
       } else if (mode === 'driving') {
-        vehicle.update(dt, controls);
+        fuel?.update(dt, vehicle.speedKmh, controls.throttle);
+        // a dry tank cannot pull: the cab coasts to a stop
+        vehicle.update(dt, fuel?.empty ? { ...controls, throttle: 0 } : controls);
       } else {
         // parked car: hold the brakes so it cannot creep
         vehicle.update(dt, { throttle: 0, brake: 0.4, steer: 0, handbrake: true });
@@ -803,9 +843,16 @@ async function boot(): Promise<void> {
           }
         }
         // the fare line has to show while driving: that is when it matters
+        flashFor = Math.max(0, flashFor - frameDt);
+        const nearStation = station
+          ? Math.hypot(t.x - station.x, t.z - station.z) < station.radius
+          : false;
+        const stationPrompt = nearStation && vehicle.speedKmh < 6 ? 'اضغط F وعبّي بنزين' : '';
+        const dryPrompt = fuel?.empty ? 'خلص البنزين — لف على محطة' : '';
+        const line = flashFor > 0 ? flashText : stationPrompt || dryPrompt || farePrompt;
         if (prompt) {
-          prompt.textContent = farePrompt;
-          prompt.classList.toggle('hidden', farePrompt === '');
+          prompt.textContent = line;
+          prompt.classList.toggle('hidden', line === '');
         }
       } else {
         const eye = hero.root.position.clone().add(new THREE.Vector3(0, 1.55, 0));
@@ -861,6 +908,7 @@ async function boot(): Promise<void> {
           handbrake: input.state().handbrake,
           money: fareState?.money ?? 0,
           trips: fareState?.trips ?? 0,
+          fuel: fuel?.ratio ?? 1,
         },
         performance.now(),
       );

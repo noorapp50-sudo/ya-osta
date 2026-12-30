@@ -33,6 +33,8 @@ export interface FareSystem {
   points(): { state: FareState; here: KerbPoint; destination: KerbPoint };
   /** where the waiting passenger is standing right now, for the boarding shot */
   passengerAt(): { x: number; z: number } | null;
+  /** takes money out of the wallet; false when there is not enough */
+  spend(amount: number): boolean;
   /** dev only (?pose=board): stand a rider next to the cab for the boarding shot */
   debugPlaceAt(x: number, z: number): void;
   /** dev only (?chatter=n): bring the rider's next line forward n seconds */
@@ -386,6 +388,13 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     },
     passengerAt() {
       return state === 'boarding' ? { x: passenger.root.position.x, z: passenger.root.position.z } : null;
+    },
+    spend(amount: number) {
+      if (amount <= 0) return true;
+      if (money < amount) return false;
+      money -= amount;
+      save();
+      return true;
     },
     /** dev only (?pose=board): stand a rider next to the cab so the boarding
      * cut can be photographed without driving a full pickup */
