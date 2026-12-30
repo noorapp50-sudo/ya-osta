@@ -165,7 +165,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   group.add(roadInstances);
 
   // ---- kerbs and lane markings -----------------------------------------
-  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xc4bfb0, roughness: 0.9 });
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xb0ab9c, roughness: 0.9 });
   const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
   kerbGeo.translate(0, 0.5, 0);
   const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, city.roads.length * 2);
@@ -195,7 +195,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       pos.set(midX + (horizontal ? 0 : side * (half + 0.5)), 0, midZ + (horizontal ? side * (half + 0.5) : 0));
       e.set(0, 0, 0);
       q.setFromEuler(e);
-      scale.set(horizontal ? kerbLength : 1.1, 0.26, horizontal ? 1.1 : kerbLength);
+      scale.set(horizontal ? kerbLength : 0.34, 0.26, horizontal ? 0.34 : kerbLength);
       m.compose(pos, q, scale);
       kerbs.setMatrixAt(kerbIndex++, m);
     }
