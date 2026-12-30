@@ -306,6 +306,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
     parkBodies.castShadow = true;
     group.add(parkBodies, parkDark);
+    // debug hook: where the kerbside cars are, so a capture can frame one
+    (window as unknown as { __PARKSPOTS__?: typeof parkSpots }).__PARKSPOTS__ = parkSpots;
   }
 
 
