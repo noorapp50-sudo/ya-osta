@@ -1,0 +1,146 @@
+// Procedural textures drawn on a canvas: nothing is downloaded, so the build
+// has no binary art assets and no licence obligations.
+import * as THREE from 'three';
+
+function canvas(size: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D canvas context unavailable');
+  return [c, ctx];
+}
+
+function noise(ctx: CanvasRenderingContext2D, size: number, amount: number, alpha: number): void {
+  const img = ctx.getImageData(0, 0, size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * amount;
+    d[i] = Math.max(0, Math.min(255, d[i] + n));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+    d[i + 3] = Math.min(255, d[i + 3] * alpha + 255 * (1 - alpha));
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export function asphaltTexture(repeat = 40): THREE.Texture {
+  const size = 512;
+  const [c, ctx] = canvas(size);
+  ctx.fillStyle = '#3a3a3c';
+  ctx.fillRect(0, 0, size, size);
+  noise(ctx, size, 46, 1);
+  // aggregate speckles
+  for (let i = 0; i < 5200; i++) {
+    const g = 60 + Math.random() * 90;
+    ctx.fillStyle = `rgba(${g},${g},${g},${0.18 + Math.random() * 0.3})`;
+    const r = Math.random() * 1.8;
+    ctx.beginPath();
+    ctx.arc(Math.random() * size, Math.random() * size, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // tar seams
+  ctx.strokeStyle = 'rgba(20,20,22,0.55)';
+  for (let i = 0; i < 5; i++) {
+    ctx.lineWidth = 1 + Math.random() * 2;
+    ctx.beginPath();
+    let x = Math.random() * size;
+    ctx.moveTo(x, 0);
+    for (let y = 0; y < size; y += 24) {
+      x += (Math.random() - 0.5) * 22;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function sandTexture(repeat = 120): THREE.Texture {
+  const size = 256;
+  const [c, ctx] = canvas(size);
+  ctx.fillStyle = '#c9b18a';
+  ctx.fillRect(0, 0, size, size);
+  noise(ctx, size, 26, 1);
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = `rgba(${170 + Math.random() * 50},${150 + Math.random() * 40},${110 + Math.random() * 40},0.25)`;
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function kerbTexture(): THREE.Texture {
+  const size = 128;
+  const [c, ctx] = canvas(size);
+  ctx.fillStyle = '#d9d4c8';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#b23a2c';
+  ctx.fillRect(0, 0, size, size / 2);
+  noise(ctx, size, 18, 1);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(60, 1);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function signTexture(lines: string[], bg = '#0f3d2e', fg = '#f7e6b0'): THREE.Texture {
+  const w = 512;
+  const h = 256;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D canvas context unavailable');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.font = 'bold 64px Cairo, "Segoe UI", Tahoma, sans-serif';
+  lines.forEach((line, i) => {
+    ctx.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * 74);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+export function plateTexture(text: string): THREE.Texture {
+  const w = 256;
+  const h = 128;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D canvas context unavailable');
+  ctx.fillStyle = '#f2f2ea';
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = '#1d1d1d';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(4, 4, w - 8, h - 8);
+  ctx.fillStyle = '#1d1d1d';
+  ctx.font = 'bold 46px Tahoma, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'rtl';
+  ctx.fillText('بحر النور', w / 2, 36);
+  ctx.font = 'bold 44px monospace';
+  ctx.fillText(text, w / 2, 88);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

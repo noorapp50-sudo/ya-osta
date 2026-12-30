@@ -1,0 +1,127 @@
+// Procedural engine, wind and tyre audio. Nothing is downloaded: the engine is
+// two detuned oscillators through a low-pass filter, wind and tyres are shaped
+// noise. Browsers require a gesture before audio starts, so the game calls
+// start() from the first click/tap.
+export class EngineAudio {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private engineGain: GainNode | null = null;
+  private oscA: OscillatorNode | null = null;
+  private oscB: OscillatorNode | null = null;
+  private subOsc: OscillatorNode | null = null;
+  private filter: BiquadFilterNode | null = null;
+  private windGain: GainNode | null = null;
+  private windFilter: BiquadFilterNode | null = null;
+  private tyreGain: GainNode | null = null;
+  private started = false;
+
+  get isStarted(): boolean {
+    return this.started;
+  }
+
+  async start(): Promise<void> {
+    if (this.started) return;
+    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctor();
+    this.ctx = ctx;
+    await ctx.resume();
+
+    const master = ctx.createGain();
+    master.gain.value = 0.55;
+    master.connect(ctx.destination);
+    this.master = master;
+
+    // noise buffer for wind and tyres
+    const len = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 900;
+    filter.Q.value = 3;
+    this.filter = filter;
+
+    const engineGain = ctx.createGain();
+    engineGain.gain.value = 0.0;
+    filter.connect(engineGain);
+    engineGain.connect(master);
+    this.engineGain = engineGain;
+
+    const oscA = ctx.createOscillator();
+    oscA.type = 'sawtooth';
+    oscA.frequency.value = 40;
+    const oscB = ctx.createOscillator();
+    oscB.type = 'square';
+    oscB.frequency.value = 80;
+    const subOsc = ctx.createOscillator();
+    subOsc.type = 'sine';
+    subOsc.frequency.value = 20;
+
+    const oscBGain = ctx.createGain();
+    oscBGain.gain.value = 0.35;
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.6;
+
+    oscA.connect(filter);
+    oscB.connect(oscBGain).connect(filter);
+    subOsc.connect(subGain).connect(filter);
+    oscA.start();
+    oscB.start();
+    subOsc.start();
+    this.oscA = oscA;
+    this.oscB = oscB;
+    this.subOsc = subOsc;
+
+    // wind
+    const wind = ctx.createBufferSource();
+    wind.buffer = buffer;
+    wind.loop = true;
+    const windFilter = ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 700;
+    windFilter.Q.value = 0.6;
+    const windGain = ctx.createGain();
+    windGain.gain.value = 0;
+    wind.connect(windFilter).connect(windGain).connect(master);
+    wind.start();
+    this.windGain = windGain;
+    this.windFilter = windFilter;
+
+    // tyres
+    const tyre = ctx.createBufferSource();
+    tyre.buffer = buffer;
+    tyre.loop = true;
+    const tyreFilter = ctx.createBiquadFilter();
+    tyreFilter.type = 'bandpass';
+    tyreFilter.frequency.value = 1800;
+    tyreFilter.Q.value = 1.2;
+    const tyreGain = ctx.createGain();
+    tyreGain.gain.value = 0;
+    tyre.connect(tyreFilter).connect(tyreGain).connect(master);
+    tyre.start();
+    this.tyreGain = tyreGain;
+
+    this.started = true;
+  }
+
+  update(rpm: number, throttle: number, speedKmh: number, slip: number, gear: number): void {
+    if (!this.ctx || !this.started) return;
+    const t = this.ctx.currentTime;
+    const revFreq = (rpm / 60) * 2.0;
+    const load = 0.35 + throttle * 0.65;
+    if (this.oscA) this.oscA.frequency.setTargetAtTime(revFreq, t, 0.04);
+    if (this.oscB) this.oscB.frequency.setTargetAtTime(revFreq * 2.01, t, 0.04);
+    if (this.subOsc) this.subOsc.frequency.setTargetAtTime(revFreq * 0.5, t, 0.05);
+    if (this.filter) this.filter.frequency.setTargetAtTime(380 + rpm * 0.35 + throttle * 500, t, 0.05);
+    if (this.engineGain) this.engineGain.gain.setTargetAtTime(0.1 + load * 0.16 + Math.min(0.08, gear * 0.012), t, 0.08);
+    if (this.windGain) this.windGain.gain.setTargetAtTime(Math.min(0.16, speedKmh * 0.0016), t, 0.15);
+    if (this.windFilter) this.windFilter.frequency.setTargetAtTime(500 + speedKmh * 9, t, 0.2);
+    if (this.tyreGain) this.tyreGain.gain.setTargetAtTime(Math.min(0.22, slip * 0.22), t, 0.06);
+  }
+
+  setMuted(muted: boolean): void {
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.55, this.ctx.currentTime, 0.05);
+  }
+}

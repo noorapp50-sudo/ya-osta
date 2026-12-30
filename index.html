@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#123c31" />
+    <meta name="description" content="يا أسطى — لعبة تاكسي مصرية 3D في المتصفح. مدينة بحر النور الخيالية." />
+    <title>يا أسطى — لعبة تاكسي مصرية</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23123c31'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f5d67a'%3E%D9%8A%3C/text%3E%3C/svg%3E" />
+    <script type="module" src="/src/main.ts"></script>
+      <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div id="loading" class="overlay">
+      <div class="panel">
+        <h1 class="logo">يا أسطى</h1>
+        <p class="tagline">لعبة تاكسي مصرية — مدينة بحر النور</p>
+        <div class="bar-track"><div id="loading-bar" class="bar-fill"></div></div>
+        <p id="loading-text" class="loading-text">بتحمّل…</p>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay hidden">
+      <div class="panel">
+        <h1 class="logo">يا أسطى</h1>
+        <p class="tagline">ميدان التدريب — المرحلة الأولى: إحساس السواقة</p>
+        <button id="start-button" class="primary">اركب وابدأ</button>
+        <ul class="keys">
+          <li><b>W / ↑</b> بنزين</li>
+          <li><b>S / ↓</b> فرامل</li>
+          <li><b>A D</b> دركسيون</li>
+          <li><b>Space</b> فرامل اليد</li>
+          <li><b>C</b> كاميرا</li>
+          <li><b>R</b> رجوع للبداية</li>
+          <li><b>T</b> اختبار الفيزياء</li>
+          <li><b>F3</b> لوحة المطورين</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="hud">
+      <div class="speedo">
+        <span id="hud-speed">0</span>
+        <small>كم/س</small>
+      </div>
+      <div class="gear-box">
+        <span id="hud-gear">1</span>
+        <div class="rpm-track"><div id="hud-rpm-fill" class="rpm-fill"></div></div>
+      </div>
+      <div class="hud-right">
+        <span id="hud-camera">كاميرا خلفية</span>
+        <span id="hud-fps">0 FPS</span>
+        <span id="hud-handbrake" class="handbrake">فرامل اليد</span>
+      </div>
+    </div>
+
+    <div id="touch-controls">
+      <div class="touch-left">
+        <button id="btn-left" class="touch-btn" aria-label="شمال">◀</button>
+        <button id="btn-right" class="touch-btn" aria-label="يمين">▶</button>
+      </div>
+      <div class="touch-right">
+        <button id="btn-handbrake" class="touch-btn small" aria-label="فرامل اليد">P</button>
+        <button id="btn-brake" class="touch-btn" aria-label="فرامل">فرامل</button>
+        <button id="btn-gas" class="touch-btn gas" aria-label="بنزين">بنزين</button>
+      </div>
+    </div>
+
+    <div id="dev-panel" class="hidden">
+      <h3>لوحة المطورين (F3)</h3>
+      <pre id="dev-body"></pre>
+    </div>
+
+    <div id="selftest-banner" class="hidden"></div>
+    <pre id="selftest-report" class="hidden"></pre>
+  </body>
+</html>

@@ -1,0 +1,329 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import RAPIER from '@dimforge/rapier3d-compat';
+import { CLASSIC_TAXI } from './physics/spec';
+import { RaycastVehicle } from './physics/vehicle';
+import { TestTrack } from './world/track';
+import { createTaxi, type TaxiVisual } from './vehicles/taxi';
+import { CameraRig } from './cameras/rig';
+import { EngineAudio } from './audio/engine';
+import { InputManager } from './core/input';
+import { GameLoop } from './core/loop';
+import { Hud, wireTouchControls } from './ui/hud';
+import { runSelfTest } from './dev/selftest';
+
+const START = { x: 0, y: 0.75, z: 0 };
+
+function setProgress(percent: number, text: string): void {
+  const bar = document.getElementById('loading-bar');
+  const label = document.getElementById('loading-text');
+  if (bar) bar.style.width = `${percent}%`;
+  if (label) label.textContent = text;
+}
+
+function buildSky(scene: THREE.Scene): void {
+  const skyGeo = new THREE.SphereGeometry(1800, 32, 20);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(0x2f6fa8) },
+      horizonColor: { value: new THREE.Color(0xe8d3a8) },
+      sunColor: { value: new THREE.Color(0xfff0c4) },
+      sunDirection: { value: new THREE.Vector3(0.45, 0.35, -0.82).normalize() },
+    },
+    vertexShader: `
+      varying vec3 vWorldPosition;
+      void main() {
+        vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+        vWorldPosition = worldPosition.xyz;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      uniform vec3 sunColor;
+      uniform vec3 sunDirection;
+      varying vec3 vWorldPosition;
+      void main() {
+        vec3 dir = normalize(vWorldPosition);
+        float h = clamp(dir.y * 1.35 + 0.06, 0.0, 1.0);
+        vec3 col = mix(horizonColor, topColor, pow(h, 0.75));
+        float sunAmount = max(dot(dir, sunDirection), 0.0);
+        col += sunColor * pow(sunAmount, 220.0) * 1.4;
+        col += sunColor * pow(sunAmount, 8.0) * 0.16;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  const sky = new THREE.Mesh(skyGeo, skyMat);
+  sky.frustumCulled = false;
+  scene.add(sky);
+}
+
+function syncTaxi(taxi: TaxiVisual, vehicle: RaycastVehicle): void {
+  const t = vehicle.body.translation();
+  const r = vehicle.body.rotation();
+  taxi.root.position.set(t.x, t.y, t.z);
+  taxi.root.quaternion.set(r.x, r.y, r.z, r.w);
+
+  const spec = vehicle.spec.wheel;
+  const layout = [
+    { x: -spec.halfTrack, z: spec.frontZ },
+    { x: spec.halfTrack, z: spec.frontZ },
+    { x: -spec.halfTrack, z: spec.rearZ },
+    { x: spec.halfTrack, z: spec.rearZ },
+  ];
+  const wheels = vehicle.wheels;
+  for (let i = 0; i < taxi.wheels.length; i++) {
+    const w = taxi.wheels[i];
+    const layoutWheel = layout[i];
+    const ws = wheels[i];
+    w.position.set(layoutWheel.x, -0.05 - ws.suspensionLength, layoutWheel.z);
+    w.rotation.set(ws.spin, ws.steerAngle, 0);
+  }
+
+  const steeringAngle = wheels[0]?.steerAngle ?? 0;
+  taxi.steeringWheel.rotation.z = -steeringAngle * 9;
+
+  const v = vehicle.body.linvel();
+  const av = vehicle.body.angvel();
+  const speed = Math.hypot(v.x, v.z);
+  const lateralAccel = speed * av.y;
+  taxi.applyBodyRoll(lateralAccel);
+
+  const braking = vehicle.body.linvel().z !== 0 && Math.abs(vehicle.acceleration) < -0.5;
+  taxi.setBraking(braking);
+}
+
+async function boot(): Promise<void> {
+  setProgress(8, 'تجهيز محرك الفيزياء…');
+  await RAPIER.init();
+
+  const canvasHost = document.getElementById('app');
+  if (!canvasHost) throw new Error('missing #app');
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  canvasHost.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0xd8c9ab, 0.0016);
+  buildSky(scene);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.06).texture;
+  scene.environment = env;
+  scene.environmentIntensity = 0.55;
+
+  const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2500);
+
+  setProgress(22, 'بناء الميدان…');
+  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+  world.timestep = 1 / 60;
+  const track = new TestTrack(scene, world);
+  void track;
+
+  const sun = new THREE.DirectionalLight(0xfff1d0, 3.1);
+  sun.position.set(60, 90, -40);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 320;
+  sun.shadow.camera.left = -70;
+  sun.shadow.camera.right = 70;
+  sun.shadow.camera.top = 70;
+  sun.shadow.camera.bottom = -70;
+  sun.shadow.bias = -0.0008;
+  scene.add(sun);
+  scene.add(sun.target);
+
+  const hemi = new THREE.HemisphereLight(0xbfd8ff, 0xd8b98a, 1.1);
+  scene.add(hemi);
+
+  setProgress(48, 'تجميع التاكسي…');
+  const vehicle = new RaycastVehicle(world, CLASSIC_TAXI, START, 0);
+  const taxi = createTaxi();
+  scene.add(taxi.root);
+
+  setProgress(66, 'تجهيز الكاميرات والصوت…');
+  const rig = new CameraRig(camera);
+  const audio = new EngineAudio();
+  const input = new InputManager();
+  const hud = new Hud();
+  wireTouchControls(input);
+
+  const bodyPos = new THREE.Vector3();
+  const bodyQuat = new THREE.Quaternion();
+  rig.snapTo(new THREE.Vector3(START.x, START.y, START.z), new THREE.Quaternion());
+
+  let hudVisible = true;
+  let muted = false;
+
+  const doReset = () => {
+    vehicle.teleport(START, 0);
+    rig.snapTo(new THREE.Vector3(START.x, START.y, START.z), new THREE.Quaternion());
+  };
+
+  const doSelfTest = () => {
+    const report = runSelfTest(vehicle, world, START);
+    hud.dev(`اختبار الفيزياء:\n${JSON.stringify(report, null, 2)}`);
+    const box = document.getElementById('selftest-banner');
+    if (box) {
+      box.classList.remove('hidden');
+      box.textContent = `0–100: ${report.accel0to100Seconds}s · فرملة 80–0: ${report.braking80to0Metres}m · ميل الجسم: ${report.maxRollDegrees}° · انزلاق الهاندبريك: ${report.handbrakeYawDegrees}°`;
+      window.setTimeout(() => box.classList.add('hidden'), 9000);
+    }
+    return report;
+  };
+
+  input.onAction((action) => {
+    switch (action) {
+      case 'camera':
+        rig.next();
+        break;
+      case 'reset':
+        doReset();
+        break;
+      case 'selftest':
+        doSelfTest();
+        break;
+      case 'devpanel':
+        hud.toggleDevPanel();
+        break;
+      case 'togglehud':
+        hudVisible = !hudVisible;
+        hud.setVisible(hudVisible);
+        break;
+      case 'mute':
+        muted = !muted;
+        audio.setMuted(muted);
+        break;
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+
+  const loop = new GameLoop(
+    1 / 60,
+    (dt) => {
+      const controls = input.state();
+      vehicle.update(dt, controls);
+      world.step();
+    },
+    (_alpha, frameDt) => {
+      syncTaxi(taxi, vehicle);
+      const t = vehicle.body.translation();
+      const r = vehicle.body.rotation();
+      bodyPos.set(t.x, t.y, t.z);
+      bodyQuat.set(r.x, r.y, r.z, r.w);
+      const v = vehicle.body.linvel();
+      const av = vehicle.body.angvel();
+      const speed = Math.hypot(v.x, v.z);
+      rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
+
+      sun.position.set(t.x + 60, 90, t.z - 40);
+      sun.target.position.set(t.x, 0, t.z);
+
+      const slip = Math.abs(vehicle.acceleration) > 6 ? 1 : Math.min(1, Math.abs(av.y) * 0.35);
+      audio.update(vehicle.engineRpm, input.state().throttle, vehicle.speedKmh, slip, vehicle.currentGear);
+
+      hud.update(
+        {
+          speedKmh: vehicle.speedKmh,
+          rpm: vehicle.engineRpm,
+          maxRpm: CLASSIC_TAXI.engine.maxRpm,
+          gear: vehicle.currentGear,
+          gearCount: vehicle.gearCount,
+          fps: loop.fps,
+          camera: rig.label(),
+          handbrake: input.state().handbrake,
+        },
+        performance.now(),
+      );
+
+      const info = renderer.info.render;
+      hud.dev(
+        [
+          `السرعة: ${vehicle.speedKmh.toFixed(1)} كم/س`,
+          `الدوران: ${vehicle.engineRpm.toFixed(0)} rpm · غيار ${vehicle.currentGear}`,
+          `ميل الجسم: ${vehicle.attitude.roll.toFixed(2)}° · ميل أمامي/خلفي: ${vehicle.attitude.pitch.toFixed(2)}°`,
+          `تلامس الكاوتش: ${vehicle.wheels.map((w) => (w.inContact ? '✓' : '✗')).join(' ')}`,
+          `مثلثات: ${info.triangles.toLocaleString('en')} · نداءات رسم: ${info.calls}`,
+          `FPS: ${loop.fps}`,
+        ].join('\n'),
+      );
+
+      renderer.render(scene, camera);
+    },
+  );
+
+  setProgress(84, 'تحميل الخطوط…');
+  await document.fonts.ready;
+
+  setProgress(100, 'جاهز');
+  const loading = document.getElementById('loading');
+  const startOverlay = document.getElementById('start-overlay');
+  const startButton = document.getElementById('start-button');
+
+  const begin = async () => {
+    try {
+      await audio.start();
+    } catch {
+      // audio is optional; the game still runs silently
+    }
+    loading?.classList.add('hidden');
+    startOverlay?.classList.add('hidden');
+    loop.start();
+  };
+
+  startButton?.addEventListener('click', () => {
+    void begin();
+  });
+
+  // The scene renders behind the menu so the start screen shows the live city.
+  loop.start();
+  setTimeout(() => {
+    if (startOverlay?.classList.contains('hidden')) return;
+    setProgress(100, 'جاهز');
+    loading?.classList.add('hidden');
+  }, 400);
+
+  (window as unknown as { __YAOSTA__: unknown }).__YAOSTA__ = {
+    vehicle,
+    world,
+    renderer,
+    scene,
+    camera,
+    rig,
+    runSelfTest: doSelfTest,
+    reset: doReset,
+  };
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('selftest') === '1') {
+    window.setTimeout(() => {
+      const report = doSelfTest();
+      const out = document.getElementById('selftest-report');
+      if (out) out.classList.remove('hidden');
+      console.log('SELFTEST', JSON.stringify(report));
+    }, 600);
+  }
+}
+
+boot().catch((err: unknown) => {
+  console.error(err);
+  const label = document.getElementById('loading-text');
+  if (label) label.textContent = `خطأ في التحميل: ${err instanceof Error ? err.message : String(err)}`;
+});
