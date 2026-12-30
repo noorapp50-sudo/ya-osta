@@ -395,7 +395,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       make(plateGeo, plateMat, false);
       const [kx, kz] = key.split(':').map(Number);
       for (const mesh of parts) {
-        detail.push({ mesh, x: (kx + 0.5) * PARK_CELL, z: (kz + 0.5) * PARK_CELL, dist: 155 });
+        detail.push({ mesh, x: (kx + 0.5) * PARK_CELL, z: (kz + 0.5) * PARK_CELL, dist: 100 });
       }
     }
     // debug hook: where the kerbside cars are, so a capture can frame one
@@ -1122,22 +1122,22 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const recessDark = new THREE.MeshStandardMaterial({ color: 0x4a423a, roughness: 0.95 });
     chunked(openShops, unit, recessWall, (sp, mesh, i) => {
       place(mesh, i, sp, -2.45, 0, 1.65, sp.w * 0.94, 3.3, 0.12);
-    }, false, 115);
+    }, false, 82);
     for (const sgn of [-1, 1]) {
       chunked(openShops, unit, recessDark, (sp, mesh, i) => {
         place(mesh, i, sp, -1.22, sgn * (sp.w / 2 - 0.07), 1.65, 0.14, 3.3, 2.5);
-      }, false, 115);
+      }, false, 82);
     }
     chunked(openShops, unit, recessDark, (sp, mesh, i) => {
       place(mesh, i, sp, -1.22, 0, 3.24, sp.w, 0.14, 2.5);
-    }, false, 115);
+    }, false, 82);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x4c4640, roughness: 0.9 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.22, 0, 0.05, sp.w * 0.96, 0.1, 2.5);
-    }, false, 115);
+    }, false, 82);
     // a warm strip light on the ceiling of the recess
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 3.6, roughness: 0.6 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.1, 0, 3.12, sp.w * 0.6, 0.08, 0.34);
-    }, false, 115);
+    }, false, 82);
     // stock on the back wall, and a counter in front of it
     const stockGeo = mergeGeometries(
       [1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.09, 0.36).translate(0, y, -1.5)),
@@ -1145,13 +1145,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1, 0.06, 0.34);
     chunked(openShops, stockGeo, new THREE.MeshStandardMaterial({ color: 0x7d5a35, roughness: 0.88 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0, 0, 0, sp.w * 0.72, 1, 1);
-    }, false, 110);
+    }, false, 78);
     // boxes and tins on the shelves, so the stock reads as goods
     const goodsCols = [0xc0392b, 0x2e7d4f, 0xd4a017, 0x2f6f8a, 0xb03a2e, 0x8e6bb0];
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.48, 0, 1.44, sp.w * 0.6, 0.24, 0.26);
       mesh.setColorAt(i, new THREE.Color(goodsCols[sp.k % goodsCols.length]));
-    }, false, 90);
+    }, false, 68);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.8 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5);
     });
@@ -1201,20 +1201,20 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(0.62, 1.75, 0.6);
     chunked(openShops, fridgeGeo, new THREE.MeshStandardMaterial({ color: 0xe8e6de, roughness: 0.45, metalness: 0.2 }), (sp, mesh, i) => {
       place(mesh, i, sp, -2.0, -sp.w * 0.36, 0, 1, 1, 1);
-    }, false, 115);
+    }, false, 82);
     // a price board on the back wall and hanging strips at the opening
     chunked(openShops, new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xf0ead8, roughness: 0.9 }), (sp, mesh, i) => {
       place(mesh, i, sp, -2.36, sp.w * 0.24, 2.1, 0.9, 0.6, 1);
-    }, false, 115);
+    }, false, 82);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xd8cfb4, roughness: 0.95 }), (sp, mesh, i) => {
       place(mesh, i, sp, -0.15, sp.w * 0.3, 2.1, 0.5, 0.8, 0.04);
-    }, false, 115);
+    }, false, 82);
 
     // the shutter rolled up on its barrel under the sign
     const coilGeo = new THREE.CylinderGeometry(0.085, 0.085, 1, 10).rotateZ(Math.PI / 2);
     chunked(openShops, coilGeo, new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0.18, 0, 2.86, sp.w * 0.84, 1, 1);
-    }, true, 130);
+    }, true, 95);
     chunked(
       closedShops,
       unit,
@@ -1244,7 +1244,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     chunked(shops, awnGeo, awningMat, (sp, mesh, i) => {
       place(mesh, i, sp, 0.66, 0, 3.2, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.22);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
-    }, true, 165);
+    }, true, 120);
     // the hanging edge: woven fabric with a scalloped hem, not a straight board
     const valTex = awningValanceTexture();
     const valMat = new THREE.MeshStandardMaterial({
@@ -1259,7 +1259,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     chunked(shops, valGeo, valMat, (sp, mesh, i) => {
       place(mesh, i, sp, 1.24, 0, 3.0, Math.min(sp.w * 0.94, 3.0), 1, 1);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]).multiplyScalar(0.86));
-    }, false, 165);
+    }, false, 120);
 
     const signMeshes: Array<{ meshes: THREE.InstancedMesh[] }> = names.map(() => ({ meshes: [] }));
     for (let k = 0; k < names.length; k++) {
@@ -1268,7 +1268,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const mine = shops.filter((sp) => sp.k % names.length === k);
       signMeshes[k].meshes = chunked(mine, unit, mat, (sp, mesh, i) => {
         place(mesh, i, sp, 0.2, 0, 3.86, sp.w * 0.72, sp.w * 0.18, 0.14);
-      }, true, 190);
+      }, true, 150);
     }
 
     chunked(piers, unit, new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.9 }), (pr, mesh, i) => {
@@ -1423,7 +1423,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       geo: THREE.BufferGeometry,
       mat: THREE.Material,
       tint?: (i: number, mesh: THREE.InstancedMesh) => THREE.Color,
-      detailDist = 95,
+      detailDist = 62,
     ): void => {
       if (!items.length) return;
       const buckets = new Map<string, Array<{ x: number; y: number; z: number; yaw: number }>>();
