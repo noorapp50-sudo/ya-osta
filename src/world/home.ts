@@ -31,12 +31,25 @@ export class HomeBuilding {
     const brass = new THREE.MeshStandardMaterial({ color: 0xb08d3f, roughness: 0.35, metalness: 0.8 });
 
     // ---- shell -----------------------------------------------------------
+    // Hollow box: four walls and a roof, with a doorway gap in the street wall,
+    // so the player can actually walk into the lobby.
     const height = (HOME_FLOOR + 4) * FLOOR_HEIGHT;
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(18, height, 14), concrete);
-    shell.position.set(0, height / 2, 0);
-    shell.castShadow = true;
-    shell.receiveShadow = true;
-    this.group.add(shell);
+    const wall = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), concrete);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      return mesh;
+    };
+    wall(18, height, 0.5, 0, height / 2, -7); // back
+    wall(0.5, height, 14, -8.75, height / 2, 0); // left
+    wall(0.5, height, 14, 8.75, height / 2, 0); // right
+    wall(18, 0.4, 14, 0, height, 0); // roof
+    // street wall with a 2.8 m doorway
+    wall(7.6, height, 0.5, -5.2, height / 2, 7);
+    wall(7.6, height, 0.5, 5.2, height / 2, 7);
+    wall(2.8, height - 3.4, 0.5, 0, 3.4 + (height - 3.4) / 2, 7);
 
     // windows on the street face
     const windowMat = new THREE.MeshStandardMaterial({ color: 0x2b353b, roughness: 0.25, metalness: 0.1 });
@@ -52,12 +65,10 @@ export class HomeBuilding {
     }
 
     // ---- entrance --------------------------------------------------------
-    const entrance = new THREE.Mesh(new THREE.BoxGeometry(5, 3.2, 0.4), darkConcrete);
-    entrance.position.set(0, 1.6, 7.05);
-    this.group.add(entrance);
-    const doorHole = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.6, 0.5), new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.6 }));
-    doorHole.position.set(0, 1.3, 7.1);
-    this.group.add(doorHole);
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 2.2), darkConcrete);
+    canopy.position.set(0, 3.3, 8);
+    canopy.castShadow = true;
+    this.group.add(canopy);
     const plaque = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 0.6),
       new THREE.MeshStandardMaterial({ map: signTexture(['عمارة النور'], '#123c31', '#f5d67a'), roughness: 0.7 }),
@@ -146,8 +157,12 @@ export class HomeBuilding {
     addBox(0.3, 3.2, 8, 5, 1.6, 2.5);
     addBox(10, 3.2, 0.3, 0, 1.6, -1.4);
     addBox(10, 0.2, 8, 0, 3.25, 2.5);
-    addBox(1.4, 3.2, 0.4, -3.2, 1.6, 7.05);
-    addBox(1.4, 3.2, 0.4, 3.2, 1.6, 7.05);
+    addBox(7.6, height, 0.5, -5.2, height / 2, 7);
+    addBox(7.6, height, 0.5, 5.2, height / 2, 7);
+    addBox(2.8, height - 3.4, 0.5, 0, 3.4 + (height - 3.4) / 2, 7);
+    addBox(18, height, 0.5, 0, height / 2, -7);
+    addBox(0.5, height, 14, -8.75, height / 2, 0);
+    addBox(0.5, height, 14, 8.75, height / 2, 0);
 
     this.group.position.copy(position);
   }
