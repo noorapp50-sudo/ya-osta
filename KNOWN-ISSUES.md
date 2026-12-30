@@ -57,3 +57,16 @@ no livery, body material named `car_body` so the fleet can tint each instance).
 Next step: load that glb in `traffic.ts`, merge its meshes per material, and use
 it for the `sedan` kind with a per-instance colour; keep the box builders only
 until the swap is verified on screen.
+
+## Driving camera has no wall collision
+`src/cameras/rig.ts` places the chase camera at a fixed distance behind the taxi
+and never raycasts, so reversing into a wall or parking nose-to-wall puts the
+camera inside the building or inside the car body. The foot camera already does
+a raycast (`boom` in main.ts); the driving rig needs the same, clamped to a
+minimum of about 2.6 m so it never enters the taxi itself.
+
+## Boarding shot is hard to test in a throttled tab
+The cut only latches when the fare state is `boarding`, which needs the taxi
+inside the 8 m pickup ring at under 4 km/h. Add a `?pose=board` dev hook that
+puts the passenger beside the cab and starts the cut, so the shot can be
+photographed without driving.
