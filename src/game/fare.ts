@@ -142,15 +142,18 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   // a hailing plaque over the passenger's head, always turned to the cab: an
   // inverted cone read as a road sign hanging in mid air with no pole
   const cone = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.35, 1.35),
+    new THREE.PlaneGeometry(0.68, 0.68),
     new THREE.MeshBasicMaterial({ map: signTexture(['تاكسي'], '#141414', '#ffcf4d', 120), side: THREE.DoubleSide }),
   );
-  cone.position.y = 2.45;
+  cone.position.y = 2.28;
   markerGroup.add(cone);
-  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.22, 4), new THREE.MeshBasicMaterial({ color: 0x141414 }));
-  tail.rotation.x = Math.PI;
-  tail.position.y = 1.7;
-  markerGroup.add(tail);
+  // a proper signpost: a slim pole from the pavement up to the plaque
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.045, 0.05, 1.95, 6),
+    new THREE.MeshStandardMaterial({ color: 0x6f6a5e, roughness: 0.8, metalness: 0.2 }),
+  );
+  pole.position.y = 0.98;
+  markerGroup.add(pole);
 
   const ringMat = new THREE.MeshBasicMaterial({
     color: PICKUP_COLOUR,

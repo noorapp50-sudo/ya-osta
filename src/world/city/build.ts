@@ -122,7 +122,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     new THREE.MeshStandardMaterial({ map: pavingTex, color: 0xcfc8bb, roughness: 0.94 }),
   );
   paving.rotation.x = -Math.PI / 2;
-  paving.position.y = 0.012;
+  paving.position.y = 0.004;
   paving.receiveShadow = true;
   group.add(paving);
 
@@ -155,7 +155,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const b = city.intersections[road.b];
     const horizontal = Math.abs(a.z - b.z) < 0.01;
     const length = Math.hypot(b.x - a.x, b.z - a.z);
-    pos.set((a.x + b.x) / 2, 0.02, (a.z + b.z) / 2);
+    pos.set((a.x + b.x) / 2, 0.05, (a.z + b.z) / 2);
     e.set(-Math.PI / 2, 0, horizontal ? Math.PI / 2 : 0);
     q.setFromEuler(e);
     scale.set(road.width, length, 1);
@@ -239,10 +239,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const midZ = (a.z + b.z) / 2;
     const off = road.width / 2 + 1.1 + paveW / 2;
     for (const sgn of [-1, 1]) {
-      pos.set(midX + (horizontal ? 0 : sgn * off), 0.0, midZ + (horizontal ? sgn * off : 0));
+      pos.set(midX + (horizontal ? 0 : sgn * off), 0.03, midZ + (horizontal ? sgn * off : 0));
       e.set(0, 0, 0);
       q.setFromEuler(e);
-      scale.set(horizontal ? length : paveW, 0.1, horizontal ? paveW : length);
+      scale.set(horizontal ? length : paveW, 0.12, horizontal ? paveW : length);
       m.compose(pos, q, scale);
       pavements.setMatrixAt(paveIndex++, m);
     }
@@ -541,10 +541,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // that fronts a street gets a shop on its ground floor: a dark shop band, a
   // steel shutter, a door, a lit sign and a 4-6 m awning.
   // ---- ground-floor shops ------------------------------------------------
-  // A flat dark box stuck on the facade is not a shop. Every building that
-  // fronts a street gets a framed opening cut into the wall, a ribbed steel
-  // shutter with a lit interior behind it, a glazed front, a thick fabric
-  // awning on its brackets, and a painted sign with a shop's name on it.
+  // A flat dark box stuck on the facade is not a shop, and one shutter across
+  // a whole 16 m building reads as a row of garage doors. Each building's
+  // frontage is cut into 4-6 m shops: a plaster pier between them, a framed
+  // opening with a lit interior, a ribbed steel shutter and a glazed front, a
+  // thick fabric awning on its brackets, and a painted sign above the awning.
   const streetBuildings = city.buildings.filter((b) => b.hasShop);
   if (streetBuildings.length) {
     const dirTo = (b: { x: number; z: number }) => {
@@ -566,6 +567,62 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       return { x: (best.x - b.x) * inv, z: (best.z - b.z) * inv };
     };
 
+    type Shop = { x: number; z: number; yaw: number; w: number; k: number };
+    const shops: Shop[] = [];
+    const piers: Shop[] = [];
+    for (const b of streetBuildings) {
+      const dir = dirTo(b);
+      const yaw = Math.atan2(dir.x, dir.z);
+      const faceDist = Math.abs(dir.x) * (b.width / 2) + Math.abs(dir.z) * (b.depth / 2);
+      const frontage = Math.min(Math.abs(dir.x) > 0.5 ? b.depth : b.width, 24);
+      if (frontage < 3.5) continue;
+      const count = Math.max(1, Math.round(frontage / 5.2));
+      const w = frontage / count;
+      const fx = b.x + dir.x * faceDist;
+      const fz = b.z + dir.z * faceDist;
+      const sx = -dir.z;
+      const sz = dir.x;
+      for (let j = 0; j < count; j++) {
+        const off = -frontage / 2 + w * (j + 0.5);
+        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length });
+      }
+      for (let j = 0; j <= count; j++) {
+        const off = -frontage / 2 + w * j;
+        piers.push({ x: fx + sx * off, z: fz + sz * off, yaw, w: 0.52, k: 0 });
+      }
+    }
+
+    // spatial chunks: an InstancedMesh is all-or-nothing for the frustum, so
+    // one mesh per 220 m cell lets the renderer drop whatever is off screen
+    const CHUNK = 220;
+    const chunked = (
+      items: Shop[],
+      geo: THREE.BufferGeometry,
+      mat: THREE.Material | THREE.Material[],
+      fill: (item: Shop, mesh: THREE.InstancedMesh, i: number) => void,
+      shadow = true,
+    ): THREE.InstancedMesh[] => {
+      const buckets = new Map<string, Shop[]>();
+      for (const item of items) {
+        const key = `${Math.floor(item.x / CHUNK)}:${Math.floor(item.z / CHUNK)}`;
+        const arr = buckets.get(key);
+        if (arr) arr.push(item);
+        else buckets.set(key, [item]);
+      }
+      const out: THREE.InstancedMesh[] = [];
+      for (const arr of buckets.values()) {
+        const mesh = new THREE.InstancedMesh(geo, mat, arr.length);
+        arr.forEach((item, i) => fill(item, mesh, i));
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.castShadow = shadow;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        out.push(mesh);
+      }
+      return out;
+    };
+
+    const unit = new THREE.BoxGeometry(1, 1, 1);
     const names: Array<[string, string, string]> = [
       ['بقالة الأمانة', '#123d2a', '#f3e2b0'],
       ['صيدلية النور', '#0f2f52', '#eaf4ff'],
@@ -577,96 +634,71 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       ['قطع غيار السيد', '#2a2a2e', '#ffcf8a'],
     ];
 
-    const unit = new THREE.BoxGeometry(1, 1, 1);
-    const n = streetBuildings.length;
-    const interior = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9 }), n);
-    const glow = new THREE.InstancedMesh(
-      unit,
-      new THREE.MeshStandardMaterial({ color: 0x3a2f1e, emissive: 0xffcf8a, emissiveIntensity: 0.9, roughness: 0.8 }),
-      n,
-    );
-    const jambs = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.9 }), n * 3);
-    const shutters = new THREE.InstancedMesh(
+    const place = (
+      mesh: THREE.InstancedMesh,
+      i: number,
+      item: Shop,
+      out: number,
+      along: number,
+      y: number,
+      w: number,
+      h: number,
+      d: number,
+      tiltX = 0,
+    ) => {
+      const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), item.yaw);
+      if (tiltX) qq.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), tiltX));
+      pos.set(item.x + Math.sin(item.yaw) * out - Math.cos(item.yaw) * along, y, item.z + Math.cos(item.yaw) * out + Math.sin(item.yaw) * along);
+      scale.set(w, h, d);
+      m.compose(pos, qq, scale);
+      mesh.setMatrixAt(i, m);
+    };
+
+    chunked(shops, unit, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, emissive: 0xffc074, emissiveIntensity: 0.5, roughness: 0.9 }), (sp, mesh, i) => {
+      place(mesh, i, sp, 0.01, 0, 1.45, sp.w * 0.84, 2.85, 0.1);
+    });
+    chunked(
+      shops,
       unit,
       new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }),
-      n,
+      (sp, mesh, i) => {
+        place(mesh, i, sp, 0.15, -sp.w * 0.2, 1.35, sp.w * 0.36, 2.55, 0.09);
+      },
     );
-    const glass = new THREE.InstancedMesh(
+    chunked(
+      shops,
       unit,
       new THREE.MeshStandardMaterial({ color: 0x1d2c33, roughness: 0.12, metalness: 0.55 }),
-      n,
+      (sp, mesh, i) => {
+        place(mesh, i, sp, 0.15, sp.w * 0.21, 1.3, sp.w * 0.36, 2.35, 0.07);
+      },
     );
-    const awnings = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), n);
-    const valances = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), n);
-    const signMeshes = names.map(([name, bg, fg]) => {
-      const tex = shopSignTexture(name, bg, fg);
-      return new THREE.InstancedMesh(
-        unit,
-        new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }),
-        n,
-      );
-    });
-    const signCount = new Array(names.length).fill(0);
-    const awnCols = [0xb03a2e, 0x1f6f8b, 0x2e6f4f, 0xc9a227, 0x7d3f98, 0x8c4a2f];
-    const tint = new THREE.Color();
-    const side = new THREE.Vector3();
-    const up = new THREE.Vector3(0, 1, 0);
-    const yawQ = new THREE.Quaternion();
-    const tiltQ = new THREE.Quaternion();
-    const awnQ = new THREE.Quaternion();
-
-    streetBuildings.forEach((b, i) => {
-      const dir = dirTo(b);
-      const yaw = Math.atan2(dir.x, dir.z);
-      yawQ.setFromAxisAngle(up, yaw);
-      side.set(-dir.z, 0, dir.x);
-      // the face the road looks at: width along x, depth along z, whichever
-      // way the building is turned
-      const faceDist = Math.abs(dir.x) * (b.width / 2) + Math.abs(dir.z) * (b.depth / 2);
-      const along = Math.min(Math.abs(dir.x) > 0.5 ? b.depth : b.width, 16);
-      const faceX = b.x + dir.x * faceDist;
-      const faceZ = b.z + dir.z * faceDist;
-      const at = (o: number, s2: number, y: number, w: number, h: number, d: number, qq: THREE.Quaternion, mesh: THREE.InstancedMesh, idx: number) => {
-        pos.set(faceX + dir.x * o + side.x * s2, y, faceZ + dir.z * o + side.z * s2);
-        scale.set(w, h, d);
-        m.compose(pos, qq, scale);
-        mesh.setMatrixAt(idx, m);
-      };
-
-      // the opening: dark interior, a warm lit back wall, then a plaster reveal
-      at(0.01, 0, 1.5, along * 0.94, 3.0, 0.1, yawQ, interior, i);
-      at(-0.16, 0, 1.35, along * 0.86, 2.3, 0.06, yawQ, glow, i);
-      at(0.14, -along * 0.47, 1.5, 0.2, 3.0, 0.3, yawQ, jambs, i * 3);
-      at(0.14, along * 0.47, 1.5, 0.2, 3.0, 0.3, yawQ, jambs, i * 3 + 1);
-      at(0.14, 0, 3.02, along * 0.96, 0.26, 0.32, yawQ, jambs, i * 3 + 2);
-
-      // half the frontage is a ribbed steel shutter, half a glazed shopfront
-      const halfW = along * 0.44;
-      at(0.16, -along * 0.23, 1.42, halfW, 2.6, 0.09, yawQ, shutters, i);
-      at(0.16, along * 0.24, 1.35, halfW, 2.35, 0.07, yawQ, glass, i);
-
-      // a thick fabric awning, 1.2 m deep, on a slight fall, with a valance
-      const aw = Math.min(along * 0.9, 6);
-      tiltQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.16);
-      awnQ.copy(yawQ).multiply(tiltQ);
-      at(0.62, 0, 3.22, aw, 0.1, 1.35, awnQ, awnings, i);
-      awnings.setColorAt(i, tint.setHex(awnCols[i % awnCols.length]));
-      at(1.26, 0, 3.0, aw, 0.34, 0.06, yawQ, valances, i);
-      valances.setColorAt(i, tint.setHex(awnCols[i % awnCols.length]).multiplyScalar(0.82));
-
-      // the sign sits above the awning, not on the wall behind it
-      const k = i % names.length;
-      at(0.2, 0, 3.72, Math.min(along * 0.62, 5), 0.78, 0.14, yawQ, signMeshes[k], signCount[k]++);
+    const awnGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(1, 0.1, 1.3),
+        new THREE.BoxGeometry(1, 0.32, 0.07).translate(0, -0.2, 0.63),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1, 0.1, 1.3);
+    const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+    const awningCols = [0xb03a2e, 0x1f6f8b, 0x2e6f4f, 0xc9a227, 0x7d3f98, 0x8c4a2f];
+    chunked(shops, awnGeo, awningMat, (sp, mesh, i) => {
+      place(mesh, i, sp, 0.66, 0, 3.18, sp.w * 0.94, 1, 1, -0.16);
+      mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
     });
 
-    for (const inst of [interior, glow, jambs, shutters, glass, awnings, valances, ...signMeshes]) {
-      inst.castShadow = true;
-      inst.receiveShadow = true;
-      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-      group.add(inst);
+    const signMeshes: Array<{ meshes: THREE.InstancedMesh[] }> = names.map(() => ({ meshes: [] }));
+    for (let k = 0; k < names.length; k++) {
+      const tex = shopSignTexture(names[k][0], names[k][1], names[k][2]);
+      const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.6 });
+      const mine = shops.filter((sp) => sp.k % names.length === k);
+      signMeshes[k].meshes = chunked(mine, unit, mat, (sp, mesh, i) => {
+        place(mesh, i, sp, 0.2, 0, 3.78, sp.w * 0.82, 0.74, 0.14);
+      });
     }
-    signMeshes.forEach((mesh, k) => {
-      mesh.count = signCount[k];
+
+    chunked(piers, unit, new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.9 }), (pr, mesh, i) => {
+      place(mesh, i, pr, 0.14, 0, 1.75, pr.w, 3.5, 0.36);
     });
   }
 

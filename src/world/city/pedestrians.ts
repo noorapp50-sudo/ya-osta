@@ -213,7 +213,8 @@ export function createPedestrians(city: City): PedestrianField {
       const nz = dx / len;
       // pavement, not the carriageway: the kerb is at width/2, the walk is
       // 1.6 m behind it
-      const offset = road.width / 2 + 1.6;
+      // pavement centre, clear of the kerb where cars park
+      const offset = road.width / 2 + 2.5;
       pos.set(a.x + dx * w.t + nx * offset * w.side, 0.16, a.z + dz * w.t + nz * offset * w.side);
       const away = pos.distanceTo(focus) > VISIBLE_RANGE;
       const bob = Math.sin(w.phase + w.t * len * 2.2) * 0.018;
