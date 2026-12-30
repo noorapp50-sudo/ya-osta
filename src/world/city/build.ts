@@ -318,7 +318,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   const tanks = city.buildings.filter((b) => b.height > 9 && (b.x + b.z) % 3 < 1.4);
   if (tanks.length) {
-    const tankMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.5, metalness: 0.35 });
+    // weathered metal, not white: a bright tank on a far roof reads as a box in the sky
+    const tankMat = new THREE.MeshStandardMaterial({ color: 0x9ba1a4, roughness: 0.6, metalness: 0.3 });
     const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.8, 0.8, 1.5, 8), tankMat, tanks.length);
     tanks.forEach((spec, i) => {
       pos.set(spec.x + spec.width * 0.22, spec.height + 0.75, spec.z - spec.depth * 0.2);
