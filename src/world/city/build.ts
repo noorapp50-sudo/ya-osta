@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { City } from './generator';
-import { asphaltTexture, awningValanceTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture } from '../textures';
+import { asphaltTexture, awningValanceTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture, windowTexture } from '../textures';
 
 function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
   const size = 256;
@@ -858,7 +858,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
     // ground-floor side walls face the street at a corner, so they carry
     // grilled windows on a 3.4 m pitch instead of reading as blank plaster
-    const wallWins: { x: number; z: number; yaw: number }[] = [];
+    const wallWins: { x: number; z: number; ry: number }[] = [];
     for (const b of streetBuildings) {
       const dir = dirTo(b);
       const yaw = Math.atan2(dir.x, dir.z);
@@ -877,28 +877,29 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
           wallWins.push({
             x: cx + lzX * t + sx * sgn * 0.17,
             z: cz + lzZ * t + sz * sgn * 0.17,
-            yaw,
+            ry: yaw + (sgn > 0 ? -Math.PI / 2 : Math.PI / 2),
           });
         }
       }
     }
     if (wallWins.length) {
-      const gwFrame = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.9 }), wallWins.length);
-      const gwGlass = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0x33424a, roughness: 0.3, metalness: 0.2 }), wallWins.length);
+      // a plane per window, not a box with a frame: the city has thousands of
+      // these walls, and two box instances each cost a million extra triangles
+      const gw = new THREE.InstancedMesh(
+        new THREE.PlaneGeometry(1.05, 1.15),
+        new THREE.MeshStandardMaterial({ map: windowTexture(), roughness: 0.4, metalness: 0.1 }),
+        wallWins.length,
+      );
       const qq = new THREE.Quaternion();
       wallWins.forEach((w, i) => {
-        qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), w.yaw);
-        pos.set(w.x, 2.1, w.z);
-        scale.set(1.1, 1.25, 0.06);
+        qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), w.ry);
+        pos.set(w.x, 2.15, w.z);
+        scale.set(1, 1, 1);
         m.compose(pos, qq, scale);
-        gwFrame.setMatrixAt(i, m);
-        scale.set(0.84, 0.98, 0.05);
-        m.compose(pos, qq, scale);
-        gwGlass.setMatrixAt(i, m);
+        gw.setMatrixAt(i, m);
       });
-      gwFrame.instanceMatrix.needsUpdate = true;
-      gwGlass.instanceMatrix.needsUpdate = true;
-      group.add(gwFrame, gwGlass);
+      gw.instanceMatrix.needsUpdate = true;
+      group.add(gw);
     }
 
     // and a back wall: without it a lifted building is open from the far side
