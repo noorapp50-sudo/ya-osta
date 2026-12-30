@@ -85,10 +85,15 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
         col = mix(col, vec3(1.0, 0.955, 0.88), disc * 0.92 * (1.0 - nightMix));
         // stars: a hashed grid of points above the horizon, fading in at dusk
         if (nightMix > 0.01) {
-          vec3 cell = floor(dir * 240.0);
-          float s = step(0.994, hash(cell));
+          // a star is a point inside its cell, not the whole cell: without the
+          // falloff the sky is covered in white squares
+          vec3 sp = dir * 260.0;
+          vec3 cell = floor(sp);
+          vec3 f = fract(sp) - 0.5;
+          float s = step(0.993, hash(cell));
           float twinkle = 0.55 + 0.45 * hash(cell + 3.7);
-          col += vec3(0.95, 0.97, 1.0) * s * twinkle * 1.9 * nightMix * smoothstep(0.0, 0.22, dir.y);
+          float dotMask = smoothstep(0.10, 0.0, dot(f, f));
+          col += vec3(0.95, 0.97, 1.0) * s * dotMask * twinkle * 2.2 * nightMix * smoothstep(0.0, 0.22, dir.y);
         }
         // the moon rides opposite the sun, with a pale halo
         float mang = acos(clamp(dot(dir, moonDirection), -1.0, 1.0));
@@ -589,7 +594,7 @@ async function boot(): Promise<void> {
   }).__LAMPS__;
   const lampLights: THREE.PointLight[] = [];
   for (let i = 0; i < 6; i++) {
-    const light = new THREE.PointLight(0xffcf92, 0, 26, 2);
+    const light = new THREE.PointLight(0xffcf92, 0, 22, 2);
     light.castShadow = false;
     scene.add(light);
     lampLights.push(light);
@@ -675,7 +680,7 @@ async function boot(): Promise<void> {
       sun.position.set(focus.x + sunDir.x * 110, focus.y + sunDir.y * 110, focus.z + sunDir.z * 110);
     } else {
       sun.color.setHex(0x9fb4d8);
-      sun.intensity = 0.22 * night;
+      sun.intensity = 0.15 * night;
       sun.position.set(focus.x + moonDir.x * 110, focus.y + moonDir.y * 110, focus.z + moonDir.z * 110);
     }
     sun.target.position.copy(focus);
@@ -683,7 +688,7 @@ async function boot(): Promise<void> {
 
     // at night the ambient has to drop away, or the walls stay as bright as
     // noon and the lamps have nothing to do
-    hemi.intensity = 0.06 + day * 0.62;
+    hemi.intensity = 0.04 + day * 0.64;
     (hemi.color as THREE.Color).copy(tmpColour2.setHex(0x121a2e)).lerp(new THREE.Color(0xbcd4ec), day);
     (hemi.groundColor as THREE.Color).copy(new THREE.Color(0x0d1016)).lerp(new THREE.Color(0xcfc3ae), day);
 
@@ -699,7 +704,7 @@ async function boot(): Promise<void> {
           continue;
         }
         lampLights[i].position.set(p.x + Math.sin(p.r) * 1.45, 6.6, p.z + Math.cos(p.r) * 1.45);
-        lampLights[i].intensity = lampOn * 48;
+        lampLights[i].intensity = lampOn * 90;
       }
     } else {
       for (const light of lampLights) light.intensity = 0;
