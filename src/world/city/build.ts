@@ -893,9 +893,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // triangles across 20,000 balconies and read as nothing past ten metres
     const railBars: THREE.BufferGeometry[] = [
       new THREE.BoxGeometry(2.5, 0.07, 0.11).translate(0, 0.96, 0.43),
-      new THREE.BoxGeometry(2.5, 0.74, 0.05).translate(0, 0.53, 0.43),
-      new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(-1.24, 0.5, 0.43),
-      new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(1.24, 0.5, 0.43),
+      new THREE.BoxGeometry(2.5, 0.92, 0.06).translate(0, 0.5, 0.43),
     ];
     const railGeo = mergeGeometries(railBars, false) ?? new THREE.BoxGeometry(2.5, 0.95, 0.05);
     const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0x9e9382, roughness: 0.95 }), balconies.length);
@@ -1047,8 +1045,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // the box itself, a grille on its face and a bracket underneath
     const body = new THREE.BoxGeometry(0.8, 0.52, 0.42);
     const grille = new THREE.BoxGeometry(0.68, 0.38, 0.03).translate(0, 0, 0.22);
-    const bracket = new THREE.BoxGeometry(0.1, 0.06, 0.34).translate(0, -0.28, 0.06);
-    const geo = mergeGeometries([body, grille, bracket], false) ?? body;
+    const geo = mergeGeometries([body, grille], false) ?? body;
     const mat = new THREE.MeshStandardMaterial({ color: 0x9a9a94, roughness: 0.75 });
     const inst = new THREE.InstancedMesh(geo, mat, acs.length);
     acs.forEach((a, i) => {
