@@ -65,43 +65,49 @@ interface Figure {
 
 /** A person, feet at y = 0, about 1.74 m tall. */
 function figure(): Figure {
+  const cyl = (rt: number, rb: number, h: number, seg: number): THREE.BufferGeometry =>
+    new THREE.CylinderGeometry(rt, rb, h, seg);
+
   const skinParts: THREE.BufferGeometry[] = [
     // neck and head
-    cyl(0.048, 0.09, 0, 1.475, 0),
-    sphere(0.105, 0, 1.6, 0, 1, 1.12, 1),
-    // ears
-    box(0.03, 0.05, 0.02, -0.104, 1.6, 0),
-    box(0.03, 0.05, 0.02, 0.104, 1.6, 0),
-    // nose
-    box(0.028, 0.035, 0.03, 0, 1.585, 0.104),
-    // hands
-    box(0.072, 0.1, 0.09, -0.235, 0.86, 0),
-    box(0.072, 0.1, 0.09, 0.235, 0.86, 0),
+    cyl(0.048, 0.052, 0.1, 8).translate(0, 1.5, 0),
+    sphere(0.104, 0, 1.62, 0, 1, 1.14, 1),
+    box(0.028, 0.05, 0.018, -0.102, 1.62, 0),
+    box(0.028, 0.05, 0.018, 0.102, 1.62, 0),
+    box(0.026, 0.034, 0.028, 0, 1.6, 0.103),
+    // forearms and hands: short sleeves end at the elbow
+    cyl(0.046, 0.038, 0.3, 8).rotateZ(-0.06).translate(-0.252, 1.0, 0),
+    cyl(0.046, 0.038, 0.3, 8).rotateZ(0.06).translate(0.252, 1.0, 0),
+    box(0.068, 0.1, 0.082, -0.262, 0.83, 0),
+    box(0.068, 0.1, 0.082, 0.262, 0.83, 0),
   ];
   const shirtParts: THREE.BufferGeometry[] = [
-    // torso, tapered by two stacked boxes
-    box(0.34, 0.4, 0.21, 0, 1.24, 0),
-    box(0.31, 0.22, 0.2, 0, 0.95, 0),
-    // shoulders and arms, hanging slightly away from the body
-    box(0.1, 0.5, 0.11, -0.225, 1.1, 0),
-    box(0.1, 0.5, 0.11, 0.225, 1.1, 0),
+    // chest wider than the waist, and not a slab: an eight-sided taper
+    cyl(0.196, 0.15, 0.46, 10).scale(1, 1, 0.62).translate(0, 1.3, 0),
+    // shoulders
+    cyl(0.2, 0.17, 0.12, 10).scale(1, 1, 0.6).translate(0, 1.49, 0),
+    // upper arms, angled a little away from the body
+    cyl(0.058, 0.05, 0.32, 8).rotateZ(-0.1).translate(-0.232, 1.3, 0),
+    cyl(0.058, 0.05, 0.32, 8).rotateZ(0.1).translate(0.232, 1.3, 0),
   ];
   const trouserParts: THREE.BufferGeometry[] = [
-    box(0.3, 0.18, 0.2, 0, 0.83, 0),
-    box(0.135, 0.72, 0.17, -0.085, 0.42, 0),
-    box(0.135, 0.72, 0.17, 0.085, 0.42, 0),
+    box(0.29, 0.16, 0.2, 0, 0.95, 0),
+    // thigh and calf, so the leg has a knee
+    cyl(0.098, 0.072, 0.44, 8).translate(-0.085, 0.72, 0),
+    cyl(0.098, 0.072, 0.44, 8).translate(0.085, 0.72, 0),
+    cyl(0.07, 0.055, 0.4, 8).translate(-0.085, 0.3, 0),
+    cyl(0.07, 0.055, 0.4, 8).translate(0.085, 0.3, 0),
   ];
   const shoeParts: THREE.BufferGeometry[] = [
-    box(0.12, 0.075, 0.27, -0.085, 0.038, 0.03),
-    box(0.12, 0.075, 0.27, 0.085, 0.038, 0.03),
+    box(0.115, 0.075, 0.26, -0.085, 0.038, 0.035),
+    box(0.115, 0.075, 0.26, 0.085, 0.038, 0.035),
   ];
   const hairParts: THREE.BufferGeometry[] = [
-    // a cap of hair over the skull, plus the two eyes and brows
-    sphere(0.108, 0, 1.625, -0.005, 1, 0.85, 1.02),
-    box(0.022, 0.02, 0.014, -0.042, 1.612, 0.1),
-    box(0.022, 0.02, 0.014, 0.042, 1.612, 0.1),
-    box(0.05, 0.012, 0.012, -0.042, 1.638, 0.099),
-    box(0.05, 0.012, 0.012, 0.042, 1.638, 0.099),
+    sphere(0.107, 0, 1.645, -0.005, 1, 0.86, 1.02),
+    box(0.022, 0.02, 0.014, -0.042, 1.632, 0.099),
+    box(0.022, 0.02, 0.014, 0.042, 1.632, 0.099),
+    box(0.048, 0.012, 0.012, -0.042, 1.658, 0.098),
+    box(0.048, 0.012, 0.012, 0.042, 1.658, 0.098),
   ];
   return {
     skin: bucket(skinParts),
