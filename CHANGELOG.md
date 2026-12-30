@@ -1,5 +1,16 @@
 # Changelog
 
+## Milestone 6 — fuel, damage, repairs, checkpoint — 2026-12-30
+
+- The cab has a 40 L tank at 12 EGP a litre. The gauge sits under the speedo, the tank drains with throttle and speed (a full tank lasts about twenty minutes of driving) and a dry tank cuts the throttle so the cab coasts to a stop. Verified live: 4 L short, 63 EGP in the wallet, F at the pump took 48 EGP and the tank read full.
+- A petrol station on the corner of the home block: forecourt, canopy with a lit soffit and six lamps, two pumps, a shop with a lit window, and a price sign by the road. The prompt reads «اضغط F وعبّي بنزين» when the cab is stopped on the forecourt.
+- Crash damage: a knock that drops speed faster than 18 m/s² while the cab is above 6 m/s bends the body, 2.4 health points per m/s lost. Health scales engine power from 1.0 down to 0.55, and a wrecked cab will not pull at all. Verified: a 20 m/s hit into the workshop wall took the cab from 100% to 69% with «خبطة! حالة العربية ٦٩%».
+- Teleports are ignored by the damage check: a jump of more than 6 m in one frame is a reset or a debug hook, not a crash. Without this, `R` and every test teleport cost the player health.
+- A workshop on the opposite corner, «ورشة الأسطى»: a bay with the shutter half up, a lit sign, tyres and a drum. Repair is 2.5 EGP per health point, taken before the body is fixed. Verified: 400 EGP and 69% health became 322 EGP and 100% with «اتصلّحت — ٧٨ جنيه».
+- A police checkpoint with a raised striped island, a booth with a glass band and a roof beacon, a barrier arm and a radar sign facing the traffic. Passing it above 45 km/h costs 100 EGP once, with a 20 s cooldown. Verified: 300 EGP became 200 with «رادار! غرامة ١٠٠ جنيه».
+- The radar reads the path the cab swept since the last frame, not the point it happened to be at: on a slow machine a cab at 70 km/h covers several metres per frame and could cross the whole radius between two samples.
+- Health bar in the HUD under the fuel gauge, green to amber to red, with the number in Arabic.
+
 ## Ground fix — 2026-12-30
 
 - The city was reading as a desert with roads laid on it: the sand backdrop plane sat 12 mm under the paving plane, which is below the depth-buffer precision at 50–100 m, so the sand won the depth test almost everywhere. The sand now sits 12 cm lower and carries a polygon offset; the paving shows across the whole built-up area.
