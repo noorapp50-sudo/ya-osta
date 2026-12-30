@@ -94,7 +94,7 @@ export function figure(): Figure {
   // the forearm is a flat-sided block, not a plate: 9 cm through, and it hangs
   // with a slight elbow bend even when the walker is standing still
   const elbow = (sx: number): THREE.BufferGeometry[] => {
-    const fore = new THREE.BoxGeometry(0.084, 0.31, 0.094);
+    const fore = new THREE.BoxGeometry(0.098, 0.31, 0.108);
     fore.translate(0, -0.155, 0);
     fore.rotateX(0.16);
     fore.translate(sx * 0.226, 1.2, 0.014);
@@ -104,7 +104,7 @@ export function figure(): Figure {
     ...elbow(sx),
     // a hand with a palm and a curled finger block, a little bigger than the
     // wrist so it reads as a hand and not a peg
-    box(0.112, 0.15, 0.07, sx * 0.226, 0.845, 0.062),
+    box(0.118, 0.15, 0.082, sx * 0.226, 0.845, 0.062),
     box(0.104, 0.075, 0.062, sx * 0.226, 0.762, 0.075),
   ];
   const shirtParts: THREE.BufferGeometry[] = [
@@ -147,11 +147,11 @@ export function figure(): Figure {
     // geometry fills the armpit even when the arm swings
     armLShirt: bucket([
       sphere(0.086, -0.182, 1.455, 0, 1.0, 0.95, 0.95),
-      box(0.092, 0.26, 0.102, -0.196, 1.345, 0),
+      box(0.108, 0.26, 0.118, -0.198, 1.345, 0),
     ]),
     armRShirt: bucket([
       sphere(0.086, 0.182, 1.455, 0, 1.0, 0.95, 0.95),
-      box(0.092, 0.26, 0.102, 0.196, 1.345, 0),
+      box(0.108, 0.26, 0.118, 0.198, 1.345, 0),
     ]),
     armLSkin: bucket(forearm(-1)),
     armRSkin: bucket(forearm(1)),
@@ -327,7 +327,7 @@ export function createPedestrians(city: City): PedestrianField {
       const prevT = w.t;
       w.t += step * w.dir;
       const slot = occupancy.get(w.road) ?? [];
-      const minGap = 1.6 / len;
+      const minGap = 2.0 / len;
       let blocked = false;
       for (const other of slot) {
         if (other.side === w.side && Math.abs(other.t - w.t) < minGap) {

@@ -1383,6 +1383,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     batchAdd(closedShops.filter((sp) => sp.k % 3 === 0), 'padlock', unit, 0x3b3f42, (sp, out) => out.copy(placeM(sp, 0.2, -sp.w * 0.2, 0.62, 0.12, 0.16, 0.1)));
     batchAdd(closedShops.filter((sp) => sp.k % 4 === 1), 'notice', unit, 0xe8e2cc, (sp, out) => out.copy(placeM(sp, 0.2, sp.w * 0.05, 1.9, 0.42, 0.3, 0.02)));
     batchAdd(closedShops.filter((sp) => sp.k % 5 === 2), 'board', unit, 0x8a6a44, (sp, out) => out.copy(placeM(sp, 0.21, sp.w * 0.1, 1.5, sp.w * 0.34, 0.5, 0.04)));
+    // rust running down from the bottom of the shutter, and a second notice on
+    // the ones that have none: a shut shop still has a story on it
+    batchAdd(closedShops.filter((sp) => sp.k % 2 === 0), 'rust', unit, 0x6b4a30, (sp, out) => out.copy(placeM(sp, 0.205, -sp.w * 0.2 + (sp.k % 3 - 1) * 0.4, 0.32, 0.16, 0.5, 0.02)));
+    batchAdd(closedShops.filter((sp) => sp.k % 4 !== 1), 'notice', unit, 0xdfd8c0, (sp, out) => out.copy(placeM(sp, 0.2, -sp.w * 0.05, 2.0, 0.3, 0.22, 0.02)));
     chunked(
       closedShops,
       unit,
@@ -2035,7 +2039,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   const planters = city.props.filter((p) => p.kind === 'planter');
   if (planters.length) {
-    const concrete = new THREE.MeshStandardMaterial({ color: 0xa39d90, roughness: 0.96 });
+    const concrete = new THREE.MeshStandardMaterial({ color: 0x8a857a, roughness: 0.97 });
     const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 });
     const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f7a3a, roughness: 0.92 });
     const trough = new THREE.BoxGeometry(1.66, 0.52, 0.74).translate(0, 0.26, 0);
