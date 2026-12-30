@@ -492,7 +492,12 @@ async function boot(): Promise<void> {
   scene.add(hemi);
 
   let buildingLod: ((dt: number) => void) | null = null;
-  if (cityVisual) {
+  // The detailed building model has windows on its facade and blank plaster on
+  // its sides, so a neighbour seen from the side is a cream slab across a
+  // quarter of the frame. The textured box tier carries windows on every face,
+  // so it draws the whole city until the model gets side facades.
+  const USE_DETAIL_BUILDINGS = false;
+  if (cityVisual && USE_DETAIL_BUILDINGS) {
     const loader = new GLTFLoader();
     loader.load(
       `${import.meta.env.BASE_URL}assets/buildings/residential.glb?v=9`,
