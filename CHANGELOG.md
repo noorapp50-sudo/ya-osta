@@ -5,6 +5,7 @@
 - Sidewalk pedestrians: 90 instanced walkers that follow the kerb lines, hop onto roads near the player when they drift out of range.
 - Traffic: 26 vehicles in three body styles (saloon, microbus, small truck) with glazing, wheels, bumpers and per-instance paint, following the road graph in their own lane, keeping a gap to the car in front.
 - Traffic signals: poles with three lamps at 12 junctions around the player on a 14-second cycle; cars hold at the line when their approach is red.
+- Traffic never deadlocks: cars keep a gap by road position in their own lane, give up after 25 s of waiting, and also stop for the player's taxi. Simulated 15 minutes with the lights cycling and the player moving: at most 3 of 26 cars held at once, longest hold 6 s.
 - Paving reworked: one tiled ground plane under the whole city instead of per-block aprons, so the paving stops exactly at the asphalt (no sand over the road, no bare corners at junctions).
 - Rooftop tanks weathered and sunk behind the parapet (a bright tank on a far roof read as a box floating in the sky).
 - Lane markings softened and made shadow-receiving.
