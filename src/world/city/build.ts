@@ -328,6 +328,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     { texture: facadeTexture(7, 10, '#dcc39b', '#ffe9bc'), base: 0xdcc39b, windows: 7, floors: 10 },
     { texture: facadeTexture(4, 2, '#e9dcc2', '#ffe6b4'), base: 0xe9dcc2, windows: 4, floors: 2 },
     { texture: facadeTexture(3, 1, '#c9b593', '#ffe4ae'), base: 0xc9b593, windows: 3, floors: 1 },
+    // a brick-red block and a grey concrete one, so the street is not one cream
+    { texture: facadeTexture(6, 7, '#a4593f', '#ffd9a0'), base: 0xa4593f, windows: 6, floors: 7 },
+    { texture: facadeTexture(5, 5, '#96999b', '#ffe6b8'), base: 0x96999b, windows: 5, floors: 5 },
   ];
 
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
