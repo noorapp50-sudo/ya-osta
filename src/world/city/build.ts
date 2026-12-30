@@ -129,11 +129,17 @@ function facadeTexture(windows: number, floors: number, base: string, lit: strin
       const grad = ctx.createLinearGradient(x, y, x, y + h);
       // roughly a third of the windows are lit at night, in different warmth
       const nightRoll = Math.random();
-      if (nightRoll < 0.34) {
-        const warm = nightRoll < 0.12 ? '#ffd489' : nightRoll < 0.24 ? '#ffbe6a' : '#f3e2b4';
-        ectx.globalAlpha = 0.55 + Math.random() * 0.45;
-        ectx.fillStyle = warm;
-        ectx.fillRect(x, y, w, h);
+      if (nightRoll < 0.36) {
+        // a block of flats at night is not one colour: a cold white kitchen,
+        // a warm bulb, a telly glowing blue, and rooms where the light is
+        // already off behind a half-drawn curtain
+        const lamps = ['#ffe9c4', '#ffd489', '#ffb266', '#fff4dd', '#9fc4e8'];
+        ectx.globalAlpha = 0.28 + Math.random() * 0.72;
+        ectx.fillStyle = lamps[Math.floor(Math.random() * lamps.length)];
+        const partial = Math.random();
+        if (partial < 0.22) ectx.fillRect(x, y, w * 0.5, h);
+        else if (partial < 0.34) ectx.fillRect(x, y + h * 0.45, w, h * 0.55);
+        else ectx.fillRect(x, y, w, h);
         ectx.globalAlpha = 1;
       }
       const isLit = Math.random() < 0.16;
@@ -1797,6 +1803,43 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     lampArm.castShadow = false;
     lampHead.castShadow = false;
     group.add(lampArm, lampHead);
+
+    // the light has to land somewhere: a warm pool on the pavement under each
+    // head, drawn additively and faded in with the night
+    const poolTex = (() => {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      if (!g) return null;
+      const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grad.addColorStop(0, 'rgba(255, 220, 160, 0.85)');
+      grad.addColorStop(0.45, 'rgba(255, 205, 140, 0.35)');
+      grad.addColorStop(1, 'rgba(255, 200, 130, 0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    })();
+    if (poolTex) {
+      const poolMat = new THREE.MeshBasicMaterial({
+        map: poolTex,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const poolGeo = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2);
+      const pools = new THREE.InstancedMesh(poolGeo, poolMat, poles.length);
+      poles.forEach((p, i) => {
+        pos.set(p.x + Math.sin(p.rotation) * 1.45, 0.09, p.z + Math.cos(p.rotation) * 1.45);
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotation);
+        scale.set(1, 1, 1);
+        m.compose(pos, q, scale);
+        pools.setMatrixAt(i, m);
+      });
+      pools.frustumCulled = false;
+      group.add(pools);
+      (window as unknown as { __POOLS__?: unknown }).__POOLS__ = poolMat;
+    }
   }
 
   const bins = city.props.filter((p) => p.kind === 'bin');

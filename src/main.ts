@@ -709,7 +709,9 @@ async function boot(): Promise<void> {
     hemi.intensity = 0.04 + day * 0.64;
     // the room environment is a constant fill light: at full strength it kept
     // every wall as bright as noon, so night never arrived on the facades
-    scene.environmentIntensity = 0.05 + day * 0.5;
+    scene.environmentIntensity = 0.1 + day * 0.45;
+    const pools = (window as unknown as { __POOLS__?: THREE.MeshBasicMaterial }).__POOLS__;
+    if (pools) pools.opacity = night * 0.85;
     (hemi.color as THREE.Color).copy(tmpColour2.setHex(0x121a2e)).lerp(new THREE.Color(0xbcd4ec), day);
     (hemi.groundColor as THREE.Color).copy(new THREE.Color(0x0d1016)).lerp(new THREE.Color(0xcfc3ae), day);
 
