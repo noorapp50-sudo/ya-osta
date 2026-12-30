@@ -775,7 +775,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     return { x: (best.x - b.x) * inv, z: (best.z - b.z) * inv };
   };
 
-  type Spot = { x: number; y: number; z: number; ry: number };
+  type Spot = { x: number; y: number; z: number; ry: number; s?: number; tilt?: number };
   const tanks: Array<Spot & { dark: boolean; s: number }> = [];
   const dishes: Spot[] = [];
   const stairs: Spot[] = [];
@@ -849,10 +849,19 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
     // air-con boxes on the street face, one every couple of floors
     const floors = Math.max(2, Math.round((b.height - (b.style === 3 ? 2 : 0)) / 3.1));
-    const nAc = 1;
+    // Two or three boxes per facade, each on its own floor and its own place
+    // along the wall, at slightly different sizes: one box per building lined
+    // them up in a single column down the street.
+    const nAc = 1 + Math.floor(Math.random() * 3);
+    const usedFloors = new Set<number>();
     for (let i = 0; i < nAc; i++) {
-      const f = 1 + Math.floor(Math.random() * (floors - 1));
-      const along = (Math.random() * 2 - 1) * Math.max(0.5, halfW * 0.8);
+      let f = 1 + Math.floor(Math.random() * (floors - 1));
+      for (let guard = 0; guard < 4 && usedFloors.has(f); guard++) {
+        f = 1 + Math.floor(Math.random() * (floors - 1));
+      }
+      usedFloors.add(f);
+      const slot = (i + 0.5) / nAc;
+      const along = (slot - 0.5) * 1.7 * Math.max(0.5, halfW * 0.8) + (Math.random() - 0.5) * 0.9;
       const outX = -dir.z; // along the facade
       const outZ = dir.x;
       acs.push({
@@ -860,6 +869,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         y: f * 3.1 + 0.9,
         z: b.z + outZ * along,
         ry,
+        s: 0.82 + Math.random() * 0.4,
+        tilt: (Math.random() - 0.5) * 0.12,
       });
     }
 
@@ -1050,9 +1061,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     acs.forEach((a, i) => {
       const dir = { x: Math.sin(a.ry), z: Math.cos(a.ry) };
       pos.set(a.x + dir.x * 0.2, a.y, a.z + dir.z * 0.2);
-      e.set(0, a.ry, 0);
+      const tilt = a.tilt ?? 0;
+      e.set(tilt, a.ry, tilt * 0.6);
       q.setFromEuler(e);
-      scale.set(1, 1, 1);
+      const sc = a.s ?? 1;
+      scale.set(sc, sc, sc);
       m.compose(pos, q, scale);
       inst.setMatrixAt(i, m);
     });

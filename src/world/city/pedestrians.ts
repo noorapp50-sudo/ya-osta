@@ -90,11 +90,11 @@ export function figure(): Figure {
     box(0.026, 0.034, 0.028, 0, 1.6, 0.103),
   ];
   const forearm = (sx: number): THREE.BufferGeometry[] => [
-    cyl(0.05, 0.04, 0.33, 8).rotateZ(-0.06 * sx).translate(sx * 0.244, 1.02, 0),
-    // a hand: a 10 x 18 x 4.5 cm block on the end of the forearm, so the arm
-    // stops in a palm instead of a cut stump
-    box(0.098, 0.17, 0.048, sx * 0.256, 0.78, 0.006),
-    box(0.088, 0.05, 0.056, sx * 0.25, 0.868, 0.004),
+    cyl(0.052, 0.042, 0.33, 8).rotateZ(-0.06 * sx).translate(sx * 0.226, 1.03, 0),
+    // a hand with a palm and a curled finger block, a little bigger than the
+    // wrist so it reads as a hand and not a peg
+    box(0.11, 0.15, 0.062, sx * 0.238, 0.79, 0.006),
+    box(0.104, 0.075, 0.055, sx * 0.238, 0.705, 0.016),
   ];
   const shirtParts: THREE.BufferGeometry[] = [
     // chest wider than the waist, and not a slab: a twelve-sided taper with
@@ -132,8 +132,16 @@ export function figure(): Figure {
   return {
     skin: bucket(skinParts),
     shirt: bucket(shirtParts),
-    armLShirt: bucket([cyl(0.064, 0.05, 0.36, 10).rotateZ(-0.07).translate(-0.214, 1.31, 0)]),
-    armRShirt: bucket([cyl(0.064, 0.05, 0.36, 10).rotateZ(0.07).translate(0.214, 1.31, 0)]),
+    // the sleeve starts INSIDE the shoulder: a cap sphere on the arm's own
+    // geometry fills the armpit even when the arm swings
+    armLShirt: bucket([
+      sphere(0.086, -0.182, 1.455, 0, 1.0, 0.95, 0.95),
+      cyl(0.072, 0.05, 0.34, 10).rotateZ(-0.05).translate(-0.196, 1.33, 0),
+    ]),
+    armRShirt: bucket([
+      sphere(0.086, 0.182, 1.455, 0, 1.0, 0.95, 0.95),
+      cyl(0.072, 0.05, 0.34, 10).rotateZ(0.05).translate(0.196, 1.33, 0),
+    ]),
     armLSkin: bucket(forearm(-1)),
     armRSkin: bucket(forearm(1)),
     hips: bucket(hipParts),
