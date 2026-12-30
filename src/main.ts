@@ -8,6 +8,7 @@ import { generateCity } from './world/city/generator';
 import { createPedestrians } from './world/city/pedestrians';
 import { createTraffic } from './world/city/traffic';
 import { createSignals } from './world/city/lights';
+import { createFareSystem } from './game/fare';
 import { buildCity, type CityVisual } from './world/city/build';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createTaxi, type TaxiVisual } from './vehicles/taxi';
@@ -247,6 +248,8 @@ async function boot(): Promise<void> {
   let pedestrians: import('./world/city/pedestrians').PedestrianField | null = null;
   let traffic: import('./world/city/traffic').TrafficField | null = null;
   let signals: import('./world/city/lights').SignalField | null = null;
+  let fare: import('./game/fare').FareSystem | null = null;
+  let farePrompt = '';
   let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
   let cityCell = 150;
   let citySize = 0;
@@ -273,6 +276,8 @@ async function boot(): Promise<void> {
     (window as unknown as { __TRAFFIC__: unknown }).__TRAFFIC__ = traffic;
     signals = createSignals(city, new THREE.Vector3(city.spawn.x, 0, city.spawn.z));
     scene.add(signals.group);
+    fare = createFareSystem(city, city.spawn);
+    scene.add(fare.group);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
     minimap = new Minimap(city);
     home = new HomeBuilding(scene, world, homePos);
@@ -684,6 +689,8 @@ async function boot(): Promise<void> {
       bodyPos.set(t.x, t.y, t.z);
       bodyQuat.set(r.x, r.y, r.z, r.w);
       const v = vehicle.body.linvel();
+      const fareState = fare ? fare.update(frameDt, { x: t.x, z: t.z, speed: Math.hypot(v.x, v.z) }) : null;
+      farePrompt = fareState && fareState.prompt ? fareState.prompt : '';
       const av = vehicle.body.angvel();
       const speed = Math.hypot(v.x, v.z);
       const freeCam = (window as unknown as { __FREECAM__?: { x: number; y: number; z: number; tx: number; ty: number; tz: number } }).__FREECAM__;
@@ -708,7 +715,8 @@ async function boot(): Promise<void> {
         rig.updateFoot(hero.root.position.clone(), heroHeading, frameDt, boom);
         }
         let hint = '';
-        if (insideElevator()) hint = home?.isMoving ? 'الأسانسير بيتحرك…' : 'اضغط F تروح الدور التاني';
+        if (farePrompt) hint = farePrompt;
+        else if (insideElevator()) hint = home?.isMoving ? 'الأسانسير بيتحرك…' : 'اضغط F تروح الدور التاني';
         else if (insideHome()) hint = 'اضغط F تنادي الأسانسير';
         else if (atHomeEntrance()) hint = 'اضغط F تدخل العمارة';
         else if (atFlatDoor()) hint = 'اضغط F تدخل الشقة';
