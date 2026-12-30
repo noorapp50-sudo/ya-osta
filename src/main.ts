@@ -266,6 +266,19 @@ async function boot(): Promise<void> {
   let fare: import('./game/fare').FareSystem | null = null;
   let farePrompt = '';
   let lastPlanarSpeed = 0;
+  const lastPos = { x: 0, z: 0 };
+  /** distance from a point to the segment the cab swept since the last frame */
+  const segmentDistance = (px: number, pz: number): number => {
+    const ax = lastPos.x;
+    const az = lastPos.z;
+    const bx = vehicle.body.translation().x;
+    const bz = vehicle.body.translation().z;
+    const dx = bx - ax;
+    const dz = bz - az;
+    const len2 = dx * dx + dz * dz;
+    const t = len2 > 1e-6 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2)) : 0;
+    return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+  };
   let harshCount = 0;
   let boardShot = 0;
   let boardShotAt: { x: number; z: number } | null = null;
@@ -817,9 +830,11 @@ async function boot(): Promise<void> {
       // a harsh stop is a drop of speed faster than 9 m/s²: the rider feels it
       const planarSpeed = Math.hypot(v.x, v.z);
       const decel = (lastPlanarSpeed - planarSpeed) / Math.max(frameDt, 1e-3);
-      if (planarSpeed > 5 && decel > 9) harshCount += 1;
+      // a jump in position is a teleport (reset, debug hook), not a knock
+      const jumped = Math.hypot(t.x - lastPos.x, t.z - lastPos.z) > 6;
+      if (!jumped && planarSpeed > 5 && decel > 9) harshCount += 1;
       // a knock hard enough to bend the body: the faster it was, the worse
-      if (mode === 'driving' && lastPlanarSpeed > 6 && decel > 18) {
+      if (!jumped && mode === 'driving' && lastPlanarSpeed > 6 && decel > 18) {
         damage.hit(lastPlanarSpeed - 2);
         flashText = damage.wrecked
           ? `خبطة جامدة! العربية بايظة`
@@ -827,6 +842,8 @@ async function boot(): Promise<void> {
         flashFor = 2.4;
       }
       lastPlanarSpeed = planarSpeed;
+      lastPos.x = t.x;
+      lastPos.z = t.z;
       const fareState = fare ? fare.update(frameDt, { x: t.x, z: t.z, speed: planarSpeed, harsh: harshCount }) : null;
       farePrompt = fareState && fareState.prompt ? fareState.prompt : '';
       if (fareState && fareState.card && fareState.card.id !== shownCard && tripCard) {
@@ -925,7 +942,9 @@ async function boot(): Promise<void> {
         // the radar at the checkpoint reads the cab as it goes through
         radarCooldown = Math.max(0, radarCooldown - frameDt);
         if (checkpoint && radarCooldown === 0 && fare) {
-          const near = Math.hypot(t.x - checkpoint.x, t.z - checkpoint.z) < checkpoint.radius;
+          // a fast cab can cross the whole radius between two frames, so the
+          // radar reads the path it swept, not just where it happened to be
+          const near = segmentDistance(checkpoint.x, checkpoint.z) < checkpoint.radius;
           if (near && vehicle.speedKmh > checkpoint.limitKmh) {
             radarCooldown = 20;
             if (fare.spend(checkpoint.fine)) {
