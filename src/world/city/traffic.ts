@@ -97,7 +97,7 @@ function saloon(): THREE.BufferGeometry {
   cabin.translate(0, 1.32, -0.08);
   paint.push(cabin);
   // side glass stands proud of the cabin on both flanks
-  const glass = new THREE.BoxGeometry(1.54, 0.40, 1.84);
+  const glass = new THREE.BoxGeometry(1.56, 0.42, 1.82);
   glass.translate(0, 1.38, -0.08);
   const darkParts = mergeGeometries(
     [
@@ -105,13 +105,17 @@ function saloon(): THREE.BufferGeometry {
       // rubbing strip along the doors, which is what reads as a door line
       new THREE.BoxGeometry(1.73, 0.05, 3.10).translate(0, 0.70, 0),
       furniture(0.85, 1.34, 0.72, 0.98, [0.32, -0.52]),
+      // grille and bumper: the face of a car is not one flat painted panel
+      new THREE.BoxGeometry(1.06, 0.2, 0.05).translate(0, 0.74, 1.99),
+      new THREE.BoxGeometry(1.62, 0.14, 0.08).translate(0, 0.56, 1.99),
+      new THREE.BoxGeometry(1.5, 0.05, 0.03).translate(0, 0.66, 1.97),
     ],
     false,
   ) ?? new THREE.BoxGeometry(1.66, 0.16, 3.80);
   const wheelGeo = wheels(0.84, -1.30, 1.30, 0.34);
   const caps = hubcaps(0.95, -1.30, 1.30, 0.19);
   const front = mergeGeometries(
-    [pair(0.58, 0.92, 1.96, 0.34, 0.14, 0.06), new THREE.BoxGeometry(0.34, 0.10, 0.03).translate(0, 0.72, 1.99)],
+    [pair(0.58, 0.92, 1.96, 0.34, 0.14, 0.06)],
     false,
   ) ?? pair(0.58, 0.92, 1.96, 0.34, 0.14, 0.06);
   const rear = mergeGeometries(

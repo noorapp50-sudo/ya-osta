@@ -297,21 +297,26 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // Kerbside cars are the heaviest single prop in the city, so they are built
     // per cell: a handful of instanced meshes per cell, switched off by distance.
     // 1844 cars then cost nothing 200 m away instead of being drawn everywhere.
+    // body, roof, and a glass band between them. A painted box with a painted
+    // box on top is a table from any angle above the belt line, which is
+    // exactly what a kerbside car looked like.
     const bodyGeo = mergeGeometries(
       [
         new THREE.BoxGeometry(1.78, 0.6, 4.2).translate(0, 0.78, 0),
-        new THREE.BoxGeometry(1.62, 0.72, 2.2).translate(0, 1.36, -0.12),
         new THREE.BoxGeometry(1.72, 0.12, 4.0).translate(0, 0.46, 0),
+        new THREE.BoxGeometry(1.6, 0.1, 2.06).translate(0, 1.6, -0.12),
+        new THREE.BoxGeometry(1.72, 0.12, 0.18).translate(0, 1.14, 0.96),
+        new THREE.BoxGeometry(1.72, 0.12, 0.18).translate(0, 1.14, -1.2),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.7, 0.6, 4.2);
+    const parkGlassGeo = new THREE.BoxGeometry(1.66, 0.46, 2.08).translate(0, 1.33, -0.12);
     const darkGeo = mergeGeometries(
       [
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.88, 0.34, -1.35),
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(0.88, 0.34, -1.35),
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.88, 0.34, 1.35),
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(0.88, 0.34, 1.35),
-        new THREE.BoxGeometry(1.66, 0.30, 2.26).translate(0, 1.34, -0.12),
         new THREE.BoxGeometry(1.82, 0.05, 3.30).translate(0, 0.72, 0),
         new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(-0.94, 1.12, 0.72),
         new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(0.94, 1.12, 0.72),
@@ -352,6 +357,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(0.1, 0.1, 0.1);
     const plateGeo = new THREE.PlaneGeometry(0.46, 0.15).rotateY(Math.PI).translate(0, 0.66, -2.13);
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 });
+    const parkGlassMat = new THREE.MeshStandardMaterial({ color: 0x232a31, roughness: 0.16, metalness: 0.2 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 });
     const capMat = new THREE.MeshStandardMaterial({ color: 0xc9cdd1, roughness: 0.3, metalness: 0.85 });
     const rearMat = new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 });
@@ -388,6 +394,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         parts.push(mesh);
       };
       make(bodyGeo, bodyMat, true);
+      make(parkGlassGeo, parkGlassMat, false);
       make(darkGeo, darkMat, false);
       make(parkCapsGeo, capMat, false);
       make(parkFrontGeo, frontMat, false);
@@ -1213,20 +1220,29 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       place(mesh, i, sp, -1.1, 0, 3.12, sp.w * 0.6, 0.08, 0.34);
     }, false, 82);
     // stock on the back wall, and a counter in front of it
+    // real boards on uprights, 32 cm deep, standing off the back wall: a shelf
+    // painted on the plaster disappears the moment the recess is in shadow
     const stockGeo = mergeGeometries(
-      [1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.09, 0.36).translate(0, y, -1.5)),
+      [
+        ...[1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.05, 0.32).translate(0, y, -1.62)),
+        new THREE.BoxGeometry(0.05, 1.85, 0.3).translate(-0.5, 1.1, -1.62),
+        new THREE.BoxGeometry(0.05, 1.85, 0.3).translate(0.5, 1.1, -1.62),
+        new THREE.BoxGeometry(1, 0.04, 0.06).translate(0, 1.16, -1.79),
+      ],
       false,
     ) ?? new THREE.BoxGeometry(1, 0.06, 0.34);
-    batchAdd(openShops, 'stock', stockGeo, 0x7d5a35, (sp, out) => out.copy(placeM(sp, 0, 0, 0, sp.w * 0.72, 1, 1)));
+    batchAdd(openShops, 'stock', stockGeo, 0x8a6642, (sp, out) => out.copy(placeM(sp, 0, 0, 0, sp.w * 0.72, 1, 1)));
     // boxes and tins on the shelves, so the stock reads as goods
-    const goodsCols = [0xc0392b, 0x2e7d4f, 0xd4a017, 0x2f6f8a, 0xb03a2e, 0x8e6bb0];
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[sp.k % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, -sp.w * 0.16, 1.52, 0.3, 0.36, 0.32)));
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 1) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, sp.w * 0.04, 1.52, 0.3, 0.28, 0.3)));
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 3) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, sp.w * 0.24, 1.52, 0.3, 0.34, 0.3)));
+    // packaging on a shelf is beige, board, tin and faded print - saturated
+    // primaries read as painted cubes, not as stock
+    const goodsCols = [0xb5a68c, 0x9a968c, 0x7d5f42, 0x3c4a55, 0x8c4438, 0x5e6b52];
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[sp.k % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, -sp.w * 0.16, 1.95, 0.3, 0.36, 0.3)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 1) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, sp.w * 0.04, 1.95, 0.3, 0.28, 0.28)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 3) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, sp.w * 0.24, 1.95, 0.3, 0.34, 0.28)));
     batchAdd(openShops, 'counter', unit, 0x8a6a44, (sp, out) => out.copy(placeM(sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5)));
     // two more rows of goods so a shelf is stocked, not decorated
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.45, -sp.w * 0.22, 1.08, sp.w * 0.2, 0.3, 0.3)));
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 4) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.45, sp.w * 0.22, 1.76, sp.w * 0.2, 0.28, 0.3)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.45, -sp.w * 0.22, 1.4, sp.w * 0.2, 0.3, 0.28)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 4) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.45, sp.w * 0.22, 1.4, sp.w * 0.2, 0.28, 0.28)));
     // crates stacked just inside the opening: what you actually see from the
     // street, since the back wall is two metres in and in its own shadow
     batchAdd(openShops, 'crate', unit, (sp) => goodsCols[(sp.k + 1) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -0.55, -sp.w * 0.33, 0.35, 0.5, 0.62, 0.5)));
@@ -1237,7 +1253,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       false,
     ) ?? new THREE.BoxGeometry(0.32, 0.07, 1);
     batchAdd(openShops, 'sideShelf', sideShelf, 0x8a6a44, (sp, out) => out.copy(placeM(sp, 0, -sp.w * 0.3, 0, 1, 1, sp.w * 0.5)));
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 5) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.86, -sp.w * 0.3, 1.86, 0.34, 0.3, sp.w * 0.34)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 5) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.86, -sp.w * 0.3, 1.8, 0.34, 0.3, sp.w * 0.34)));
     batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.86, -sp.w * 0.3, 1.26, 0.34, 0.3, sp.w * 0.34)));
 
     // a glass-front fridge against one side wall
@@ -1265,16 +1281,31 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         place(mesh, i, sp, 0.15, sp.w * 0.21, 1.3, sp.w * 0.36, 2.35, 0.07);
       },
     );
+    // canvas stretched on a frame, not a board: three strips with a fall
+    // between them so the top surface bends instead of reading flat
     const awnGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(1, 0.09, 1.3),
-        new THREE.BoxGeometry(1, 0.3, 0.06).translate(0, -0.19, 0.63),
+        new THREE.BoxGeometry(1, 0.05, 0.46).rotateX(0.1).translate(0, 0.02, -0.42),
+        new THREE.BoxGeometry(1, 0.05, 0.46).rotateX(-0.02).translate(0, -0.02, 0),
+        new THREE.BoxGeometry(1, 0.05, 0.46).rotateX(-0.13).translate(0, -0.07, 0.42),
+        new THREE.BoxGeometry(1, 0.3, 0.06).translate(0, -0.24, 0.63),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1, 0.09, 1.3);
+    // the steel it hangs on: a front rail under the hem and two struts back to
+    // the wall, so the awning is carried rather than stuck to the plaster
+    const awnArmGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(1, 0.06, 0.06).translate(0, -0.09, 0.62),
+        new THREE.BoxGeometry(0.045, 0.045, 1.2).rotateX(-0.34).translate(-0.44, -0.26, 0.02),
+        new THREE.BoxGeometry(0.045, 0.045, 1.2).rotateX(-0.34).translate(0.44, -0.26, 0.02),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1, 0.05, 0.05);
     // dusty canvas, sun-faded: a saturated flat panel reads as a painted board
     const awningCols = [0x7a4f46, 0x3f6b74, 0x4a6b4a, 0x8a7f5c, 0x6a4a62, 0x6f5a48];
-    batchAdd(shops, 'awning', awnGeo, (sp) => awningCols[sp.k % awningCols.length], (sp, out) => out.copy(placeM(sp, 0.66, 0, 3.2, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.22)));
+    batchAdd(shops, 'awning', awnGeo, (sp) => awningCols[sp.k % awningCols.length], (sp, out) => out.copy(placeM(sp, 0.72, 0, 3.24, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.26)));
+    batchAdd(shops, 'awningArm', awnArmGeo, 0x5b5f63, (sp, out) => out.copy(placeM(sp, 0.72, 0, 3.24, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.26)), 'awningArm');
     // the hanging edge: woven fabric with a scalloped hem, not a straight board
     const valTex = awningValanceTexture();
     const valMat = new THREE.MeshStandardMaterial({
@@ -1301,11 +1332,12 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     batchAdd(piers, 'pier', unit, 0xe3dac6, (pr, out) => out.copy(placeM(pr, 0.12, 0, 1.75, pr.w, 3.5, 0.5)));
     // a cornice over the shopfronts: the strip between the signs and the first
     // floor windows was a bare band of plaster the length of the block
-    batchAdd(shops, 'cornice', unit, 0xd9cfb8, (sp, out) => out.copy(placeM(sp, 0.2, 0, 4.42, sp.w, 0.22, 0.34)));
-    batchAdd(shops, 'stringCourse', unit, 0xcfc4ab, (sp, out) => out.copy(placeM(sp, 0.16, 0, 4.06, sp.w, 0.1, 0.2)));
+    batchAdd(shops, 'cornice', unit, 0xc2b8a2, (sp, out) => out.copy(placeM(sp, 0.2, 0, 4.42, sp.w, 0.22, 0.34)));
+    batchAdd(shops, 'stringCourse', unit, 0xb6ac96, (sp, out) => out.copy(placeM(sp, 0.16, 0, 4.06, sp.w, 0.1, 0.2)));
     buildBatches(plasterMat, 'plaster');
     buildBatches(new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), 'shutter');
     buildBatches(valMat, 'valance');
+    buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.6 }), 'awningArm');
     buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), 'plain');
 
     // the lifted building needs its own ground-floor side walls, or you can see
@@ -1488,7 +1520,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const units = Math.min(2, Math.max(1, Math.floor(wd.w / 16)));
       for (let k = 0; k < units; k++) {
         const t = (k - (units - 1) / 2) * 9 + 3.0;
-        unitBits.push({ x: wd.x + lx * t + wd.nx * 0.16, y: 2.35, z: wd.z + lz * t + wd.nz * 0.16, yaw: wd.yaw });
+        unitBits.push({ x: wd.x + lx * t + wd.nx * 0.08, y: 2.35, z: wd.z + lz * t + wd.nz * 0.08, yaw: wd.yaw });
       }
     }
     // electricity boxes, meters and a crate or two by the door: the small
@@ -1514,7 +1546,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     bit(doorBits, 'door', doorGeo, (it) => doorPaints[Math.abs(Math.round(it.x + it.z)) % doorPaints.length]);
     bit(plaqueBits, 'plaque', new THREE.PlaneGeometry(0.42, 0.28).rotateY(Math.PI / 2).translate(0.13, 0, 0), 0xe8e2d2);
     bit(pipeBits, 'pipe', new THREE.CylinderGeometry(0.11, 0.11, 3.4, 6).translate(0, 1.7, 0), 0x9a958a);
-    bit(unitBits, 'splitUnit', new THREE.BoxGeometry(0.42, 0.52, 0.78), 0xd8d6cf);
+    bit(unitBits, 'splitUnit', new THREE.BoxGeometry(0.34, 0.5, 0.74), 0xa9a59a);
 
     batchAdd(sideWalls, 'band', unit, 0x8d8069, (sw, out) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
