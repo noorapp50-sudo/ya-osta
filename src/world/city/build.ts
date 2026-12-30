@@ -1060,12 +1060,12 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       place(mesh, i, sp, -1.22, 0, 0.05, sp.w * 0.96, 0.1, 2.5);
     }, false);
     // a warm strip light on the ceiling of the recess
-    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 2.6, roughness: 0.6 }), (sp, mesh, i) => {
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 3.6, roughness: 0.6 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.1, 0, 3.12, sp.w * 0.6, 0.08, 0.34);
     }, false);
     // stock on the back wall, and a counter in front of it
     const stockGeo = mergeGeometries(
-      [1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.09, 0.36).translate(0, y, -2.3)),
+      [1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.09, 0.36).translate(0, y, -1.5)),
       false,
     ) ?? new THREE.BoxGeometry(1, 0.06, 0.34);
     chunked(openShops, stockGeo, new THREE.MeshStandardMaterial({ color: 0x7d5a35, roughness: 0.88 }), (sp, mesh, i) => {
@@ -1074,7 +1074,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // boxes and tins on the shelves, so the stock reads as goods
     const goodsCols = [0xc0392b, 0x2e7d4f, 0xd4a017, 0x2f6f8a, 0xb03a2e, 0x8e6bb0];
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), (sp, mesh, i) => {
-      place(mesh, i, sp, -2.28, 0, 1.44, sp.w * 0.6, 0.24, 0.26);
+      place(mesh, i, sp, -1.48, 0, 1.44, sp.w * 0.6, 0.24, 0.26);
       mesh.setColorAt(i, new THREE.Color(goodsCols[sp.k % goodsCols.length]));
     }, false);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.8 }), (sp, mesh, i) => {
@@ -1082,13 +1082,40 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     });
     // two more rows of goods so a shelf is stocked, not decorated
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }), (sp, mesh, i) => {
-      place(mesh, i, sp, -2.28, -sp.w * 0.22, 1.02, sp.w * 0.26, 0.2, 0.24);
+      place(mesh, i, sp, -1.48, -sp.w * 0.22, 1.02, sp.w * 0.26, 0.2, 0.24);
       mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 2) % goodsCols.length]));
     }, false);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }), (sp, mesh, i) => {
-      place(mesh, i, sp, -2.28, sp.w * 0.22, 1.72, sp.w * 0.26, 0.22, 0.24);
+      place(mesh, i, sp, -1.48, sp.w * 0.22, 1.72, sp.w * 0.26, 0.22, 0.24);
       mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 4) % goodsCols.length]));
     }, false);
+    // crates stacked just inside the opening: what you actually see from the
+    // street, since the back wall is two metres in and in its own shadow
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -0.55, -sp.w * 0.33, 0.35, 0.5, 0.62, 0.5);
+      mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 1) % goodsCols.length]));
+    }, false);
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -0.62, sp.w * 0.31, 0.28, 0.44, 0.48, 0.44);
+      mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 3) % goodsCols.length]));
+    }, false);
+    // a shelf run down the side wall, not just the back
+    const sideShelf = mergeGeometries(
+      [1.75, 1.15, 0.6].map((y) => new THREE.BoxGeometry(0.34, 0.08, 1).translate(-1.95, y, 0)),
+      false,
+    ) ?? new THREE.BoxGeometry(0.32, 0.07, 1);
+    chunked(openShops, sideShelf, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.88 }), (sp, mesh, i) => {
+      place(mesh, i, sp, 0, -sp.w * 0.3, 0, 1, 1, sp.w * 0.5);
+    }, false);
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -1.9, -sp.w * 0.3, 1.82, 0.3, 0.22, sp.w * 0.4);
+      mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 5) % goodsCols.length]));
+    }, false);
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -1.9, -sp.w * 0.3, 1.22, 0.3, 0.2, sp.w * 0.4);
+      mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 2) % goodsCols.length]));
+    }, false);
+
     // a glass-front fridge against one side wall
     const fridgeGeo = mergeGeometries(
       [
@@ -1271,17 +1298,17 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       mesh.setMatrixAt(i, m);
     }, false);
     // a painted dado along the bottom, so a ground-floor wall reads as a wall
-    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x6f7d72, roughness: 0.95 }), (sw, mesh, i) => {
+    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8f8a7d, roughness: 0.95 }), (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
-      pos.set(sw.x, 0.55, sw.z);
-      scale.set(0.26, 1.1, sw.w);
+      pos.set(sw.x, 0.45, sw.z);
+      scale.set(0.26, 0.9, sw.w);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
-    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0x6f7d72, roughness: 0.95 }), (bw, mesh, i) => {
+    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8f8a7d, roughness: 0.95 }), (bw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
-      pos.set(bw.x, 0.55, bw.z);
-      scale.set(bw.w, 1.1, 0.3);
+      pos.set(bw.x, 0.45, bw.z);
+      scale.set(bw.w, 0.9, 0.3);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);

@@ -217,7 +217,7 @@ export function createPedestrians(city: City): PedestrianField {
     }
     if (best >= 0) {
       w.road = best;
-      w.t = 0.15 + Math.random() * 0.7;
+      w.t = 0.2 + Math.random() * 0.6;
     }
   };
 
@@ -238,11 +238,14 @@ export function createPedestrians(city: City): PedestrianField {
       const len = Math.hypot(dx, dz) || 1;
       const step = w.stand ? 0 : (w.speed * dt) / len;
       w.t += step * w.dir;
-      if (w.t > 0.94) {
-        w.t = 0.94;
+      // keep off the junction: a pavement walker who reaches t = 0.06 on a
+      // 150 m road is standing in the middle of the crossing
+      const edge = Math.min(0.4, 15 / len);
+      if (w.t > 1 - edge) {
+        w.t = 1 - edge;
         w.dir = -1;
-      } else if (w.t < 0.06) {
-        w.t = 0.06;
+      } else if (w.t < edge) {
+        w.t = edge;
         w.dir = 1;
       }
       const nx = -dz / len;
