@@ -60,11 +60,11 @@ function plasterTexture(): THREE.Texture {
   }
   // the dirty band along the bottom
   const grad = g.createLinearGradient(0, h, 0, h * 0.62);
-  grad.addColorStop(0, 'rgba(48,42,34,0.55)');
+  grad.addColorStop(0, 'rgba(42,36,30,0.72)');
   grad.addColorStop(0.5, 'rgba(60,52,42,0.22)');
   grad.addColorStop(1, 'rgba(60,52,42,0)');
   g.fillStyle = grad;
-  g.fillRect(0, h * 0.62, w, h * 0.38);
+  g.fillRect(0, h * 0.55, w, h * 0.45);
   // splash marks where water runs off
   for (let i = 0; i < 40; i++) {
     g.fillStyle = `rgba(40,34,28,${0.04 + Math.random() * 0.1})`;
@@ -1341,12 +1341,15 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
+    // every wall in a street was painted at a different time: tint each one
+    const wallTints = [0xffffff, 0xf2e8d4, 0xe6dcc8, 0xdfe0d4, 0xf0e2c8, 0xdcd6c6];
     chunked(sideWalls, unit, plasterMat, (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 1.8, sw.z);
       scale.set(0.2, 3.6, sw.w);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, new THREE.Color(wallTints[i % wallTints.length]));
     }, false);
     // a painted dado along the bottom, so a ground-floor wall reads as a wall
     chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8f8a7d, roughness: 0.95 }), (sw, mesh, i) => {
@@ -1466,7 +1469,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         else meterBits.push({ x: bx, y: 1.6, z: bz, yaw: wd.yaw });
       }
     }
-    bit(boxBits, new THREE.BoxGeometry(0.34, 0.5, 0.42), new THREE.MeshStandardMaterial({ color: 0x9aa0a2, roughness: 0.7, metalness: 0.2 }), () => new THREE.Color(0xffffff));
+    bit(boxBits, new THREE.BoxGeometry(0.24, 0.36, 0.3), new THREE.MeshStandardMaterial({ color: 0x8b9092, roughness: 0.7, metalness: 0.2 }), () => new THREE.Color(0xffffff));
     bit(meterBits, new THREE.BoxGeometry(0.22, 0.3, 0.26), new THREE.MeshStandardMaterial({ color: 0x5c6164, roughness: 0.6, metalness: 0.3 }), () => new THREE.Color(0xffffff));
 
     bit(doorBits, doorGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), (i, mesh) => {
