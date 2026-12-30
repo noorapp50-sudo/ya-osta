@@ -21,7 +21,7 @@ export interface TrafficField {
   group: THREE.Group;
   update(dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean, player?: { x: number; z: number }): void;
   /** jam report: how many cars have been standing still and for how long */
-  stats(): { total: number; moving: number; held: number; longestHold: number; overlaps: number };
+  stats(): { total: number; moving: number; held: number; longestHold: number; overlaps: number; sameRoad: number; crossRoad: number };
   readonly count: number;
 }
 
@@ -269,14 +269,20 @@ export function createTraffic(city: City): TrafficField {
     let held = 0;
     let longest = 0;
     let overlaps = 0;
+    let sameRoad = 0;
+    let crossRoad = 0;
     for (let i = 0; i < cars.length; i++) {
       if (cars[i].holdFor > 4) held++;
       longest = Math.max(longest, cars[i].holdFor);
       for (let j = i + 1; j < cars.length; j++) {
-        if (lastPos[i].distanceTo(lastPos[j]) < 3.2) overlaps++;
+        if (lastPos[i].distanceTo(lastPos[j]) < 3.2) {
+          overlaps++;
+          if (cars[i].road === cars[j].road) sameRoad++;
+          else crossRoad++;
+        }
       }
     }
-    return { total: cars.length, moving: cars.length - held, held, longestHold: +longest.toFixed(1), overlaps };
+    return { total: cars.length, moving: cars.length - held, held, longestHold: +longest.toFixed(1), overlaps, sameRoad, crossRoad };
   };
 
   return { group, update, stats, count: cars.length };
