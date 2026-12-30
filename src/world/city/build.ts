@@ -96,39 +96,22 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   ground.receiveShadow = true;
   group.add(ground);
 
-  // ---- paved sidewalks: every block apron is tiled, not bare sand -------
-  const grid = Math.round(city.size / city.cell) + 1;
-  // The apron has to stop at the widest road edge, otherwise the paving quad
-  // covers part of the asphalt and reads as a sand patch across the road.
-  const widestRoad = city.roads.reduce((max, road) => Math.max(max, road.width), 12);
-  const blockSpan = city.cell - widestRoad - 8;
-  const pavingGeo = new THREE.PlaneGeometry(1, 1);
-  pavingGeo.rotateX(-Math.PI / 2);
-  const uv = pavingGeo.getAttribute('uv') as THREE.BufferAttribute;
-  const tilesPerMetre = 1 / 4;
-  for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, uv.getX(i) * blockSpan * tilesPerMetre, uv.getY(i) * blockSpan * tilesPerMetre);
-  }
-  uv.needsUpdate = true;
-  const paving = new THREE.InstancedMesh(
-    pavingGeo,
-    new THREE.MeshStandardMaterial({ map: pavingTexture(), color: 0xcfc8bb, roughness: 0.94 }),
-    Math.max(1, (grid - 1) * (grid - 1)),
+  // ---- paved ground: one tiled plane under the whole city -----------------
+  // The roads sit on top of it, so the paving shows exactly where asphalt does
+  // not: block interiors, junction corners and the strip behind the kerb. One
+  // plane instead of per-block quads means no overlaps and no corner gaps.
+  const pavingTex = pavingTexture();
+  pavingTex.wrapS = THREE.RepeatWrapping;
+  pavingTex.wrapT = THREE.RepeatWrapping;
+  const tiles = city.size / 4;
+  pavingTex.repeat.set(tiles, tiles);
+  const paving = new THREE.Mesh(
+    new THREE.PlaneGeometry(city.size, city.size),
+    new THREE.MeshStandardMaterial({ map: pavingTex, color: 0xcfc8bb, roughness: 0.94 }),
   );
+  paving.rotation.x = -Math.PI / 2;
+  paving.position.y = 0.012;
   paving.receiveShadow = true;
-  let paved = 0;
-  const paveMatrix = new THREE.Matrix4();
-  for (let ix = 0; ix < grid - 1; ix++) {
-    for (let iz = 0; iz < grid - 1; iz++) {
-      const cx = ix * city.cell - city.size / 2 + city.cell / 2;
-      const cz = iz * city.cell - city.size / 2 + city.cell / 2;
-      paveMatrix.makeScale(blockSpan, 1, blockSpan);
-      paveMatrix.setPosition(cx, 0.06, cz);
-      paving.setMatrixAt(paved++, paveMatrix);
-    }
-  }
-  paving.count = paved;
-  paving.instanceMatrix.needsUpdate = true;
   group.add(paving);
 
   const sea = new THREE.Mesh(
