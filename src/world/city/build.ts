@@ -300,62 +300,81 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // body, roof, and a glass band between them. A painted box with a painted
     // box on top is a table from any angle above the belt line, which is
     // exactly what a kerbside car looked like.
+    // A kerbside car at these proportions: 4.2 m long, 1.47 m to the roof,
+    // wheels tucked inside the arches, a bonnet and a boot at the same height
+    // as the waist line. A taller, wider box reads as furniture.
     const bodyGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(1.78, 0.6, 4.2).translate(0, 0.78, 0),
-        new THREE.BoxGeometry(1.72, 0.12, 4.0).translate(0, 0.46, 0),
-        new THREE.BoxGeometry(1.6, 0.1, 2.06).translate(0, 1.6, -0.12),
-        new THREE.BoxGeometry(1.72, 0.12, 0.18).translate(0, 1.14, 0.96),
-        new THREE.BoxGeometry(1.72, 0.12, 0.18).translate(0, 1.14, -1.2),
+        new THREE.BoxGeometry(1.76, 0.44, 4.2).translate(0, 0.72, 0),
+        new THREE.BoxGeometry(1.7, 0.1, 3.9).translate(0, 0.47, 0),
+        new THREE.BoxGeometry(1.7, 0.1, 1.08).rotateX(0.05).translate(0, 0.99, 1.5),
+        new THREE.BoxGeometry(1.7, 0.11, 0.88).translate(0, 0.99, -1.64),
+        new THREE.BoxGeometry(1.56, 0.08, 1.72).translate(0, 1.42, -0.05),
+        new THREE.BoxGeometry(1.6, 0.06, 0.34).rotateX(-0.62).translate(0, 1.24, 0.9),
+        new THREE.BoxGeometry(1.6, 0.06, 0.3).rotateX(0.66).translate(0, 1.24, -0.98),
+        // B-pillar, so the glass is two windows and not one dark band
+        new THREE.BoxGeometry(1.6, 0.4, 0.07).translate(0, 1.18, -0.1),
+        // arches: each covers about half the wheel, as a real wing does
+        new THREE.BoxGeometry(1.8, 0.18, 0.92).translate(0, 0.58, 1.32),
+        new THREE.BoxGeometry(1.8, 0.18, 0.92).translate(0, 0.58, -1.32),
       ],
       false,
-    ) ?? new THREE.BoxGeometry(1.7, 0.6, 4.2);
-    const parkGlassGeo = new THREE.BoxGeometry(1.66, 0.46, 2.08).translate(0, 1.33, -0.12);
+    ) ?? new THREE.BoxGeometry(1.7, 0.5, 4.2);
+    const parkGlassGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(1.62, 0.4, 1.9).translate(0, 1.18, -0.05),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1.58, 0.4, 1.8);
     const darkGeo = mergeGeometries(
       [
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.88, 0.34, -1.35),
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(0.88, 0.34, -1.35),
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.88, 0.34, 1.35),
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(0.88, 0.34, 1.35),
-        new THREE.BoxGeometry(1.82, 0.05, 3.30).translate(0, 0.72, 0),
-        new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(-0.94, 1.12, 0.72),
-        new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(0.94, 1.12, 0.72),
-        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.86, 0.32),
-        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, 0.32),
-        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.86, -0.52),
-        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, -0.52),
-        new THREE.BoxGeometry(1.80, 0.18, 0.12).translate(0, 0.50, -2.06),
-        new THREE.BoxGeometry(1.72, 0.10, 0.10).translate(0, 0.40, -2.04),
-        new THREE.BoxGeometry(0.52, 0.17, 0.04).translate(0, 0.66, -2.10),
+        new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14).rotateZ(Math.PI / 2).translate(-0.78, 0.3, -1.32),
+        new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14).rotateZ(Math.PI / 2).translate(0.78, 0.3, -1.32),
+        new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14).rotateZ(Math.PI / 2).translate(-0.78, 0.3, 1.32),
+        new THREE.CylinderGeometry(0.3, 0.3, 0.2, 14).rotateZ(Math.PI / 2).translate(0.78, 0.3, 1.32),
+        // shut lines down the flanks: what makes a box read as doors
+        new THREE.BoxGeometry(0.012, 0.4, 0.014).translate(-0.883, 0.74, 0.52),
+        new THREE.BoxGeometry(0.012, 0.4, 0.014).translate(0.883, 0.74, 0.52),
+        new THREE.BoxGeometry(0.012, 0.4, 0.014).translate(-0.883, 0.74, -0.62),
+        new THREE.BoxGeometry(0.012, 0.4, 0.014).translate(0.883, 0.74, -0.62),
+        // rubbing strip, mirrors, door handles, bumper and grille
+        new THREE.BoxGeometry(1.79, 0.05, 3.3).translate(0, 0.68, 0),
+        new THREE.BoxGeometry(0.12, 0.08, 0.05).translate(-0.92, 1.12, 0.78),
+        new THREE.BoxGeometry(0.12, 0.08, 0.05).translate(0.92, 1.12, 0.78),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.84, 0.3),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.84, 0.3),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.84, -0.55),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.84, -0.55),
+        new THREE.BoxGeometry(1.7, 0.12, 0.1).translate(0, 0.55, -2.07),
+        new THREE.BoxGeometry(1.0, 0.16, 0.05).translate(0, 0.8, 2.08),
+        new THREE.BoxGeometry(1.66, 0.12, 0.09).translate(0, 0.55, 2.06),
       ],
       false,
-    ) ?? new THREE.BoxGeometry(1.7, 0.4, 2.2);
+    ) ?? new THREE.BoxGeometry(1.7, 0.3, 2.2);
     const parkFrontGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(-0.58, 0.74, 2.11),
-        new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(0.58, 0.74, 2.11),
+        new THREE.BoxGeometry(0.36, 0.14, 0.06).translate(-0.6, 0.82, 2.09),
+        new THREE.BoxGeometry(0.36, 0.14, 0.06).translate(0.6, 0.82, 2.09),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.5, 0.14, 0.05);
     const parkRearGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.30, 0.17, 0.07).translate(-0.60, 0.82, -2.11),
-        new THREE.BoxGeometry(0.30, 0.17, 0.07).translate(0.60, 0.82, -2.11),
-        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 6).rotateX(Math.PI / 2).translate(-0.45, 0.82, -2.11),
-        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 6).rotateX(Math.PI / 2).translate(0.45, 0.82, -2.11),
+        new THREE.BoxGeometry(0.3, 0.16, 0.07).translate(-0.62, 0.84, -2.1),
+        new THREE.BoxGeometry(0.3, 0.16, 0.07).translate(0.62, 0.84, -2.1),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
     const parkCapsGeo = mergeGeometries(
       [
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(-0.99, 0.31, -1.35),
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(0.99, 0.31, -1.35),
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(-0.99, 0.31, 1.35),
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(0.99, 0.31, 1.35),
+        new THREE.CylinderGeometry(0.17, 0.17, 0.035, 8).rotateZ(Math.PI / 2).translate(-0.89, 0.3, -1.32),
+        new THREE.CylinderGeometry(0.17, 0.17, 0.035, 8).rotateZ(Math.PI / 2).translate(0.89, 0.3, -1.32),
+        new THREE.CylinderGeometry(0.17, 0.17, 0.035, 8).rotateZ(Math.PI / 2).translate(-0.89, 0.3, 1.32),
+        new THREE.CylinderGeometry(0.17, 0.17, 0.035, 8).rotateZ(Math.PI / 2).translate(0.89, 0.3, 1.32),
       ],
       false,
     ) ?? new THREE.BoxGeometry(0.1, 0.1, 0.1);
-    const plateGeo = new THREE.PlaneGeometry(0.46, 0.15).rotateY(Math.PI).translate(0, 0.66, -2.13);
+    const plateGeo = new THREE.PlaneGeometry(0.46, 0.15).rotateY(Math.PI).translate(0, 0.7, -2.14);
     const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 });
     const parkGlassMat = new THREE.MeshStandardMaterial({ color: 0x232a31, roughness: 0.16, metalness: 0.2 });
     const darkMat = new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 });
