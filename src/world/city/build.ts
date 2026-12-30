@@ -119,7 +119,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   pavingTex.repeat.set(tiles, tiles);
   const paving = new THREE.Mesh(
     new THREE.PlaneGeometry(city.size, city.size),
-    new THREE.MeshStandardMaterial({ map: pavingTex, color: 0xcfc8bb, roughness: 0.94 }),
+    new THREE.MeshStandardMaterial({ map: pavingTex, color: 0x9d9a92, roughness: 0.94 }),
   );
   paving.rotation.x = -Math.PI / 2;
   paving.position.y = 0.004;
@@ -290,7 +290,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const paveTex = pavingTexture();
   paveTex.wrapS = paveTex.wrapT = THREE.RepeatWrapping;
   paveTex.repeat.set(2, 44);
-  const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xd8d0c0, roughness: 0.95 });
+  const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xafaba2, roughness: 0.95 });
   const pavements = new THREE.InstancedMesh(kerbGeo, paveMat, city.roads.length * 2);
   let paveIndex = 0;
   const paveW = 2.6;
@@ -654,7 +654,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const sz = dir.x;
       for (let j = 0; j < count; j++) {
         const off = -frontage / 2 + w * (j + 0.5);
-        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.4 });
+        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.55 });
       }
       for (let j = 0; j <= count; j++) {
         const off = -frontage / 2 + w * j;
