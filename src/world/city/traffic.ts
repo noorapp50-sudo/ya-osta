@@ -149,11 +149,11 @@ function microbus(): THREE.BufferGeometry {
   const wheelGeo = wheels(0.92, -1.55, 1.55, 0.38);
   const caps = hubcaps(1.04, -1.55, 1.55, 0.21);
   const front = mergeGeometries(
-    [pair(0.70, 0.92, 2.79, 0.38, 0.16, 0.06), new THREE.BoxGeometry(0.38, 0.11, 0.03).translate(0, 0.66, 2.80)],
+    [pair(0.70, 0.92, 2.79, 0.38, 0.16, 0.06)],
     false,
   ) ?? pair(0.70, 0.92, 2.79, 0.38, 0.16, 0.06);
   const rear = mergeGeometries(
-    [pair(0.80, 1.10, -2.44, 0.16, 0.34, 0.05), new THREE.BoxGeometry(0.38, 0.11, 0.03).translate(0, 0.70, -2.45)],
+    [pair(0.80, 1.10, -2.44, 0.16, 0.34, 0.05)],
     false,
   ) ?? pair(0.80, 1.10, -2.44, 0.16, 0.34, 0.05);
   const paintGeo = mergeGeometries(paint, false);
@@ -184,11 +184,11 @@ function truck(): THREE.BufferGeometry {
   const wheelGeo = wheels(0.86, -1.45, 1.65, 0.40);
   const caps = hubcaps(0.98, -1.45, 1.65, 0.22);
   const front = mergeGeometries(
-    [pair(0.66, 0.86, 2.46, 0.32, 0.15, 0.06), new THREE.BoxGeometry(0.36, 0.11, 0.03).translate(0, 0.62, 2.48)],
+    [pair(0.66, 0.86, 2.46, 0.32, 0.15, 0.06)],
     false,
   ) ?? pair(0.66, 0.86, 2.46, 0.32, 0.15, 0.06);
   const rear = mergeGeometries(
-    [pair(0.78, 0.98, -2.29, 0.18, 0.13, 0.05), new THREE.BoxGeometry(0.36, 0.11, 0.03).translate(0, 0.66, -2.30)],
+    [pair(0.78, 0.98, -2.29, 0.18, 0.13, 0.05)],
     false,
   ) ?? pair(0.78, 0.98, -2.29, 0.18, 0.13, 0.05);
   const paintGeo = mergeGeometries(paint, false);

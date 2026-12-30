@@ -183,7 +183,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const bodyGeo = mergeGeometries(
       [
         new THREE.BoxGeometry(1.78, 0.6, 4.2).translate(0, 0.78, 0),
-        new THREE.BoxGeometry(1.62, 0.54, 2.2).translate(0, 1.30, -0.12),
+        new THREE.BoxGeometry(1.62, 0.62, 2.2).translate(0, 1.32, -0.12),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.78, 1.2, 4.2).translate(0, 0.8, 0);
@@ -193,7 +193,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(0.88, 0.34, -1.35),
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.88, 0.34, 1.35),
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(0.88, 0.34, 1.35),
-        new THREE.BoxGeometry(1.66, 0.46, 2.30).translate(0, 1.34, -0.12),
+        new THREE.BoxGeometry(1.66, 0.34, 2.26).translate(0, 1.36, -0.12),
         new THREE.BoxGeometry(1.82, 0.05, 3.30).translate(0, 0.72, 0),
         new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(-0.94, 1.12, 0.72),
         new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(0.94, 1.12, 0.72),
@@ -208,7 +208,6 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       [
         new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(-0.58, 0.74, 2.11),
         new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(0.58, 0.74, 2.11),
-        new THREE.BoxGeometry(0.34, 0.1, 0.03).translate(0, 0.5, 2.13),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.5, 0.14, 0.05);
@@ -216,7 +215,6 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       [
         new THREE.BoxGeometry(0.22, 0.10, 0.05).translate(-0.62, 0.8, -2.11),
         new THREE.BoxGeometry(0.22, 0.10, 0.05).translate(0.62, 0.8, -2.11),
-        new THREE.BoxGeometry(0.34, 0.1, 0.03).translate(0, 0.54, -2.13),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
