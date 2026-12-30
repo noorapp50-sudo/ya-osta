@@ -344,6 +344,10 @@ async function boot(): Promise<void> {
       checkpoint = createCheckpoint(best.x, best.z, 0);
       scene.add(checkpoint.group);
     }
+    // the detailed GLB tier instanced buildings from this list, so it has to be
+    // captured AFTER the clearance filters above, not before them: a snapshot
+    // taken earlier still contained the buildings removed around the station
+    cityBuildings = city.buildings;
     healthFillEl = document.getElementById('hud-health-fill');
     healthTextEl = document.getElementById('hud-health-text');
     const built = buildCity(city, world);
