@@ -580,3 +580,76 @@ body {
   font-family: inherit;
 }
 #tutorial-skip:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* ---- phones -------------------------------------------------------------
+   The four corners have to survive a 390 px wide screen: the tutorial bar
+   drops below the cash row, the meter moves clear of the gear box, the map
+   shrinks, and the corner readouts lose what nobody reads on a phone. */
+@media (max-width: 560px) {
+  #tutorial {
+    top: 62px;
+    max-width: 94vw;
+    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+  .cash {
+    top: 12px;
+    left: 12px;
+    transform: scale(0.92);
+    transform-origin: top left;
+  }
+  .hud-right {
+    top: 12px;
+    right: 12px;
+    font-size: 11px;
+  }
+  #hud-fps,
+  #hud-camera {
+    display: none;
+  }
+  #minimap {
+    width: 118px;
+    height: 118px;
+    bottom: 14px;
+    right: 12px;
+  }
+  .speedo {
+    bottom: 14px;
+    left: 12px;
+  }
+  .speedo span {
+    font-size: 34px;
+  }
+  .gear-box {
+    bottom: 78px;
+    left: 12px;
+  }
+  .meter {
+    bottom: 150px;
+    left: 12px;
+    min-width: 140px;
+    padding: 8px 10px;
+  }
+  #prompt {
+    bottom: 210px;
+    font-size: 13px;
+    max-width: 92vw;
+  }
+  .touch-btn {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* a phone held sideways: keep the meter off the speedometer */
+@media (max-height: 460px) {
+  .meter {
+    bottom: 96px;
+    left: 12px;
+  }
+  #tutorial {
+    top: 10px;
+    font-size: 12px;
+  }
+}
