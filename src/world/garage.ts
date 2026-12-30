@@ -55,9 +55,17 @@ export function createGarage(x: number, z: number, rotation = 0, apron = 0): Gar
   // forecourt slab
   add(new THREE.BoxGeometry(13, 0.12, 11), concrete, 0, 0.06, 0);
   buildApron(group, { width: 18, startZ: 5.5, length: apron, driveway: 9 });
-  // workshop block
-  add(new THREE.BoxGeometry(11, 4.6, 8), wall, 0, 2.3, -1.4);
+  // workshop block, hollow: back and side walls, a roof, and a front wall with
+  // a 4.6 m bay opening, so the lit bay and the car on it can be seen
+  add(new THREE.BoxGeometry(11, 4.6, 0.3), wall, 0, 2.3, -5.25);
+  add(new THREE.BoxGeometry(0.3, 4.6, 8), wall, -5.35, 2.3, -1.4);
+  add(new THREE.BoxGeometry(0.3, 4.6, 8), wall, 5.35, 2.3, -1.4);
+  add(new THREE.BoxGeometry(11, 0.3, 8), wall, 0, 4.45, -1.4);
   add(new THREE.BoxGeometry(11.4, 0.3, 8.4), dark, 0, 4.7, -1.4);
+  // front wall either side of the bay, and the lintel over it
+  add(new THREE.BoxGeometry(3.2, 4.6, 0.3), wall, -3.9, 2.3, 2.55);
+  add(new THREE.BoxGeometry(3.2, 4.6, 0.3), wall, 3.9, 2.3, 2.55);
+  add(new THREE.BoxGeometry(4.6, 1.7, 0.3), wall, 0, 3.75, 2.55);
   // bay floor inside the shutter
   add(new THREE.BoxGeometry(4.4, 0.06, 5.6), dark, -1.6, 0.14, 0.4);
   // roller shutter, rolled up out of the way so the bay and the car on it show
