@@ -609,11 +609,16 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // from the street, which is exactly what the junction corners looked like
   const paveTex = pavingTexture();
   paveTex.wrapS = paveTex.wrapT = THREE.RepeatWrapping;
-  paveTex.repeat.set(3, 90);
+  paveTex.repeat.set(1, 1);
   const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xafaba2, roughness: 0.95 });
-  const pavements = new THREE.InstancedMesh(kerbGeo, paveMat, city.roads.length * 2);
-  let paveIndex = 0;
+  // The pavement used to be one long box per road side with a fixed texture
+  // repeat, so the slabs stretched with the segment and the joints vanished -
+  // which is why the pavement read as a flat grey field. Each segment is now
+  // built with UVs in metres (a 1.6 m slab) and the whole street merged into
+  // one geometry, so the tiling is the same size everywhere and still costs
+  // one draw call.
   const paveW = 2.0;
+  const pavePieces: THREE.BufferGeometry[] = [];
   city.roads.forEach((road) => {
     const a = city.intersections[road.a];
     const b = city.intersections[road.b];
@@ -622,18 +627,23 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const midX = (a.x + b.x) / 2;
     const midZ = (a.z + b.z) / 2;
     const off = road.width / 2 + 1.1 + paveW / 2;
-    // the pavement stops short of the junction like the kerb does, otherwise it
-    // runs across the crossing road, buries the zebra and leaves white corners
     const paveLen = Math.max(4, length - 20);
     for (const sgn of [-1, 1]) {
-      pos.set(midX + (horizontal ? 0 : sgn * off), 0.03, midZ + (horizontal ? sgn * off : 0));
-      e.set(0, 0, 0);
-      q.setFromEuler(e);
-      scale.set(horizontal ? paveLen : paveW, 0.12, horizontal ? paveW : paveLen);
-      m.compose(pos, q, scale);
-      pavements.setMatrixAt(paveIndex++, m);
+      const sx = horizontal ? paveLen : paveW;
+      const sz = horizontal ? paveW : paveLen;
+      const g = new THREE.BoxGeometry(1, 1, 1);
+      const uv = g.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, (uv.getX(i) * sx) / 1.6, (uv.getY(i) * sz) / 1.6);
+      }
+      g.scale(sx, 0.12, sz);
+      g.translate(midX + (horizontal ? 0 : sgn * off), 0.03, midZ + (horizontal ? sgn * off : 0));
+      pavePieces.push(g);
     }
   });
+  const paveGeo = mergeGeometries(pavePieces, false);
+  pavePieces.forEach((g) => g.dispose());
+  const pavements = new THREE.Mesh(paveGeo ?? new THREE.BoxGeometry(1, 1, 1), paveMat);
   pavements.receiveShadow = true;
   group.add(pavements);
 

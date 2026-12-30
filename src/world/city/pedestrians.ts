@@ -339,7 +339,7 @@ export function createPedestrians(city: City): PedestrianField {
       // depth across the pavement, so the crowd is not one line along the
       // kerb: 1.15 m of spread either side of the walking line, and a body's
       // width of clearance from the kerb itself
-      const offset = road.width / 2 + 1.45 + (w.girth - 1.0) * 0.9 + w.jitter;
+      const offset = road.width / 2 + 1.85 + (w.girth - 1.0) * 0.9 + w.jitter;
       pos.set(a.x + dx * w.t + nx * offset * w.side, 0.16, a.z + dz * w.t + nz * offset * w.side);
       const away = pos.distanceTo(focus) > VISIBLE_RANGE;
       const bob = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.018;

@@ -80,7 +80,8 @@ export function sandTexture(repeat = 120): THREE.Texture {
 export function pavingTexture(): THREE.Texture {
   const size = 256;
   const [c, ctx] = canvas(size);
-  ctx.fillStyle = '#8f8a80';
+  // a dark joint base, so the slab joints still read at ten metres
+  ctx.fillStyle = '#5f5a52';
   ctx.fillRect(0, 0, size, size);
   const rows = 8;
   const bh = size / rows;
