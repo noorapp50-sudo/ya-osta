@@ -1447,6 +1447,44 @@ async function boot(): Promise<void> {
   // The scene renders behind the menu so the start screen shows the live track.
   loop.start();
 
+  // ?fps=1 runs a short self-timing benchmark and leaves the numbers on
+  // window.__FPS__. Measuring from inside the page is the only honest way to
+  // get a frame rate: an outside tool has to drive the page, which costs more
+  // than the thing being measured.
+  if (params.get('fps') === '1') {
+    window.setTimeout(() => {
+      const started = performance.now();
+      let frames = 0;
+      const tick = (): void => {
+        frames += 1;
+        if (performance.now() - started < 4000) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        const secs = (performance.now() - started) / 1000;
+        let gpu = 'n/a';
+        try {
+          const gl = renderer.getContext();
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          if (dbg) gpu = String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
+        } catch {
+          gpu = 'unavailable';
+        }
+        (window as unknown as { __FPS__: unknown }).__FPS__ = {
+          fps: Math.round((frames / secs) * 10) / 10,
+          frames,
+          secs: Math.round(secs * 100) / 100,
+          tris: renderer.info.render.triangles,
+          calls: renderer.info.render.calls,
+          dpr: renderer.getPixelRatio(),
+          size: [renderer.domElement.width, renderer.domElement.height],
+          gpu,
+        };
+      };
+      requestAnimationFrame(tick);
+    }, 3500);
+  }
+
   (window as unknown as { __YAOSTA__: unknown }).__YAOSTA__ = {
     vehicle,
     world,
