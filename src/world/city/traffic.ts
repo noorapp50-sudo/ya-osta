@@ -206,21 +206,21 @@ export function createTraffic(city: City): TrafficField {
       const redHold = isRed
         ? (c.dir === 1 ? c.t > 0.9 : c.t < 0.1) && isRed(road, c.dir)
         : false;
-      // keep a gap to the car in front: no driving through each other
+      // Keep a gap to the car in front in the same lane. World distance alone
+      // deadlocks (a queue of cars each blocking the next), so this looks at the
+      // road parameter along the same road and direction, and gives up after a
+      // long wait so a jam can never be permanent.
       let blocked = false;
-      const here = lastPos[i];
-      const heading0 = lastHeading[i];
-      for (let j = 0; j < cars.length; j++) {
-        if (j === i) continue;
-        const other = lastPos[j];
-        const dxo = other.x - here.x;
-        const dzo = other.z - here.z;
-        const dist = Math.hypot(dxo, dzo);
-        if (dist > 8 || dist < 0.001) continue;
-        const ahead = (dxo * Math.sin(heading0) + dzo * Math.cos(heading0)) / dist;
-        if (ahead > 0.6) {
-          blocked = true;
-          break;
+      if (c.holdFor < 25) {
+        for (let j = 0; j < cars.length; j++) {
+          if (j === i) continue;
+          const o = cars[j];
+          if (o.road !== c.road || o.dir !== c.dir) continue;
+          const gap = (o.t - c.t) * c.dir;
+          if (gap > 0 && gap < 0.045) {
+            blocked = true;
+            break;
+          }
         }
       }
       // the player's taxi is an obstacle too: no driving through it
