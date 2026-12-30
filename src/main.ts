@@ -284,6 +284,14 @@ async function boot(): Promise<void> {
           }
         };
         (window as unknown as { __ASSET__: unknown }).__ASSET__ = { model: 'residential.glb', meshes: meshes.length, cap: CAP, near: NEAR };
+        (window as unknown as { __STYLE0__: unknown }).__STYLE0__ = specs.map((b) => ({
+          x: b.x,
+          z: b.z,
+          w: b.width,
+          h: b.height,
+          d: b.depth,
+          r: b.rotation,
+        }));
       },
       undefined,
       () => {
