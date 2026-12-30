@@ -114,7 +114,7 @@ function syncTaxi(taxi: TaxiVisual, vehicle: RaycastVehicle): void {
 function loadTaxiModel(taxi: TaxiVisual): void {
   const loader = new GLTFLoader();
   loader.load(
-    `${import.meta.env.BASE_URL}assets/vehicles/taxi.glb?v=1`,
+    `${import.meta.env.BASE_URL}assets/vehicles/taxi.glb?v=2`,
     (gltf) => {
       const model = gltf.scene;
       model.traverse((obj) => {
@@ -127,8 +127,9 @@ function loadTaxiModel(taxi: TaxiVisual): void {
             const std = m as THREE.MeshStandardMaterial;
             if (std.name === 'glass') {
               std.transparent = true;
-              std.opacity = 0.42;
-              std.depthWrite = false;
+              std.opacity = 0.62;
+              std.roughness = 0.3;
+              std.metalness = 0.0;
             }
             if (std.name === 'body_cream') {
               std.metalness = 0.15;
@@ -187,7 +188,7 @@ function loadTaxiModel(taxi: TaxiVisual): void {
       // The modelled body is built around its own ground plane; the primitive taxi
       // keeps the chassis origin where the physics body sits, so drop the model to
       // put its wheel arches on the wheels main.ts positions.
-      model.position.y = -0.66;
+      model.position.y = -0.64;
       taxi.shell.add(model);
       (window as unknown as { __TAXIMODEL__: unknown }).__TAXIMODEL__ = model;
     },
