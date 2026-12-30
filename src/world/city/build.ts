@@ -554,11 +554,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // balconies on the street face: a slab, a railing on three sides, and
     // washing on some of them - the thing an Egyptian block has that a
     // window grid does not
-    if (Math.random() < 0.42) {
+    if (Math.random() < 0.22) {
       const runDepth = Math.abs(dir.x) * b.width + Math.abs(dir.z) * b.depth;
       const outX = -dir.z;
       const outZ = dir.x;
-      const bays = 1 + Math.floor(Math.random() * 2);
+      const bays = 1;
       for (let k = 0; k < bays; k++) {
         const along = (Math.random() * 2 - 1) * Math.max(0.5, halfW * 0.75);
         for (let f = 1; f < floors; f++) {
