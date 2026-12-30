@@ -898,6 +898,102 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
   }
 
+  // ---- street furniture ---------------------------------------------------
+  const poles = city.props.filter((p) => p.kind === 'pole');
+  if (poles.length) {
+    const concrete = new THREE.MeshStandardMaterial({ color: 0x9d9a90, roughness: 0.95 });
+    const shaft = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.19, 9, 8).translate(0, 4.5, 0), concrete, poles.length);
+    const arm = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 0.12, 0.12).translate(0, 8.1, 0), concrete, poles.length);
+    const insulators = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.18, 6),
+      new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: 0.7 }),
+      poles.length * 3,
+    );
+    const wireGeo = new THREE.BoxGeometry(0.035, 0.035, 13).translate(0, 0, 6.5);
+    const wireMat = new THREE.MeshStandardMaterial({ color: 0x1d1d20, roughness: 0.9 });
+    const wires = new THREE.InstancedMesh(wireGeo, wireMat, poles.length * 3);
+    poles.forEach((p, i) => {
+      pos.set(p.x, 0, p.z);
+      e.set(0, p.rotation, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      shaft.setMatrixAt(i, m);
+      arm.setMatrixAt(i, m);
+      for (let k = 0; k < 3; k++) {
+        const off = (k - 1) * 0.6;
+        pos.set(p.x + Math.cos(p.rotation) * off, 8.24, p.z - Math.sin(p.rotation) * off);
+        m.compose(pos, q, scale);
+        insulators.setMatrixAt(i * 3 + k, m);
+        pos.set(p.x + Math.cos(p.rotation) * off, 8.14, p.z - Math.sin(p.rotation) * off);
+        m.compose(pos, q, scale);
+        wires.setMatrixAt(i * 3 + k, m);
+      }
+    });
+    for (const inst of [shaft, arm, insulators, wires]) {
+      inst.castShadow = true;
+      group.add(inst);
+    }
+  }
+
+  const bins = city.props.filter((p) => p.kind === 'bin');
+  if (bins.length) {
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x2f5d3a, roughness: 0.85 });
+    const body = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.92, 0.52).translate(0, 0.46, 0), bodyMat, bins.length);
+    const lid = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.68, 0.09, 0.58).translate(0, 0.96, 0),
+      new THREE.MeshStandardMaterial({ color: 0x22422a, roughness: 0.8 }),
+      bins.length,
+    );
+    bins.forEach((p, i) => {
+      pos.set(p.x, 0, p.z);
+      e.set(0, p.rotation, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      body.setMatrixAt(i, m);
+      lid.setMatrixAt(i, m);
+    });
+    body.castShadow = true;
+    lid.castShadow = true;
+    group.add(body, lid);
+  }
+
+  // the fuul cart: a painted box on two wheels under a striped canopy, with two
+  // pots on the counter and a warm bulb over them
+  const carts = city.props.filter((p) => p.kind === 'cart');
+  if (carts.length) {
+    const steel = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.45, metalness: 0.55 });
+    const parts: Array<{ geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }> = [
+      { geo: new THREE.BoxGeometry(1.7, 0.8, 0.95).translate(0, 0.62, 0), mat: new THREE.MeshStandardMaterial({ color: 0x1f5f6b, roughness: 0.75 }) },
+      { geo: new THREE.BoxGeometry(1.82, 0.08, 1.02).translate(0, 1.06, 0), mat: steel },
+      { geo: new THREE.CylinderGeometry(0.32, 0.32, 0.09, 14).rotateZ(Math.PI / 2).translate(-0.55, 0.32, 0.52), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
+      { geo: new THREE.CylinderGeometry(0.32, 0.32, 0.09, 14).rotateZ(Math.PI / 2).translate(0.55, 0.32, 0.52), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
+      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(-0.8, 1.7, -0.42), mat: steel },
+      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(0.8, 1.7, -0.42), mat: steel },
+      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(-0.8, 1.7, 0.42), mat: steel },
+      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(0.8, 1.7, 0.42), mat: steel },
+      { geo: new THREE.BoxGeometry(1.9, 0.07, 1.1).translate(0, 2.36, 0), mat: new THREE.MeshStandardMaterial({ color: 0xb03a2e, roughness: 0.9, side: THREE.DoubleSide }) },
+      { geo: new THREE.CylinderGeometry(0.24, 0.2, 0.34, 12).translate(-0.3, 1.27, 0), mat: new THREE.MeshStandardMaterial({ color: 0x8d6b3f, roughness: 0.6, metalness: 0.3 }) },
+      { geo: new THREE.CylinderGeometry(0.2, 0.17, 0.28, 12).translate(0.34, 1.24, 0), mat: new THREE.MeshStandardMaterial({ color: 0x7d5f37, roughness: 0.6, metalness: 0.3 }) },
+      { geo: new THREE.BoxGeometry(0.26, 0.1, 0.26).translate(0, 2.2, 0), mat: new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffcf7a, emissiveIntensity: 0.9, roughness: 0.5 }) },
+    ];
+    for (const part of parts) {
+      const inst = new THREE.InstancedMesh(part.geo, part.mat, carts.length);
+      carts.forEach((p, i) => {
+        pos.set(p.x, 0, p.z);
+        e.set(0, p.rotation, 0);
+        q.setFromEuler(e);
+        scale.set(1, 1, 1);
+        m.compose(pos, q, scale);
+        inst.setMatrixAt(i, m);
+      });
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+      group.add(inst);
+    }
+  }
+
   const triangles =
     city.roads.length * 2 + city.buildings.length * 12 + palms.length * 24 + kiosks.length * 12;
 

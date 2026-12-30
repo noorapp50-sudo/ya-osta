@@ -45,7 +45,7 @@ export interface PropSpec {
   x: number;
   z: number;
   rotation: number;
-  kind: 'palm' | 'kiosk' | 'lamp' | 'bench';
+  kind: 'palm' | 'kiosk' | 'lamp' | 'bench' | 'pole' | 'bin' | 'cart';
 }
 
 export interface City {
@@ -189,15 +189,15 @@ export function generateCity(params: CityParams): City {
           switch (district) {
             case 'downtown':
               style = rng() < 0.35 ? 2 : 1;
-              floors = style === 2 ? 8 + Math.floor(rng() * 7) : 4 + Math.floor(rng() * 4);
+              floors = style === 2 ? 8 + Math.floor(rng() * 5) : 4 + Math.floor(rng() * 5);
               break;
             case 'corniche':
               style = rng() < 0.25 ? 2 : 1;
-              floors = 5 + Math.floor(rng() * 6);
+              floors = 4 + Math.floor(rng() * 5);
               break;
             case 'popular':
               style = 0;
-              floors = 3 + Math.floor(rng() * 4);
+              floors = 3 + Math.floor(rng() * 5);
               break;
             case 'market':
               style = 0;
@@ -205,7 +205,7 @@ export function generateCity(params: CityParams): City {
               break;
             case 'university':
               style = rng() < 0.4 ? 3 : 1;
-              floors = style === 3 ? 2 : 4 + Math.floor(rng() * 3);
+              floors = style === 3 ? 2 : 4 + Math.floor(rng() * 5);
               break;
             case 'compound':
               style = rng() < 0.7 ? 3 : 1;
@@ -243,6 +243,17 @@ export function generateCity(params: CityParams): City {
       }
       if (rng() < 0.35) {
         props.push({ x: blockMinX + blockW - 3, z: blockMinZ + 3, rotation: rng() * Math.PI, kind: 'kiosk' });
+      }
+      // electricity poles run along the block edge, bins and a fuul cart on the
+      // pavement between them
+      if (rng() < 0.6) {
+        props.push({ x: blockMinX + 1.4, z: blockMinZ + 1.4, rotation: rng() < 0.5 ? 0 : Math.PI / 2, kind: 'pole' });
+      }
+      if (rng() < 0.45) {
+        props.push({ x: blockMinX + blockW - 6, z: blockMinZ + 1.3, rotation: rng() * Math.PI, kind: 'bin' });
+      }
+      if (rng() < 0.22) {
+        props.push({ x: blockMinX + blockW * 0.5, z: blockMinZ + 1.5, rotation: rng() * Math.PI, kind: 'cart' });
       }
     }
   }
