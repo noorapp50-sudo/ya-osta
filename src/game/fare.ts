@@ -271,8 +271,9 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
         trips += 1;
         save();
         state = 'done';
-        message = tip > 0 ? `وصلت — ${fare} جنيه + ${tip} بقشيش` : `وصلت — ${fare} جنيه`;
-        messageFor = 5;
+        // the trip card carries the summary, so no duplicate toast under it
+        message = '';
+        messageFor = 0;
         markerGroup.visible = false;
         // the rider rates the ride: standing about for too long costs stars
         const elapsed = Math.max(1, (performance.now() - tripStartMs) / 1000);
