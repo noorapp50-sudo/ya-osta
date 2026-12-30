@@ -1383,15 +1383,15 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       }, true, 150);
     }
 
-    batchAdd(piers, 'pier', unit, 0xe3dac6, (pr, out) => out.copy(placeM(pr, 0.12, 0, 1.75, pr.w, 3.5, 0.5)));
+    batchAdd(piers, 'pier', unit, 0xc9c0aa, (pr, out) => out.copy(placeM(pr, 0.12, 0, 1.75, pr.w, 3.5, 0.5)));
     // a cornice over the shopfronts: the strip between the signs and the first
     // floor windows was a bare band of plaster the length of the block
-    batchAdd(shops, 'cornice', unit, 0xc2b8a2, (sp, out) => out.copy(placeM(sp, 0.2, 0, 4.42, sp.w, 0.22, 0.34)));
-    batchAdd(shops, 'stringCourse', unit, 0xb6ac96, (sp, out) => out.copy(placeM(sp, 0.16, 0, 4.06, sp.w, 0.1, 0.2)));
+    batchAdd(shops, 'cornice', unit, 0x8a8271, (sp, out) => out.copy(placeM(sp, 0.2, 0, 4.42, sp.w, 0.22, 0.34)));
+    batchAdd(shops, 'stringCourse', unit, 0x7d7566, (sp, out) => out.copy(placeM(sp, 0.16, 0, 4.06, sp.w, 0.1, 0.2)));
     // the band above the signs was a bare strip of plaster the length of the
     // block: a moulding, a row of vent grilles and a small plaque break it
-    batchAdd(shops, 'moulding', unit, 0x9c9382, (sp, out) => out.copy(placeM(sp, 0.12, 0, 4.86, sp.w, 0.12, 0.12)));
-    batchAdd(shops.filter((sp) => sp.k % 5 === 0), 'vent', unit, 0x8e8878, (sp, out) => out.copy(placeM(sp, 0.04, -sp.w * 0.24, 5.1, 0.44, 0.28, 0.05)));
+    batchAdd(shops, 'moulding', unit, 0x6f6a5c, (sp, out) => out.copy(placeM(sp, 0.12, 0, 4.86, sp.w, 0.12, 0.12)));
+    batchAdd(shops.filter((sp) => sp.k % 5 === 0), 'vent', unit, 0x55524a, (sp, out) => out.copy(placeM(sp, 0.04, -sp.w * 0.24, 5.1, 0.44, 0.28, 0.05)));
     buildBatches(plasterMat, 'plaster');
     buildBatches(new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), 'shutter');
     buildBatches(valMat, 'valance');
