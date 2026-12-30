@@ -90,9 +90,20 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // ---- ground and sea ---------------------------------------------------
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(city.size + 900, city.size + 900),
-    new THREE.MeshStandardMaterial({ map: sandTexture(90), color: 0xbda37a, roughness: 0.95 }),
+    new THREE.MeshStandardMaterial({
+      map: sandTexture(90),
+      color: 0xbda37a,
+      roughness: 0.95,
+      // the sand is only a backdrop outside the paved square: push it back in
+      // depth, otherwise it wins the depth test against the paving at distance
+      // and the city reads as a desert with roads laid on it
+      polygonOffset: true,
+      polygonOffsetFactor: 4,
+      polygonOffsetUnits: 8,
+    }),
   );
   ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.12;
   ground.receiveShadow = true;
   group.add(ground);
 
