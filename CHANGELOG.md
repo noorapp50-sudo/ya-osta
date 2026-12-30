@@ -1,3 +1,7 @@
+## 2026-12-30
+- `b7d8cc7` home building: windows on all four faces, balcony slabs and rails on the street face (the bare cream wall).
+- `051ef82` workshop: hollow block (back/side walls, roof, front wall with a 4.6 m bay opening) so the car in the bay is visible.
+
 # Changelog
 
 ## Street level — 2026-12-30
