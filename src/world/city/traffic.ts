@@ -160,7 +160,7 @@ function modelFleet(root: THREE.Object3D, count: number): THREE.InstancedMesh[] 
 
 const BUILDERS: Record<Kind, () => THREE.BufferGeometry> = { saloon, microbus, truck };
 
-export function createTraffic(city: City, saloonModel?: THREE.Object3D | null): TrafficField {
+export function createTraffic(city: City, models?: Partial<Record<Kind, THREE.Object3D | null>> | null): TrafficField {
   const group = new THREE.Group();
   const total = FLEET.reduce((sum, f) => sum + f.count, 0);
   const cars: Car[] = [];
@@ -173,8 +173,9 @@ export function createTraffic(city: City, saloonModel?: THREE.Object3D | null): 
 
   for (const spec of FLEET) {
     const parts: THREE.InstancedMesh[] = [];
-    if (spec.kind === 'saloon' && saloonModel) {
-      parts.push(...modelFleet(saloonModel, spec.count));
+    const model = models?.[spec.kind] ?? null;
+    if (model) {
+      parts.push(...modelFleet(model, spec.count));
     } else {
       const boxed = new THREE.InstancedMesh(BUILDERS[spec.kind](), [paintMat, glassMat, darkMat, rubberMat], spec.count);
       boxed.userData.tint = true;
