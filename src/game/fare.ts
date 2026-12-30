@@ -92,6 +92,10 @@ function kerbPoint(city: City, from: { x: number; z: number }, minDist: number, 
     const px = x + nx * off;
     const pz = z + nz * off;
     if (insideBuilding(city, px, pz)) continue;
+    // the paved ground stops at the city edge: a fare point beyond it puts the
+    // rider on bare sand outside the built-up area
+    const edge = city.size / 2 - 40;
+    if (Math.abs(px) > edge || Math.abs(pz) > edge) continue;
     // face the road, so the passenger looks like they are hailing a cab
     return { x: px, z: pz, facing: Math.atan2(-nx, -nz) };
   }
