@@ -360,23 +360,55 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(trunk, crown);
   }
 
+  // A street kiosk is a body, a counter, a serving window, a lit sign band and
+  // an awning over the customer's side: a plain teal box read as a placeholder
+  // from across the road.
   const kiosks = city.props.filter((p) => p.kind === 'kiosk');
   if (kiosks.length) {
-    const inst = new THREE.InstancedMesh(
-      new THREE.BoxGeometry(2.4, 2.4, 1.8),
-      new THREE.MeshStandardMaterial({ color: 0x2f6f8a, roughness: 0.7 }),
-      kiosks.length,
-    );
-    kiosks.forEach((p, i) => {
-      pos.set(p.x, 1.2, p.z);
-      e.set(0, p.rotation, 0);
-      q.setFromEuler(e);
-      scale.set(1, 1, 1);
-      m.compose(pos, q, scale);
-      inst.setMatrixAt(i, m);
-    });
-    inst.castShadow = true;
-    group.add(inst);
+    const parts: Array<{ geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }> = [
+      {
+        geo: new THREE.BoxGeometry(2.4, 2.25, 1.8).translate(0, 1.15, 0),
+        mat: new THREE.MeshStandardMaterial({ color: 0x2f6f8a, roughness: 0.7 }),
+      },
+      {
+        geo: new THREE.BoxGeometry(2.52, 0.22, 1.92).translate(0, 0.11, 0),
+        mat: new THREE.MeshStandardMaterial({ color: 0x8d8a80, roughness: 0.95 }),
+      },
+      {
+        geo: new THREE.BoxGeometry(2.68, 0.14, 2.08).translate(0, 2.34, 0),
+        mat: new THREE.MeshStandardMaterial({ color: 0x244f61, roughness: 0.8 }),
+      },
+      {
+        geo: new THREE.BoxGeometry(1.72, 0.92, 0.07).translate(0, 1.62, 0.9),
+        mat: new THREE.MeshStandardMaterial({ color: 0x12181c, roughness: 0.35, metalness: 0.1, emissive: 0xffe6a8, emissiveIntensity: 0.18 }),
+      },
+      {
+        geo: new THREE.BoxGeometry(1.9, 0.09, 0.42).translate(0, 1.06, 1.06),
+        mat: new THREE.MeshStandardMaterial({ color: 0xb9b2a4, roughness: 0.85 }),
+      },
+      {
+        geo: new THREE.BoxGeometry(2.2, 0.34, 0.07).translate(0, 2.14, 0.92),
+        mat: new THREE.MeshStandardMaterial({ color: 0xffd98a, roughness: 0.5, emissive: 0xffc861, emissiveIntensity: 0.55 }),
+      },
+      {
+        geo: new THREE.BoxGeometry(2.6, 0.07, 1.0).rotateX(-0.18).translate(0, 2.02, 1.28),
+        mat: new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.8, side: THREE.DoubleSide }),
+      },
+    ];
+    for (const part of parts) {
+      const inst = new THREE.InstancedMesh(part.geo, part.mat, kiosks.length);
+      kiosks.forEach((p, i) => {
+        pos.set(p.x, 0, p.z);
+        e.set(0, p.rotation, 0);
+        q.setFromEuler(e);
+        scale.set(1, 1, 1);
+        m.compose(pos, q, scale);
+        inst.setMatrixAt(i, m);
+      });
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+      group.add(inst);
+    }
   }
 
   const triangles =
