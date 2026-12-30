@@ -7,6 +7,7 @@ import { TestTrack } from './world/track';
 import { generateCity } from './world/city/generator';
 import { createPedestrians } from './world/city/pedestrians';
 import { createTraffic } from './world/city/traffic';
+import { createSignals } from './world/city/lights';
 import { buildCity, type CityVisual } from './world/city/build';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createTaxi, type TaxiVisual } from './vehicles/taxi';
@@ -245,6 +246,7 @@ async function boot(): Promise<void> {
   let cityVisual: CityVisual | null = null;
   let pedestrians: import('./world/city/pedestrians').PedestrianField | null = null;
   let traffic: import('./world/city/traffic').TrafficField | null = null;
+  let signals: import('./world/city/lights').SignalField | null = null;
   let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
   let cityCell = 150;
   let citySize = 0;
@@ -268,6 +270,8 @@ async function boot(): Promise<void> {
     scene.add(pedestrians.group);
     traffic = createTraffic(city);
     scene.add(traffic.group);
+    signals = createSignals(city, new THREE.Vector3(city.spawn.x, 0, city.spawn.z));
+    scene.add(signals.group);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
     minimap = new Minimap(city);
     home = new HomeBuilding(scene, world, homePos);
@@ -669,7 +673,8 @@ async function boot(): Promise<void> {
     (_alpha, frameDt) => {
       buildingLod?.(frameDt);
       pedestrians?.update(frameDt, camera.position);
-      traffic?.update(frameDt, camera.position);
+      signals?.update(frameDt);
+      traffic?.update(frameDt, camera.position, signals?.isRed);
       doorAmount += (doorTarget - doorAmount) * Math.min(1, frameDt * 7);
       taxi.setDoor(0, doorAmount);
       syncTaxi(taxi, vehicle);

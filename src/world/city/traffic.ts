@@ -18,7 +18,7 @@ interface Car {
 
 export interface TrafficField {
   group: THREE.Group;
-  update(dt: number, focus: THREE.Vector3): void;
+  update(dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean): void;
   readonly count: number;
 }
 
@@ -180,7 +180,7 @@ export function createTraffic(city: City): TrafficField {
   const scale = new THREE.Vector3(1, 1, 1);
   const up = new THREE.Vector3(0, 1, 0);
 
-  const update = (dt: number, focus: THREE.Vector3): void => {
+  const update = (dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean): void => {
     const local = new Map<Kind, number>();
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i];
@@ -196,7 +196,10 @@ export function createTraffic(city: City): TrafficField {
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const len = Math.hypot(dx, dz) || 1;
-      c.t += ((c.speed * dt) / len) * c.dir;
+      const holding = isRed
+        ? (c.dir === 1 ? c.t > 0.9 : c.t < 0.1) && isRed(road, c.dir)
+        : false;
+      c.t += holding ? 0 : ((c.speed * dt) / len) * c.dir;
       if (c.t > 0.97) {
         c.t = 0.97;
         c.dir = -1;
