@@ -223,22 +223,8 @@ export function createTraffic(city: City): TrafficField {
           }
         }
       }
-      // Junction priority: a car about to enter an intersection yields to any car
-      // from another road that is already inside it.
-      let crossTraffic = false;
-      if (c.holdFor < 25 && (c.t > 0.93 || c.t < 0.07)) {
-        const node = c.dir === 1 ? (c.t > 0.93 ? b : a) : (c.t < 0.07 ? a : b);
-        for (let j = 0; j < cars.length; j++) {
-          if (j === i) continue;
-          const o = cars[j];
-          if (o.road === c.road) continue;
-          const p2 = lastPos[j];
-          if (Math.hypot(p2.x - node.x, p2.z - node.z) < 11) {
-            crossTraffic = true;
-            break;
-          }
-        }
-      }
+      // Cross-traffic priority is deliberately not attempted yet: yielding to any
+      // car near a junction starved the whole grid. Tracked in KNOWN-ISSUES.
       // the player's taxi is an obstacle too: no driving through it
       let playerAhead = false;
       if (player) {
@@ -251,7 +237,7 @@ export function createTraffic(city: City): TrafficField {
           playerAhead = (dxp * Math.sin(heading0) + dzp * Math.cos(heading0)) / dp > 0.55;
         }
       }
-      const holding = redHold || blocked || playerAhead || crossTraffic;
+      const holding = redHold || blocked || playerAhead;
       c.holdFor = holding ? c.holdFor + dt : 0;
       c.t += holding ? 0 : ((c.speed * dt) / len) * c.dir;
       if (c.t > 0.97) {

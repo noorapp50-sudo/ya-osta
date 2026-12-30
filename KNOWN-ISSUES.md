@@ -31,7 +31,7 @@
 - The taxi still spawns on the training ground, so side and rear reference shots stand on sand rather than asphalt; it moves to the street in milestone 4.
 - The modelled taxi has no ambient-occlusion or dirt pass yet; it reads clean next to the weathered buildings.
 - Rooftop water tanks are removed: standing above a parapet they read as a box floating in the sky at city distance. They come back when roofs get parapets, stair bulkheads and shadow.
-- Traffic does not yet yield to the taxi or handle cross-traffic priority at junctions; cars only keep a gap to the car in front and stop at a red light.
+- Traffic keeps a gap to the car in front, stops at a red light and stops behind the player's taxi, but there is no cross-traffic priority at junctions: two cars on crossing roads can still touch. A first attempt (yield to any car near the junction) starved the grid and was reverted; it needs a proper junction model with a queue per approach.
 - No damage, no doors opening yet, no pedestrians, no city: those are milestones 3+.
 - WebGPU renderer not used yet (see TECH.md, deviations).
 - Audio was not audible in the headless browser test; it needs one manual listen on a real device.
