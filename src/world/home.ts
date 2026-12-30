@@ -52,17 +52,42 @@ export class HomeBuilding {
     wall(7.6, height, 0.5, 5.2, height / 2, 7);
     wall(2.8, height - 3.4, 0.5, 0, 3.4 + (height - 3.4) / 2, 7);
 
-    // windows on the street face
+    // windows on every face, not just the street one: a blank plaster wall
+    // next to the station filled a quarter of the frame
     const windowMat = new THREE.MeshStandardMaterial({ color: 0x2b353b, roughness: 0.25, metalness: 0.1 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 });
+    const addWindow = (x: number, y: number, z: number, axis: 'x' | 'z') => {
+      const win = new THREE.Mesh(
+        axis === 'z' ? new THREE.BoxGeometry(1.6, 1.5, 0.12) : new THREE.BoxGeometry(0.12, 1.5, 1.6),
+        windowMat,
+      );
+      win.position.set(x, y, z);
+      this.group.add(win);
+      const frame = new THREE.Mesh(
+        axis === 'z' ? new THREE.BoxGeometry(1.85, 1.75, 0.1) : new THREE.BoxGeometry(0.1, 1.75, 1.85),
+        frameMat,
+      );
+      frame.position.set(x + (axis === 'x' ? Math.sign(x) * 0.03 : 0), y, z + (axis === 'z' ? Math.sign(z) * 0.03 : 0));
+      this.group.add(frame);
+    };
     for (let floor = 1; floor < HOME_FLOOR + 4; floor++) {
+      const wy = floor * FLOOR_HEIGHT + 1.5;
       for (let i = -2; i <= 2; i++) {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 0.12), windowMat);
-        win.position.set(i * 3.1, floor * FLOOR_HEIGHT + 1.5, 7.02);
-        this.group.add(win);
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.75, 0.08), new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 }));
-        frame.position.set(i * 3.1, floor * FLOOR_HEIGHT + 1.5, 7.0);
-        this.group.add(frame);
+        addWindow(i * 3.1, wy, 7.02, 'z');
+        addWindow(i * 3.1, wy, -7.02, 'z');
       }
+      for (const j of [-1.6, 0, 1.6]) {
+        addWindow(-8.77, wy, j * 3.4, 'x');
+        addWindow(8.77, wy, j * 3.4, 'x');
+      }
+      // balcony slab across the street face, with a rail
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(17, 0.14, 1.1), darkConcrete);
+      slab.position.set(0, floor * FLOOR_HEIGHT - 0.1, 7.6);
+      slab.castShadow = true;
+      this.group.add(slab);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(17, 0.9, 0.08), steel);
+      rail.position.set(0, floor * FLOOR_HEIGHT + 0.4, 8.12);
+      this.group.add(rail);
     }
 
     // ---- entrance --------------------------------------------------------
