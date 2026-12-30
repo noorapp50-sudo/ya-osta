@@ -21,7 +21,7 @@ export interface TrafficField {
   group: THREE.Group;
   update(dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean, player?: { x: number; z: number }): void;
   /** jam report: how many cars have been standing still and for how long */
-  stats(): { total: number; moving: number; held: number; longestHold: number };
+  stats(): { total: number; moving: number; held: number; longestHold: number; overlaps: number };
   readonly count: number;
 }
 
@@ -223,6 +223,22 @@ export function createTraffic(city: City): TrafficField {
           }
         }
       }
+      // Junction priority: a car about to enter an intersection yields to any car
+      // from another road that is already inside it.
+      let crossTraffic = false;
+      if (!holding && (c.t > 0.93 || c.t < 0.07)) {
+        const node = c.dir === 1 ? (c.t > 0.93 ? b : a) : (c.t < 0.07 ? a : b);
+        for (let j = 0; j < cars.length; j++) {
+          if (j === i) continue;
+          const o = cars[j];
+          if (o.road === c.road) continue;
+          const p2 = lastPos[j];
+          if (Math.hypot(p2.x - node.x, p2.z - node.z) < 11) {
+            crossTraffic = true;
+            break;
+          }
+        }
+      }
       // the player's taxi is an obstacle too: no driving through it
       let playerAhead = false;
       if (player) {
@@ -235,7 +251,7 @@ export function createTraffic(city: City): TrafficField {
           playerAhead = (dxp * Math.sin(heading0) + dzp * Math.cos(heading0)) / dp > 0.55;
         }
       }
-      const holding = redHold || blocked || playerAhead;
+      const holding = redHold || blocked || playerAhead || crossTraffic;
       c.holdFor = holding ? c.holdFor + dt : 0;
       c.t += holding ? 0 : ((c.speed * dt) / len) * c.dir;
       if (c.t > 0.97) {
@@ -265,11 +281,15 @@ export function createTraffic(city: City): TrafficField {
   const stats = () => {
     let held = 0;
     let longest = 0;
-    for (const c of cars) {
-      if (c.holdFor > 4) held++;
-      longest = Math.max(longest, c.holdFor);
+    let overlaps = 0;
+    for (let i = 0; i < cars.length; i++) {
+      if (cars[i].holdFor > 4) held++;
+      longest = Math.max(longest, cars[i].holdFor);
+      for (let j = i + 1; j < cars.length; j++) {
+        if (lastPos[i].distanceTo(lastPos[j]) < 3.2) overlaps++;
+      }
     }
-    return { total: cars.length, moving: cars.length - held, held, longestHold: +longest.toFixed(1) };
+    return { total: cars.length, moving: cars.length - held, held, longestHold: +longest.toFixed(1), overlaps };
   };
 
   return { group, update, stats, count: cars.length };
