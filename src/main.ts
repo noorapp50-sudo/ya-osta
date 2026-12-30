@@ -481,6 +481,11 @@ async function boot(): Promise<void> {
         gltf.scene.traverse((obj) => {
           const mesh = obj as THREE.Mesh;
           if (!mesh.isMesh) return;
+          // the model's shop awnings are double-sided flaps that stick out from
+          // the facade; scaled by the building's depth they fly 20 m out over
+          // the road as a green sheet across the sky, so they are dropped
+          const mat0 = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+          if (mat0 && (mat0 as THREE.Material).side === THREE.DoubleSide) return;
           const baked = mesh.geometry.clone();
           baked.applyMatrix4(mesh.matrixWorld);
           const copy = mesh.clone() as THREE.Mesh;
