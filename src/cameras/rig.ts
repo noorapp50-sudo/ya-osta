@@ -53,8 +53,8 @@ export class CameraRig {
 
     switch (this.mode) {
       case 'chase': {
-        const back = 6.6 + Math.min(2.2, speedKmh * 0.012);
-        const height = 2.35;
+        const back = 6.0 + Math.min(2.2, speedKmh * 0.012);
+        const height = 2.05;
         desired.copy(bodyPosition).addScaledVector(forward, -back).addScaledVector(up, height);
         target.copy(bodyPosition).addScaledVector(forward, 5.5).addScaledVector(up, 1.05);
         fov = 60 + Math.min(14, speedKmh * 0.09);
