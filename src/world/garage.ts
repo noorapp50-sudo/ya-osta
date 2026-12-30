@@ -69,15 +69,36 @@ export function createGarage(x: number, z: number, rotation = 0, apron = 0): Gar
   add(new THREE.BoxGeometry(5.6, 1.5, 0.2), sign, -1.6, 3.85, 2.75);
   // lamp over the door
   add(new THREE.BoxGeometry(1.2, 0.16, 0.4), lamp, -1.6, 3.0, 2.9);
-  // tyre stack
-  for (let i = 0; i < 3; i++) {
-    add(new THREE.TorusGeometry(0.42, 0.16, 8, 16), rubber, 4.4, 0.3 + i * 0.34, 2.4, Math.PI / 2);
+  // tyres: round rings with a hub, stacked with a small offset so the tread
+  // reads as separate tyres instead of one black block
+  const hub = new THREE.MeshStandardMaterial({ color: 0x3c4046, roughness: 0.55, metalness: 0.4 });
+  for (let i = 0; i < 4; i++) {
+    const tx = 4.35 + (i % 2) * 0.07;
+    add(new THREE.TorusGeometry(0.4, 0.145, 12, 28), rubber, tx, 0.27 + i * 0.31, 2.4, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.23, 0.23, 0.2, 20), hub, tx, 0.27 + i * 0.31, 2.4);
   }
+  // one tyre leaning against the wall, so the shape reads from the street
+  add(new THREE.TorusGeometry(0.4, 0.145, 12, 28), rubber, 5.35, 0.44, 2.62);
+  add(new THREE.CylinderGeometry(0.23, 0.23, 0.18, 20), hub, 5.35, 0.44, 2.62, Math.PI / 2);
   // oil drum
   add(new THREE.CylinderGeometry(0.42, 0.42, 1.1, 12), steel, 5.7, 0.55, 1.1);
   // side door and a window
   add(new THREE.BoxGeometry(1.1, 2.1, 0.1), dark, 2.4, 1.05, 2.65);
-  add(new THREE.BoxGeometry(2.2, 1.2, 0.1), lamp, 3.6, 2.4, 2.65);
+  // a real window beside the door: frame, sill and glass, with the bay's light
+  // behind it, so it is not a blank cream rectangle
+  const frame = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.5, metalness: 0.35 });
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: 0xa8c6d2,
+    roughness: 0.08,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.42,
+  });
+  add(new THREE.BoxGeometry(2.5, 1.5, 0.14), frame, 3.6, 2.4, 2.6);
+  add(new THREE.BoxGeometry(2.1, 1.1, 0.02), lamp, 3.6, 2.4, 2.53);
+  add(new THREE.BoxGeometry(2.1, 1.1, 0.05), glass, 3.6, 2.4, 2.68);
+  add(new THREE.BoxGeometry(0.07, 1.1, 0.09), frame, 3.6, 2.4, 2.7);
+  add(new THREE.BoxGeometry(2.62, 0.1, 0.24), frame, 3.6, 1.62, 2.72);
 
   return { group, x, z, radius: 9 };
 }

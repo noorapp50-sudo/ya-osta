@@ -120,11 +120,82 @@ export function createStation(x: number, z: number, rotation = 0, apron = 0): St
     // price board over the pump
     add(new THREE.BoxGeometry(1.5, 0.62, 0.08), priceSign, px, 2.55, 0);
   }
-  // shop behind the pumps
-  add(new THREE.BoxGeometry(11, 3.2, 4.2), white, 0, 1.6, -7.4);
-  add(new THREE.BoxGeometry(11.4, 0.32, 4.6), red, 0, 3.32, -7.4);
-  add(new THREE.BoxGeometry(2.6, 1.7, 0.1), glow, 0, 1.55, -5.24);
-  add(new THREE.BoxGeometry(1.4, 2.1, 0.1), dark, 3.6, 1.05, -5.24);
+  // shop behind the pumps: a real room behind a glazed front, not a painted
+  // window. Shell first, then the counter, shelves, fridge and ceiling light
+  // you actually see through the glass.
+  const shopW = 11;
+  const shopD = 4.2;
+  const shopZ = -7.4;
+  const shopFront = shopZ + shopD / 2;
+  add(new THREE.BoxGeometry(shopW, 3.2, 0.22), white, 0, 1.6, shopZ - shopD / 2 + 0.11);
+  for (const sx of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.22, 3.2, shopD), white, sx * (shopW / 2 - 0.11), 1.6, shopZ);
+  }
+  add(new THREE.BoxGeometry(shopW, 0.2, shopD), white, 0, 3.1, shopZ);
+  add(new THREE.BoxGeometry(shopW + 0.4, 0.34, shopD + 0.4), red, 0, 3.36, shopZ);
+  // floor, ceiling light
+  add(new THREE.BoxGeometry(shopW - 0.4, 0.08, shopD - 0.2), dark, 0, 0.04, shopZ);
+  add(new THREE.BoxGeometry(shopW - 1.6, 0.06, shopD - 1.6), glow, 0, 2.94, shopZ);
+  // counter with a register
+  add(new THREE.BoxGeometry(3.6, 1.0, 0.8), white, -2.6, 0.55, shopZ + 1.2);
+  add(new THREE.BoxGeometry(3.74, 0.08, 0.94), red, -2.6, 1.09, shopZ + 1.2);
+  add(new THREE.BoxGeometry(0.56, 0.34, 0.46), dark, -3.5, 1.3, shopZ + 1.2);
+  add(new THREE.BoxGeometry(0.38, 0.26, 0.04), glow, -3.5, 1.56, shopZ + 1.42);
+  // shelving on the back wall, stacked with goods
+  const goods = [0xd94f3d, 0xe8b93c, 0x3f7fb5, 0x4f9d63, 0xd9d3c4, 0xb5573f].map(
+    (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }),
+  );
+  for (let row = 0; row < 3; row++) {
+    const shelfY = 0.62 + row * 0.66;
+    add(new THREE.BoxGeometry(5.6, 0.07, 0.56), white, -2.2, shelfY, shopZ - shopD / 2 + 0.42);
+    for (let i = 0; i < 9; i++) {
+      const mat = goods[(i + row * 2) % goods.length];
+      add(
+        new THREE.BoxGeometry(0.28, 0.34, 0.34),
+        mat,
+        -4.9 + i * 0.6,
+        shelfY + 0.21,
+        shopZ - shopD / 2 + 0.42,
+      );
+    }
+  }
+  // drinks fridge, glowing green behind glass
+  add(new THREE.BoxGeometry(1.4, 2.1, 0.8), white, 4.2, 1.05, shopZ - shopD / 2 + 0.5);
+  const fridgeGlow = new THREE.MeshBasicMaterial({ color: 0xcdf3d6 });
+  add(new THREE.BoxGeometry(1.2, 1.7, 0.06), fridgeGlow, 4.2, 1.15, shopZ - shopD / 2 + 0.92);
+  const bottle = new THREE.MeshStandardMaterial({ color: 0x2f7d4a, roughness: 0.35, metalness: 0.1 });
+  for (let row = 0; row < 3; row++) {
+    for (let i = 0; i < 4; i++) {
+      add(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.3, 8),
+        bottle,
+        3.72 + i * 0.32,
+        0.55 + row * 0.5,
+        shopZ - shopD / 2 + 0.9,
+      );
+    }
+  }
+  // glazed front and door
+  const glass = new THREE.MeshPhysicalMaterial({
+    color: 0xb9d2da,
+    roughness: 0.06,
+    metalness: 0.05,
+    transparent: true,
+    opacity: 0.22,
+  });
+  const frontGlass = new THREE.Mesh(new THREE.PlaneGeometry(shopW - 0.4, 2.9), glass);
+  frontGlass.position.set(0, 1.55, shopFront - 0.02);
+  group.add(frontGlass);
+  // mullions and the door frame
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x8f9499, roughness: 0.45, metalness: 0.4 });
+  for (const mx of [-5.2, -3.4, 1.4, 5.2]) {
+    add(new THREE.BoxGeometry(0.1, 3.0, 0.12), frameMat, mx, 1.5, shopFront);
+  }
+  add(new THREE.BoxGeometry(shopW - 0.3, 0.14, 0.16), frameMat, 0, 2.98, shopFront);
+  add(new THREE.BoxGeometry(0.12, 2.3, 0.14), frameMat, 2.9, 1.15, shopFront);
+  add(new THREE.BoxGeometry(0.12, 2.3, 0.14), frameMat, 4.3, 1.15, shopFront);
+  add(new THREE.BoxGeometry(1.5, 0.12, 0.16), frameMat, 3.6, 2.3, shopFront);
+  add(new THREE.BoxGeometry(0.05, 0.5, 0.06), frameMat, 3.05, 1.1, shopFront + 0.08);
   // price sign by the road
   add(new THREE.CylinderGeometry(0.17, 0.17, 6.2, 8), white, -9.2, 3.1, 5.4);
   add(new THREE.BoxGeometry(3.6, 1.3, 0.3), white, -9.2, 6.5, 5.4);
