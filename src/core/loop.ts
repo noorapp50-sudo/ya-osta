@@ -8,6 +8,7 @@ export class GameLoop {
   private onUpdate: (dt: number) => void;
   private onRender: (alpha: number, frameDt: number) => void;
   fps = 0;
+  private paused = false;
   private frames = 0;
   private fpsTimer = 0;
 
@@ -16,8 +17,14 @@ export class GameLoop {
     this.onUpdate = onUpdate;
     this.onRender = onRender;
     document.addEventListener('visibilitychange', () => {
+      // a hidden tab stops simulating and drawing: it saves the battery and
+      // the next visible frame starts from a clean clock
       if (document.hidden) {
         this.last = 0;
+        this.paused = true;
+      } else {
+        this.paused = false;
+        this.last = performance.now();
       }
     });
   }
@@ -28,6 +35,11 @@ export class GameLoop {
     this.last = performance.now();
     const frame = (now: number) => {
       if (!this.running) return;
+      if (this.paused) {
+        this.last = now;
+        requestAnimationFrame(frame);
+        return;
+      }
       this.raf = requestAnimationFrame(frame);
       if (this.last === 0) this.last = now;
       let frameDt = (now - this.last) / 1000;

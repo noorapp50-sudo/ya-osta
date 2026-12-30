@@ -930,6 +930,8 @@ async function boot(): Promise<void> {
   const rig = new CameraRig(camera);
   const audio = new EngineAudio();
   let stepPhase = 0;
+  // a city is never silent: a horn two streets away every so often
+  let nextHornAt = 6 + Math.random() * 10;
 
   // ---- first-ride tutorial -------------------------------------------
   // Four steps, one line each, in Egyptian Arabic. It never blocks play: the
@@ -1018,6 +1020,8 @@ async function boot(): Promise<void> {
     pendingMode = 'driving';
     modeTimer = 0;
     doorTarget = 1;
+    audio.doorThud();
+    window.setTimeout(() => audio.ignition(), 520);
     if (prompt) prompt.classList.add('hidden');
   };
 
@@ -1026,6 +1030,7 @@ async function boot(): Promise<void> {
     pendingMode = 'foot';
     modeTimer = 0;
     doorTarget = 1;
+    audio.doorThud();
   };
 
   const finishModeChange = () => {
@@ -1285,6 +1290,11 @@ async function boot(): Promise<void> {
       }
       buildingLod?.(frameDt);
       pedestrians?.update(frameDt, camera.position);
+      nextHornAt -= frameDt;
+      if (nextHornAt <= 0) {
+        nextHornAt = 7 + Math.random() * 16;
+        audio.distantHorn();
+      }
       signals?.update(frameDt);
       traffic?.update(frameDt, camera.position, signals?.isRed, { x: vehicle.body.translation().x, z: vehicle.body.translation().z });
       doorAmount += (doorTarget - doorAmount) * Math.min(1, frameDt * 7);

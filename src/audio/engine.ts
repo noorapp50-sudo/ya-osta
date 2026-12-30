@@ -204,6 +204,72 @@ export class EngineAudio {
     this.ambienceGain = gain;
   }
 
+  /** a car door: a low thud with a metallic click on top */
+  doorThud(): void {
+    if (!this.ctx || !this.master || !this.noiseBuffer) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const low = this.ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 420;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.22, t + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    src.connect(low).connect(gain).connect(this.master);
+    src.start(t, Math.random(), 0.3);
+    const click = this.ctx.createOscillator();
+    click.type = 'square';
+    click.frequency.value = 1800;
+    const cg = this.ctx.createGain();
+    cg.gain.setValueAtTime(0.05, t + 0.09);
+    cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+    click.connect(cg).connect(this.master);
+    click.start(t + 0.09);
+    click.stop(t + 0.16);
+  }
+
+  /** the starter: a short whirr, then the engine catches */
+  ignition(): void {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(120, t);
+    osc.frequency.linearRampToValueAtTime(280, t + 0.45);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.09, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    osc.connect(g).connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.65);
+  }
+
+  /** a horn two streets away: quieter, higher, and gone in half a second */
+  distantHorn(): void {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime;
+    const base = 320 + Math.random() * 260;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.value = base;
+    const band = this.ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = base * 1.4;
+    band.Q.value = 2.2;
+    const g = this.ctx.createGain();
+    const peak = 0.012 + Math.random() * 0.02;
+    const dur = 0.18 + Math.random() * 0.35;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(band).connect(g).connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+  }
+
   setMuted(muted: boolean): void {
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.55, this.ctx.currentTime, 0.05);
   }
