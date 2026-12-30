@@ -281,7 +281,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     for (const side of [-1, 1]) {
       let t = -length / 2 + 9 + Math.random() * 8;
       while (t < length / 2 - 9) {
-        if (Math.random() < 0.24) {
+        if (Math.random() < 0.17) {
           parkSpots.push({
             x: midX + (horizontal ? t : side * off),
             z: midZ + (horizontal ? side * off : t),
@@ -1034,7 +1034,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const sz = dir.x;
       for (let j = 0; j < count; j++) {
         const off = -frontage / 2 + w * (j + 0.5);
-        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.58 });
+        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.45 });
       }
       for (let j = 0; j <= count; j++) {
         const off = -frontage / 2 + w * j;
@@ -1044,7 +1044,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
     // spatial chunks: an InstancedMesh is all-or-nothing for the frustum, so
     // one mesh per 220 m cell lets the renderer drop whatever is off screen
-    const CHUNK = 190;
+    const CHUNK = 320;
     const chunked = (
       items: Shop[],
       geo: THREE.BufferGeometry,
