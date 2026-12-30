@@ -393,7 +393,9 @@ async function boot(): Promise<void> {
   scene.add(sun);
   scene.add(sun.target);
 
-  const hemi = new THREE.HemisphereLight(0xa8c8ea, 0xc2a678, 0.55);
+  // a warm ground bounce was painting every shaded wall brown: lighter and
+  // stronger so a facade in shadow still reads as a building
+  const hemi = new THREE.HemisphereLight(0xbcd4ec, 0xcfc3ae, 0.9);
   scene.add(hemi);
 
   let buildingLod: ((dt: number) => void) | null = null;
