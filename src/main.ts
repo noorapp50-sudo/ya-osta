@@ -47,6 +47,8 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
       horizonColor: { value: new THREE.Color(0xc9d6de) },
       sunColor: { value: new THREE.Color(0xfff0c4) },
       sunDirection: { value: new THREE.Vector3(0.62, 0.34, -0.71).normalize() },
+      moonDirection: { value: new THREE.Vector3(-0.62, -0.34, 0.71).normalize() },
+      nightMix: { value: 0 },
     },
     vertexShader: `
       varying vec3 vWorldPosition;
@@ -61,7 +63,12 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
       uniform vec3 horizonColor;
       uniform vec3 sunColor;
       uniform vec3 sunDirection;
+      uniform vec3 moonDirection;
+      uniform float nightMix;
       varying vec3 vWorldPosition;
+      float hash(vec3 p) {
+        return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+      }
       void main() {
         vec3 dir = normalize(vWorldPosition);
         // the blue has to reach down near the horizon, or the whole sky
@@ -75,7 +82,19 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
         col += sunColor * exp(-ang * 2.6) * 0.30;
         col += vec3(1.0, 0.84, 0.58) * exp(-ang * 13.0) * 0.55;
         float disc = smoothstep(0.030, 0.014, ang);
-        col = mix(col, vec3(1.0, 0.955, 0.88), disc * 0.92);
+        col = mix(col, vec3(1.0, 0.955, 0.88), disc * 0.92 * (1.0 - nightMix));
+        // stars: a hashed grid of points above the horizon, fading in at dusk
+        if (nightMix > 0.01) {
+          vec3 cell = floor(dir * 240.0);
+          float s = step(0.9972, hash(cell));
+          float twinkle = 0.55 + 0.45 * hash(cell + 3.7);
+          col += vec3(0.88, 0.92, 1.0) * s * twinkle * nightMix * smoothstep(0.0, 0.22, dir.y);
+        }
+        // the moon rides opposite the sun, with a pale halo
+        float mang = acos(clamp(dot(dir, moonDirection), -1.0, 1.0));
+        float mdisc = smoothstep(0.028, 0.017, mang);
+        col = mix(col, vec3(0.94, 0.95, 1.0), mdisc * nightMix * 0.95);
+        col += vec3(0.55, 0.64, 0.88) * exp(-mang * 7.0) * 0.22 * nightMix;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -505,6 +524,143 @@ async function boot(): Promise<void> {
   // stronger so a facade in shadow still reads as a building
   const hemi = new THREE.HemisphereLight(0xbcd4ec, 0xcfc3ae, 0.9);
   scene.add(hemi);
+
+  // ---- day and night -----------------------------------------------------
+  // One full day is 40 real minutes: long enough that the light moves while
+  // you drive, short enough that a session sees dusk. ?t=<0..1> freezes the
+  // clock (0 = midnight, 0.25 = sunrise, 0.5 = noon, 0.75 = sunset) so a
+  // screenshot can be taken at a chosen hour; ?day=<seconds> changes the pace.
+  const dayParam = Number(params.get('day') ?? '');
+  const DAY_SECONDS = Number.isFinite(dayParam) && dayParam > 30 ? dayParam : 2400;
+  const tParam = params.get('t');
+  const FIXED_T = tParam === null ? null : ((Number(tParam) % 1) + 1) % 1;
+  let dayClock = 0.40 * DAY_SECONDS;
+
+  // two drifting cloud sheets, so the sky is not a flat gradient
+  const cloudTex = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const g = c.getContext('2d');
+    if (!g) return new THREE.Texture();
+    g.clearRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) {
+      const x = Math.random() * 256;
+      const y = Math.random() * 256;
+      const r = 12 + Math.random() * 34;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, `rgba(255,255,255,${0.06 + Math.random() * 0.1})`);
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+  })();
+  const clouds: THREE.Mesh[] = [];
+  for (let i = 0; i < 2; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: cloudTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: i === 0 ? 0.55 : 0.4,
+      color: 0xffffff,
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+    const geo = new THREE.PlaneGeometry(4200, 4200);
+    geo.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = i === 0 ? 320 : 430;
+    mesh.renderOrder = -0.5;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    clouds.push(mesh);
+  }
+
+  const skyUniforms = (sky.material as THREE.ShaderMaterial).uniforms;
+  const sunDir = new THREE.Vector3(0.62, 0.34, -0.71).normalize();
+  const moonDir = new THREE.Vector3();
+  const dayTop = new THREE.Color(0x3d84c4);
+  const nightTop = new THREE.Color(0x0a1226);
+  const dayHorizon = new THREE.Color(0xc9d6de);
+  const nightHorizon = new THREE.Color(0x18202e);
+  const duskHorizon = new THREE.Color(0xd08a58);
+  const daySun = new THREE.Color(0xffe9c2);
+  const duskSun = new THREE.Color(0xff8a3c);
+  const tmpColour = new THREE.Color();
+  const tmpColour2 = new THREE.Color();
+  let timeOfDay = 0.4;
+
+  const updateDayNight = (dt: number, focus: THREE.Vector3): void => {
+    if (FIXED_T === null) dayClock = (dayClock + dt) % DAY_SECONDS;
+    const t = FIXED_T ?? dayClock / DAY_SECONDS;
+    timeOfDay = t;
+    const ang = (t - 0.25) * Math.PI * 2;
+    sunDir.set(Math.cos(ang) * 0.92, Math.sin(ang), -0.38).normalize();
+    moonDir.copy(sunDir).negate();
+    const elev = sunDir.y;
+    // 0 deep night, 1 full day, with a warm band in between
+    const day = THREE.MathUtils.smoothstep(elev, -0.09, 0.24);
+    const dusk = Math.max(0, 1 - Math.abs(elev) / 0.3) * (1 - day * 0.35);
+    const night = 1 - day;
+
+    skyUniforms.sunDirection.value.copy(sunDir);
+    skyUniforms.moonDirection.value.copy(moonDir);
+    skyUniforms.nightMix.value = night;
+    (skyUniforms.topColor.value as THREE.Color).copy(nightTop).lerp(dayTop, day);
+    (skyUniforms.horizonColor.value as THREE.Color)
+      .copy(nightHorizon)
+      .lerp(dayHorizon, day)
+      .lerp(duskHorizon, dusk * 0.85);
+    (skyUniforms.sunColor.value as THREE.Color).copy(daySun).lerp(duskSun, dusk);
+
+    // the sun's light: warm and strong at noon, orange and low at dusk, a
+    // cold rim from the moon at night
+    const sunUp = Math.max(0, elev);
+    const lightColour = tmpColour.copy(daySun).lerp(duskSun, dusk);
+    if (day > 0.02) {
+      sun.color.copy(lightColour);
+      sun.intensity = 3.4 * day * (0.35 + 0.65 * sunUp);
+      sun.position.set(focus.x + sunDir.x * 110, focus.y + sunDir.y * 110, focus.z + sunDir.z * 110);
+    } else {
+      sun.color.setHex(0x9fb4d8);
+      sun.intensity = 0.35 * night;
+      sun.position.set(focus.x + moonDir.x * 110, focus.y + moonDir.y * 110, focus.z + moonDir.z * 110);
+    }
+    sun.target.position.copy(focus);
+    sun.target.updateMatrixWorld();
+
+    hemi.intensity = 0.16 + day * 0.76;
+    (hemi.color as THREE.Color).copy(tmpColour2.setHex(0x2a3550)).lerp(new THREE.Color(0xbcd4ec), day);
+    (hemi.groundColor as THREE.Color).copy(new THREE.Color(0x1d2029)).lerp(new THREE.Color(0xcfc3ae), day);
+
+    if (scene.fog instanceof THREE.FogExp2) {
+      scene.fog.color.copy(nightHorizon).lerp(dayHorizon, day).lerp(duskHorizon, dusk * 0.6);
+    }
+    renderer.toneMappingExposure = 0.92 - night * 0.1;
+
+    for (let i = 0; i < clouds.length; i++) {
+      const mesh = clouds[i];
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.color.copy(new THREE.Color(0x39435c)).lerp(new THREE.Color(0xffffff), day).lerp(new THREE.Color(0xffb07a), dusk * 0.5);
+      mesh.position.x = focus.x + ((dayClock * (i === 0 ? 1.6 : 2.4)) % 900) - 450;
+      mesh.position.z = focus.z + ((dayClock * (i === 0 ? 0.9 : 1.4)) % 900) - 450;
+      mat.opacity = (i === 0 ? 0.5 : 0.34) * (0.35 + 0.65 * day);
+    }
+  };
+  (window as unknown as { __DAY__: unknown }).__DAY__ = {
+    get timeOfDay() {
+      return timeOfDay;
+    },
+    set(t: number) {
+      dayClock = (((t % 1) + 1) % 1) * DAY_SECONDS;
+    },
+  };
+
 
   let buildingLod: ((dt: number) => void) | null = null;
   // The detailed building model has windows on its facade and blank plaster on
@@ -951,6 +1107,7 @@ async function boot(): Promise<void> {
       world.step();
     },
     (_alpha, frameDt) => {
+      updateDayNight(frameDt, camera.position);
       buildingLod?.(frameDt);
       pedestrians?.update(frameDt, camera.position);
       signals?.update(frameDt);
