@@ -274,6 +274,18 @@ async function boot(): Promise<void> {
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2500);
 
   const params = new URLSearchParams(window.location.search);
+
+  // ?far=<metres> pulls the far plane in and thickens the haze to match: on a
+  // machine with no GPU it drops most of the city out of the frame. Debug only.
+  const farParam = Number(params.get('far') ?? '');
+  if (Number.isFinite(farParam) && farParam >= 80) {
+    camera.far = farParam;
+    camera.updateProjectionMatrix();
+    if (scene.fog instanceof THREE.FogExp2) scene.fog.density = 2.4 / farParam;
+    sky.scale.setScalar((farParam * 0.92) / 1800);
+    sky.frustumCulled = false;
+  }
+
   const worldName = params.get('world') ?? 'city';
   const seed = params.get('seed') ?? 'bahar-noor';
 
