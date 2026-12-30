@@ -117,7 +117,12 @@ export function kerbTexture(): THREE.Texture {
   return tex;
 }
 
-export function signTexture(lines: string[], bg = '#0f3d2e', fg = '#f7e6b0'): THREE.Texture {
+export function signTexture(
+  lines: string[],
+  bg = '#0f3d2e',
+  fg = '#f7e6b0',
+  fontPx = 64,
+): THREE.Texture {
   const w = 512;
   const h = 256;
   const c = document.createElement('canvas');
@@ -134,9 +139,10 @@ export function signTexture(lines: string[], bg = '#0f3d2e', fg = '#f7e6b0'): TH
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.direction = 'rtl';
-  ctx.font = 'bold 64px Cairo, "Segoe UI", Tahoma, sans-serif';
+  ctx.font = `bold ${fontPx}px Cairo, "Segoe UI", Tahoma, sans-serif`;
+  const step = fontPx * 1.12;
   lines.forEach((line, i) => {
-    ctx.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * 74);
+    ctx.fillText(line, w / 2, h / 2 + (i - (lines.length - 1) / 2) * step);
   });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

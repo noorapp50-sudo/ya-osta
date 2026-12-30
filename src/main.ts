@@ -67,8 +67,12 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
         float h = clamp(dir.y * 1.6 + 0.02, 0.0, 1.0);
         vec3 col = mix(horizonColor, topColor, pow(h, 0.55));
         float sunAmount = max(dot(dir, sunDirection), 0.0);
-        col += sunColor * pow(sunAmount, 220.0) * 1.4;
-        col += sunColor * pow(sunAmount, 8.0) * 0.16;
+        // a sun that reads as a light source: wide warm haze, a corona, and a
+        // core with a soft edge instead of one flat white disc
+        col += sunColor * pow(sunAmount, 2.5) * 0.22;
+        col += vec3(1.0, 0.86, 0.62) * pow(sunAmount, 60.0) * 0.55;
+        float core = smoothstep(0.99930, 0.99975, sunAmount);
+        col += vec3(1.0, 0.97, 0.90) * core * 1.35;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
