@@ -112,10 +112,6 @@ export function createTaxi(): TaxiVisual {
     add(new THREE.BoxGeometry(0.07, 0.6, 0.07), paint, side * 0.72, 0.46, -0.12, cabin);
   }
 
-  // chrome side strip
-  for (const side of [-1, 1]) {
-    add(new THREE.BoxGeometry(0.03, 0.05, 3.5), chrome, side * 0.8, 0.02, 0);
-  }
 
   // ---- doors (separate parts with front-edge hinges) --------------------
   const doors: THREE.Group[] = [];

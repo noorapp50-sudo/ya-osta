@@ -165,7 +165,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   group.add(roadInstances);
 
   // ---- kerbs and lane markings -----------------------------------------
-  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.9 });
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xe8e3d4, roughness: 0.9 });
   const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
   kerbGeo.translate(0, 0.5, 0);
   const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, city.roads.length * 2);
@@ -195,7 +195,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       pos.set(midX + (horizontal ? 0 : side * (half + 0.5)), 0, midZ + (horizontal ? side * (half + 0.5) : 0));
       e.set(0, 0, 0);
       q.setFromEuler(e);
-      scale.set(horizontal ? kerbLength : 1.1, 0.16, horizontal ? 1.1 : kerbLength);
+      scale.set(horizontal ? kerbLength : 1.1, 0.26, horizontal ? 1.1 : kerbLength);
       m.compose(pos, q, scale);
       kerbs.setMatrixAt(kerbIndex++, m);
     }
@@ -204,7 +204,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const count = Math.max(0, Math.floor(length / 9) - 1);
       for (let i = 0; i < count; i++) {
         const t = (i + 1) / (count + 1);
-        pos.set(a.x + (b.x - a.x) * t, 0.03, a.z + (b.z - a.z) * t);
+        pos.set(a.x + (b.x - a.x) * t, 0.062, a.z + (b.z - a.z) * t);
         e.set(-Math.PI / 2, 0, horizontal ? Math.PI / 2 : 0);
         q.setFromEuler(e);
         scale.set(1, 1, 1);
@@ -222,6 +222,57 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   kerbs.castShadow = false;
   kerbs.receiveShadow = true;
   group.add(kerbs);
+
+  // ---- edge lines and zebra crossings ------------------------------------
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xe6e2d2, roughness: 0.85 });
+  const edgeGeo = new THREE.PlaneGeometry(0.15, 1);
+  edgeGeo.rotateX(-Math.PI / 2);
+  const edges = new THREE.InstancedMesh(edgeGeo, lineMat, city.roads.length * 2);
+  const zebraGeo = new THREE.PlaneGeometry(0.55, 1);
+  zebraGeo.rotateX(-Math.PI / 2);
+  const zebra = new THREE.InstancedMesh(zebraGeo, lineMat, city.roads.length * 12);
+  let edgeIndex = 0;
+  let zebraIndex = 0;
+  city.roads.forEach((road) => {
+    const a = city.intersections[road.a];
+    const b = city.intersections[road.b];
+    const horizontal = Math.abs(a.z - b.z) < 0.01;
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const midX = (a.x + b.x) / 2;
+    const midZ = (a.z + b.z) / 2;
+    const inset = road.width / 2 - 0.42;
+    for (const sgn of [-1, 1]) {
+      pos.set(midX + (horizontal ? 0 : sgn * inset), 0.062, midZ + (horizontal ? sgn * inset : 0));
+      e.set(0, 0, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, Math.max(4, length - 16));
+      m.compose(pos, q, scale);
+      edges.setMatrixAt(edgeIndex++, m);
+    }
+    // a zebra crossing just inside each junction
+    for (const t of [0.055, 0.945]) {
+      const cx = a.x + (b.x - a.x) * t;
+      const cz = a.z + (b.z - a.z) * t;
+      for (let i = 0; i < 6; i++) {
+        const off = (i - 2.5) * 1.05;
+        pos.set(cx + (horizontal ? off : 0), 0.062, cz + (horizontal ? 0 : off));
+        scale.set(horizontal ? 1 : road.width * 0.9, 1, horizontal ? road.width * 0.9 : 1);
+        m.compose(pos, q, scale);
+        zebra.setMatrixAt(zebraIndex++, m);
+      }
+    }
+  });
+  for (let i = edgeIndex; i < edges.count; i++) {
+    m.makeScale(0, 0, 0);
+    edges.setMatrixAt(i, m);
+  }
+  for (let i = zebraIndex; i < zebra.count; i++) {
+    m.makeScale(0, 0, 0);
+    zebra.setMatrixAt(i, m);
+  }
+  edges.receiveShadow = true;
+  zebra.receiveShadow = true;
+  group.add(edges, zebra);
 
   // ---- pavement behind the kerb -----------------------------------------
   // A 2.6 m pavement on each side of every road, then the asphalt. Without it
@@ -965,7 +1016,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   if (carts.length) {
     const steel = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.45, metalness: 0.55 });
     const parts: Array<{ geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }> = [
-      { geo: new THREE.BoxGeometry(1.7, 0.8, 0.95).translate(0, 0.62, 0), mat: new THREE.MeshStandardMaterial({ color: 0x1f5f6b, roughness: 0.75 }) },
+      { geo: new THREE.BoxGeometry(1.7, 0.8, 0.95).translate(0, 0.55, 0), mat: new THREE.MeshStandardMaterial({ color: 0x1f5f6b, roughness: 0.75 }) },
       { geo: new THREE.BoxGeometry(1.82, 0.08, 1.02).translate(0, 1.06, 0), mat: steel },
       { geo: new THREE.CylinderGeometry(0.32, 0.32, 0.09, 14).rotateZ(Math.PI / 2).translate(-0.55, 0.32, 0.52), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
       { geo: new THREE.CylinderGeometry(0.32, 0.32, 0.09, 14).rotateZ(Math.PI / 2).translate(0.55, 0.32, 0.52), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
