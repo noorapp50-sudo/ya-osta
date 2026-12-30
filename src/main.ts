@@ -294,7 +294,7 @@ async function boot(): Promise<void> {
 
   const enterFlat = () => {
     if (!home) return;
-    heroBody.teleport(home.position.x, home.position.y + HOME_FLOOR_HEIGHT * 5 + 1.05, home.position.z - 2.6);
+    heroBody.teleport(home.position.x, home.position.y + HOME_FLOOR_HEIGHT * 5 + 1.05, home.position.z - 3.4);
     heroHeading = Math.PI;
   };
 

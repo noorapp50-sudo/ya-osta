@@ -151,7 +151,18 @@ export class HomeBuilding {
       this.group.add(mesh);
       return mesh;
     };
-    roomWall(9, 3, 0.2, 0, 1.5, -7.3);
+    roomWall(9, 1.1, 0.2, 0, 0.55, -7.3);
+    roomWall(2.2, 0.9, 0.2, -3.4, 2.55, -7.3);
+    roomWall(2.2, 0.9, 0.2, 3.4, 2.55, -7.3);
+    const windowGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 1.1),
+      new THREE.MeshPhysicalMaterial({ color: 0xbcd7e4, transparent: true, opacity: 0.35, roughness: 0.05, metalness: 0 }),
+    );
+    windowGlass.position.set(0, roomY + 2, -7.2);
+    this.group.add(windowGlass);
+    const windowLight = new THREE.PointLight(0xfff0d0, 30, 18, 2);
+    windowLight.position.set(0, roomY + 2, -6.6);
+    this.group.add(windowLight);
     roomWall(0.2, 3, 6.4, -4.5, 1.5, -4.2);
     roomWall(0.2, 3, 6.4, 4.5, 1.5, -4.2);
     roomWall(3.1, 3, 0.2, -2.95, 1.5, -1.1);
@@ -198,7 +209,10 @@ export class HomeBuilding {
     rug.position.set(0.4, roomY + 0.22, -4);
     this.group.add(rug);
 
-    const lamp = new THREE.PointLight(0xffe0a8, 12, 12, 2);
+    const lamp = new THREE.PointLight(0xffe0a8, 42, 16, 2);
+    const fill = new THREE.PointLight(0xbfd0e0, 12, 14, 2);
+    fill.position.set(0, roomY + 2.2, -5.6);
+    this.group.add(fill);
     lamp.position.set(0, roomY + 2.7, -4.2);
     this.group.add(lamp);
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff2cc, emissive: 0xffe0a0, emissiveIntensity: 2 }));
