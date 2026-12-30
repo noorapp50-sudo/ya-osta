@@ -88,7 +88,8 @@ export function createCheckpoint(x: number, z: number, rotation = 0): Checkpoint
   add(new THREE.BoxGeometry(0.5, 0.5, 0.5), dark, 3.9, 1.45, 0.45);
   // radar sign on a pole, facing the traffic coming in
   add(new THREE.CylinderGeometry(0.13, 0.13, 3.4, 10), white, 6.9, 1.7, 4.6);
-  add(new THREE.BoxGeometry(2.2, 1.5, 0.12), sign, 6.9, 3.5, 4.6, Math.PI / 2);
+  // the face has to look down the road at the cars coming in, not at the booth
+  add(new THREE.BoxGeometry(2.6, 1.7, 0.12), sign, 6.9, 3.5, 4.6, -Math.PI / 2);
   add(new THREE.BoxGeometry(0.5, 0.22, 0.3), lamp, 6.9, 4.4, 4.6);
 
   return { group, x, z, radius: 13, limitKmh: 45, fine: 100 };
