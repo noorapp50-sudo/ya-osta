@@ -298,6 +298,8 @@ async function boot(): Promise<void> {
     fare = createFareSystem(city, city.spawn);
     scene.add(fare.group);
     if (POSE_BOARD) fare.debugPlaceAt(city.spawn.x + 2.6, city.spawn.z + 1.4);
+    const chatterParam = Number(params.get('chatter') ?? '');
+    if (Number.isFinite(chatterParam) && params.get('chatter')) fare.debugChatter(chatterParam);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
     minimap = new Minimap(city);
     home = new HomeBuilding(scene, world, homePos);

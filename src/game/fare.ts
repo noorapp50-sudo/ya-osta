@@ -35,6 +35,8 @@ export interface FareSystem {
   passengerAt(): { x: number; z: number } | null;
   /** dev only (?pose=board): stand a rider next to the cab for the boarding shot */
   debugPlaceAt(x: number, z: number): void;
+  /** dev only (?chatter=n): bring the rider's next line forward n seconds */
+  debugChatter(seconds: number): void;
 }
 
 const PICKUP_RADIUS = 8;
@@ -389,6 +391,9 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     debugPlaceAt(x: number, z: number) {
       here = { x, z, facing: Math.PI };
       place(here, PICKUP_COLOUR);
+    },
+    debugChatter(seconds: number) {
+      chatterIn = seconds;
     },
   };
 }
