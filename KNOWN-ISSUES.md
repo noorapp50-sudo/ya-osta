@@ -5,7 +5,14 @@
 - **The driver on foot is a placeholder.** He is a box torso with a sphere head and stick legs. He will be on screen the whole game, so he must be replaced with a real character: proper head with face, hands with fingers, Egyptian clothing (galabeya, shirt and trousers, hijab variants), and real walk, run, sit, enter-car and door animations. Plan: build the character in Blender and retarget Mixamo animations (Mixamo is allowed by the brief), or use a Mixamo humanoid outright. Until then the placeholder stays and is labelled as such in the UI.
 - **Building windows are a painted texture**, not geometry: no real frames, mullions or glass. Ground floors have a shop band, a door and a lit sign now, but no shop openings with interiors. Replacing the facade with modelled window frames, balconies and shop openings is part of the city detail pass.
 
-## Milestone 2 (current build)
+## Milestone 3 (current build)
+
+- The elevator serves the ground floor and the fifth floor only, and there are no stairs yet.
+- There is no flat interior on the fifth floor yet, and no doorman.
+- The hero cannot sit in the car with an animation: he disappears when he gets in and reappears beside the door.
+- The home building has no lift indicator panel or floor display.
+
+## Milestone 2
 
 - Buildings are single boxes with a repeating facade texture: no balconies, shop fronts, signs, roofs or interiors yet.
 - City streets have no traffic, pedestrians, lights or parked cars yet.

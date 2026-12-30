@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — 2026-12-30
+
+- The driver on foot: procedural figure with a walk cycle, third-person camera with wall collision, first-person camera indoors.
+- Enter and exit the taxi with F, with the driver door swinging open and closing.
+- The hero's home building: hollow shell with a real doorway and canopy, lobby, sliding elevator doors plus the old brass gate, a working elevator car that carries the player between the ground floor and the fifth, call button, mirror, plaque.
+- Facades upgraded: window frames, glass gradients, lit windows, sills, AC units; shop fronts with doors and lit signs.
+
 ## 0.2.0 — 2026-12-30
 
 - Deterministic city generator (`src/world/city/generator.ts`): 18×18 intersection grid, 2.5 km across, 8 districts (corniche, downtown, popular, market, university, compound, port, ring), avenues/streets/alleys, ~1,240 buildings, street props. Same seed, same city; 10 seeds validated as fully connected in `sim/city-test.ts`.
