@@ -234,6 +234,10 @@ export class HomeBuilding {
     const dMats: Record<keyof typeof doorman, THREE.MeshStandardMaterial> = {
       skin: new THREE.MeshStandardMaterial({ color: 0xa9744f, roughness: 0.8 }),
       shirt: new THREE.MeshStandardMaterial({ color: 0xe0dbcd, roughness: 0.9 }),
+      armLShirt: new THREE.MeshStandardMaterial({ color: 0xe0dbcd, roughness: 0.9 }),
+      armRShirt: new THREE.MeshStandardMaterial({ color: 0xe0dbcd, roughness: 0.9 }),
+      armLSkin: new THREE.MeshStandardMaterial({ color: 0xa9744f, roughness: 0.8 }),
+      armRSkin: new THREE.MeshStandardMaterial({ color: 0xa9744f, roughness: 0.8 }),
       hips: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),
       legL: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),
       legR: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),

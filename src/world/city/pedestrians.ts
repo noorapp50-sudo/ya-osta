@@ -59,6 +59,11 @@ function sphere(r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz =
 export interface Figure {
   skin: THREE.BufferGeometry;
   shirt: THREE.BufferGeometry;
+  /** arms swing opposite the legs, so each is its own geometry */
+  armLShirt: THREE.BufferGeometry;
+  armRShirt: THREE.BufferGeometry;
+  armLSkin: THREE.BufferGeometry;
+  armRSkin: THREE.BufferGeometry;
   /** hips and belt: the part that does not swing */
   hips: THREE.BufferGeometry;
   /** one geometry per leg, so a walker can actually take a step */
@@ -81,20 +86,16 @@ export function figure(): Figure {
     box(0.028, 0.05, 0.018, -0.102, 1.62, 0),
     box(0.028, 0.05, 0.018, 0.102, 1.62, 0),
     box(0.026, 0.034, 0.028, 0, 1.6, 0.103),
-    // forearms and hands: short sleeves end at the elbow
-    cyl(0.046, 0.038, 0.3, 8).rotateZ(-0.06).translate(-0.252, 1.0, 0),
-    cyl(0.046, 0.038, 0.3, 8).rotateZ(0.06).translate(0.252, 1.0, 0),
-    box(0.068, 0.1, 0.082, -0.262, 0.83, 0),
-    box(0.068, 0.1, 0.082, 0.262, 0.83, 0),
+  ];
+  const forearm = (sx: number): THREE.BufferGeometry[] => [
+    cyl(0.046, 0.038, 0.3, 8).rotateZ(-0.06 * sx).translate(sx * 0.252, 1.0, 0),
+    box(0.068, 0.1, 0.082, sx * 0.262, 0.83, 0),
   ];
   const shirtParts: THREE.BufferGeometry[] = [
     // chest wider than the waist, and not a slab: an eight-sided taper
     cyl(0.196, 0.15, 0.46, 10).scale(1, 1, 0.62).translate(0, 1.3, 0),
     // shoulders
     cyl(0.2, 0.17, 0.12, 10).scale(1, 1, 0.6).translate(0, 1.49, 0),
-    // upper arms, angled a little away from the body
-    cyl(0.058, 0.05, 0.32, 8).rotateZ(-0.1).translate(-0.232, 1.3, 0),
-    cyl(0.058, 0.05, 0.32, 8).rotateZ(0.1).translate(0.232, 1.3, 0),
   ];
   const hipParts: THREE.BufferGeometry[] = [box(0.29, 0.16, 0.2, 0, 0.95, 0)];
   // thigh and calf, so the leg has a knee; each leg is its own geometry and
@@ -113,6 +114,10 @@ export function figure(): Figure {
   return {
     skin: bucket(skinParts),
     shirt: bucket(shirtParts),
+    armLShirt: bucket([cyl(0.058, 0.05, 0.32, 8).rotateZ(-0.1).translate(-0.232, 1.3, 0)]),
+    armRShirt: bucket([cyl(0.058, 0.05, 0.32, 8).rotateZ(0.1).translate(0.232, 1.3, 0)]),
+    armLSkin: bucket(forearm(-1)),
+    armRSkin: bucket(forearm(1)),
     hips: bucket(hipParts),
     legL: bucket(legParts(-1)),
     legR: bucket(legParts(1)),
@@ -136,14 +141,18 @@ export function createPedestrians(city: City): PedestrianField {
   };
   const skinMesh = make(fig.skin, 0.85);
   const shirtMesh = make(fig.shirt);
+  const armLShirtMesh = make(fig.armLShirt);
+  const armRShirtMesh = make(fig.armRShirt);
+  const armLSkinMesh = make(fig.armLSkin, 0.85);
+  const armRSkinMesh = make(fig.armRSkin, 0.85);
   const hipMesh = make(fig.hips);
   const legLMesh = make(fig.legL);
   const legRMesh = make(fig.legR);
   const shoeLMesh = make(fig.shoeL, 0.6);
   const shoeRMesh = make(fig.shoeR, 0.6);
   const hairMesh = make(fig.hair, 0.8);
-  const parts = [skinMesh, shirtMesh, hipMesh, legLMesh, legRMesh, shoeLMesh, shoeRMesh, hairMesh];
-  const swingParts = [legLMesh, legRMesh, shoeLMesh, shoeRMesh];
+  const parts = [skinMesh, shirtMesh, armLShirtMesh, armRShirtMesh, armLSkinMesh, armRSkinMesh, hipMesh, legLMesh, legRMesh, shoeLMesh, shoeRMesh, hairMesh];
+  const swingParts = [legLMesh, legRMesh, shoeLMesh, shoeRMesh, armLShirtMesh, armLSkinMesh, armRShirtMesh, armRSkinMesh];
 
   const walkers: Walker[] = [];
   const c = new THREE.Color();
@@ -178,7 +187,7 @@ export function createPedestrians(city: City): PedestrianField {
     walkers.push({
       road: crowd ? homeRoad : useNear ? pick(nearSpawn) : Math.floor(Math.random() * city.roads.length),
       t: crowd ? 0.34 + Math.random() * 0.32 : Math.random(),
-      speed: 0.9 + Math.random() * 0.9,
+      speed: 0.75 + Math.random() * 1.35,
       side: Math.random() < 0.5 ? -1 : 1,
       dir: Math.random() < 0.5 ? -1 : 1,
       phase: Math.random() * Math.PI * 2,
@@ -187,8 +196,14 @@ export function createPedestrians(city: City): PedestrianField {
       yaw: (Math.random() - 0.5) * (Math.random() < 0.35 ? 2.4 : 0.7),
       girth: 0.88 + Math.random() * 0.3,
     });
-    skinMesh.setColorAt(i, c.setHex(pick(SKIN)));
-    shirtMesh.setColorAt(i, c.setHex(pick(SHIRTS)));
+    const skinCol = pick(SKIN);
+    const shirtCol = pick(SHIRTS);
+    skinMesh.setColorAt(i, c.setHex(skinCol));
+    armLSkinMesh.setColorAt(i, c.setHex(skinCol));
+    armRSkinMesh.setColorAt(i, c.setHex(skinCol));
+    shirtMesh.setColorAt(i, c.setHex(shirtCol));
+    armLShirtMesh.setColorAt(i, c.setHex(shirtCol));
+    armRShirtMesh.setColorAt(i, c.setHex(shirtCol));
     const trouser = pick(TROUSERS);
     hipMesh.setColorAt(i, c.setHex(trouser));
     legLMesh.setColorAt(i, c.setHex(trouser));
@@ -285,9 +300,24 @@ export function createPedestrians(city: City): PedestrianField {
       shirtMesh.setMatrixAt(i, matrix);
       hipMesh.setMatrixAt(i, matrix);
       hairMesh.setMatrixAt(i, matrix);
+      // arms swing from the shoulder, opposite the leg on the same side
+      const armGait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.3;
+      const armSets: Array<[THREE.InstancedMesh, number, number]> = [
+        [armLShirtMesh, 1.49, armGait],
+        [armLSkinMesh, 1.49, armGait],
+        [armRShirtMesh, 1.49, -armGait],
+        [armRSkinMesh, 1.49, -armGait],
+      ];
+      for (const [mesh, pivotY, ang] of armSets) {
+        swing.makeRotationX(ang);
+        pivotA.makeTranslation(0, pivotY, 0);
+        pivotB.makeTranslation(0, -pivotY, 0);
+        legMatrix.copy(matrix).multiply(pivotA).multiply(swing).multiply(pivotB);
+        mesh.setMatrixAt(i, legMatrix);
+      }
       // the step: each leg swings about the hip, the foot follows its leg, and
       // a walker standing still keeps both feet planted
-      const gait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.26;
+      const gait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.34;
       const lift = 0.9;
       // legL, legR, shoeL, shoeR: each shoe swings with its own leg, or the
       // feet walk off on their own
