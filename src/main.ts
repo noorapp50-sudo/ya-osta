@@ -130,6 +130,7 @@ function loadTaxiModel(taxi: TaxiVisual): void {
               std.opacity = 0.62;
               std.roughness = 0.3;
               std.metalness = 0.0;
+              std.side = THREE.DoubleSide;
             }
             if (std.name === 'body_cream') {
               std.metalness = 0.15;
