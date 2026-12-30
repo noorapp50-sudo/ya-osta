@@ -96,6 +96,63 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   });
   group.add(roadInstances);
 
+  // ---- kerbs and lane markings -----------------------------------------
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xd8d2c4, roughness: 0.9 });
+  const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
+  kerbGeo.translate(0, 0.5, 0);
+  const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, city.roads.length * 2);
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0xeee6cf, roughness: 0.85 });
+  const dashGeo = new THREE.PlaneGeometry(0.16, 2.6);
+  const dashCount = city.roads.reduce((sum, road) => {
+    const a = city.intersections[road.a];
+    const b = city.intersections[road.b];
+    return sum + Math.max(0, Math.floor(Math.hypot(b.x - a.x, b.z - a.z) / 9) - 1);
+  }, 0);
+  const dashes = new THREE.InstancedMesh(dashGeo, dashMat, dashCount);
+  let kerbIndex = 0;
+  let dashIndex = 0;
+
+  city.roads.forEach((road) => {
+    const a = city.intersections[road.a];
+    const b = city.intersections[road.b];
+    const horizontal = Math.abs(a.z - b.z) < 0.01;
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const midX = (a.x + b.x) / 2;
+    const midZ = (a.z + b.z) / 2;
+    const half = road.width / 2;
+
+    for (const side of [-1, 1]) {
+      pos.set(midX + (horizontal ? 0 : side * (half + 0.5)), 0, midZ + (horizontal ? side * (half + 0.5) : 0));
+      e.set(0, 0, 0);
+      q.setFromEuler(e);
+      scale.set(horizontal ? length : 1.1, 0.16, horizontal ? 1.1 : length);
+      m.compose(pos, q, scale);
+      kerbs.setMatrixAt(kerbIndex++, m);
+    }
+
+    if (road.kind === 'avenue' || road.kind === 'street') {
+      const count = Math.max(0, Math.floor(length / 9) - 1);
+      for (let i = 0; i < count; i++) {
+        const t = (i + 1) / (count + 1);
+        pos.set(a.x + (b.x - a.x) * t, 0.03, a.z + (b.z - a.z) * t);
+        e.set(-Math.PI / 2, 0, horizontal ? Math.PI / 2 : 0);
+        q.setFromEuler(e);
+        scale.set(1, 1, 1);
+        m.compose(pos, q, scale);
+        dashes.setMatrixAt(dashIndex++, m);
+      }
+    }
+  });
+
+  for (let i = dashIndex; i < dashCount; i++) {
+    m.makeScale(0, 0, 0);
+    dashes.setMatrixAt(i, m);
+  }
+  kerbs.receiveShadow = true;
+  kerbs.castShadow = false;
+  group.add(kerbs);
+  group.add(dashes);
+
   // ---- buildings --------------------------------------------------------
   const styles: Array<{ texture: THREE.Texture; base: number; windows: number; floors: number }> = [
     { texture: facadeTexture(4, 3, '#d9b48a', '#ffd89a'), base: 0xd9b48a, windows: 4, floors: 3 },

@@ -12,6 +12,7 @@ import { EngineAudio } from './audio/engine';
 import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { Hud, wireTouchControls } from './ui/hud';
+import { Minimap } from './ui/minimap';
 import { runSelfTest } from './dev/selftest';
 
 const DEFAULT_START = { x: 0, y: 0.75, z: 0 };
@@ -137,6 +138,7 @@ async function boot(): Promise<void> {
   world.timestep = 1 / 60;
 
   let start = { ...DEFAULT_START };
+  let minimap: Minimap | null = null;
   if (worldName === 'track') {
     const track = new TestTrack(scene, world);
     void track;
@@ -145,6 +147,7 @@ async function boot(): Promise<void> {
     const built = buildCity(city, world);
     scene.add(built.group);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
+    minimap = new Minimap(city);
     (window as unknown as { __CITY__: unknown }).__CITY__ = {
       seed: city.seed,
       buildings: city.buildings.length,
@@ -275,6 +278,11 @@ async function boot(): Promise<void> {
         },
         performance.now(),
       );
+
+      if (minimap) {
+        const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(bodyQuat);
+        minimap.draw(t.x, t.z, Math.atan2(fwd.x, fwd.z));
+      }
 
       const info = renderer.info.render;
       hud.dev(
