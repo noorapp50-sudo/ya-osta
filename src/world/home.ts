@@ -123,8 +123,9 @@ export class HomeBuilding {
       new THREE.PlaneGeometry(2.4, 0.6),
       new THREE.MeshStandardMaterial({ map: signTexture(['عمارة النور'], '#123c31', '#f5d67a'), roughness: 0.7 }),
     );
-    // proud of the wall face, otherwise it z-fights with the plaster and vanishes
-    plaque.position.set(0, 3.62, 7.3);
+    // beside the door, clear of the canopy, and proud of the wall face
+    plaque.scale.set(0.56, 0.6, 1);
+    plaque.position.set(-2.45, 2.0, 7.3);
     this.group.add(plaque);
 
     // the door itself: two dark leaves with glass, brass handles and a threshold
@@ -164,6 +165,42 @@ export class HomeBuilding {
       btn.position.set(1.72, 1.56 - k * 0.06, 7.34);
       this.group.add(btn);
     }
+
+    // the ground floor is a wall of windows with grilles, a bench and a plant,
+    // not a blank strip of plaster
+    const grilleMat = new THREE.MeshStandardMaterial({ color: 0x3f4a44, roughness: 0.6, metalness: 0.35 });
+    for (const gx of [-7.9, -6.3]) {
+      const gwin = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.15), windowMat);
+      gwin.position.set(gx, 1.95, 7.32);
+      this.group.add(gwin);
+      for (let k = -2; k <= 2; k++) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.2, 0.035), grilleMat);
+        bar.position.set(gx + k * 0.26, 1.95, 7.36);
+        this.group.add(bar);
+      }
+      const sillG = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.09, 0.26), frameMat);
+      sillG.position.set(gx, 1.3, 7.33);
+      this.group.add(sillG);
+    }
+    const bench = new THREE.Group();
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.09, 0.42), new THREE.MeshStandardMaterial({ color: 0x7a5a36, roughness: 0.85 }));
+    seat.position.y = 0.45;
+    bench.add(seat);
+    for (const sx of [-0.7, 0.7]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.38), grilleMat);
+      leg.position.set(sx, 0.22, 0);
+      bench.add(leg);
+    }
+    bench.position.set(-4.6, 0, 7.0);
+    bench.castShadow = true;
+    this.group.add(bench);
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.42, 12), new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.9 }));
+    pot.position.set(-1.95, 0.21, 7.15);
+    this.group.add(pot);
+    const shrub = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), new THREE.MeshStandardMaterial({ color: 0x3f6b3a, roughness: 0.95 }));
+    shrub.scale.set(1, 1.15, 1);
+    shrub.position.set(-1.95, 0.72, 7.15);
+    this.group.add(shrub);
 
     // the bawwab standing by the entrance, in a galabeya
     const doorman = figure();
