@@ -316,24 +316,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(signs, doors);
   }
 
-  const tanks = city.buildings.filter((b) => b.height > 9 && (b.x + b.z) % 3 < 1.4);
-  if (tanks.length) {
-    // weathered metal, not white: a bright tank on a far roof reads as a box in the sky
-    const tankMat = new THREE.MeshStandardMaterial({ color: 0x9ba1a4, roughness: 0.6, metalness: 0.3 });
-    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.72, 0.72, 1.25, 8), tankMat, tanks.length);
-    tanks.forEach((spec, i) => {
-      // sunk behind the parapet: a tank standing clear of the roofline reads as a
-      // box floating in the sky once the building is far enough away
-      pos.set(spec.x + spec.width * 0.22, spec.height + 0.45, spec.z - spec.depth * 0.2);
-      e.set(0, 0, 0);
-      q.setFromEuler(e);
-      scale.set(1, 1, 1);
-      m.compose(pos, q, scale);
-      inst.setMatrixAt(i, m);
-    });
-    inst.castShadow = true;
-    group.add(inst);
-  }
+  // Rooftop water tanks are off until the roofs get real detail: at city
+  // distance a tank standing above the parapet reads as a box floating in the
+  // sky. Tracked in KNOWN-ISSUES.
 
   // ---- props ------------------------------------------------------------
   const palms = city.props.filter((p) => p.kind === 'palm');
