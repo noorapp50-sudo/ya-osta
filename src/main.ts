@@ -480,7 +480,11 @@ async function boot(): Promise<void> {
       const v = vehicle.body.linvel();
       const av = vehicle.body.angvel();
       const speed = Math.hypot(v.x, v.z);
-      if (mode === 'driving') {
+      const freeCam = (window as unknown as { __FREECAM__?: { x: number; y: number; z: number; tx: number; ty: number; tz: number } }).__FREECAM__;
+      if (freeCam) {
+        camera.position.set(freeCam.x, freeCam.y, freeCam.z);
+        camera.lookAt(freeCam.tx, freeCam.ty, freeCam.tz);
+      } else if (mode === 'driving') {
         rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
         if (prompt) prompt.classList.add('hidden');
       } else {
