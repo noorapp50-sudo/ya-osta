@@ -895,8 +895,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(-1.24, 0.5, 0.43),
       new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(1.24, 0.5, 0.43),
     ];
-    for (let k = 0; k < 11; k++) {
-      railBars.push(new THREE.BoxGeometry(0.035, 0.86, 0.035).translate(-1.15 + k * 0.23, 0.5, 0.43));
+    // four uprights, not eleven: at the distance a balcony is ever seen the
+    // extra bars cost 3.6M triangles across the city and show nothing
+    for (let k = 0; k < 4; k++) {
+      railBars.push(new THREE.BoxGeometry(0.04, 0.86, 0.04).translate(-1.05 + k * 0.7, 0.5, 0.43));
     }
     const railGeo = mergeGeometries(railBars, false) ?? new THREE.BoxGeometry(2.5, 0.95, 0.05);
     const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0x9e9382, roughness: 0.95 }), balconies.length);
@@ -1207,7 +1209,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // per-instance matrices and colours, so the same detail costs one call per
     // cell instead of one per type.
     type BatchPiece = { key: string; geo: THREE.BufferGeometry; matrix: THREE.Matrix4; colour: number };
-    const BATCH_CELL = 190;
+    const BATCH_CELL = 620;
     const batchCells = new Map<string, BatchPiece[]>();
     const batchGeos = new Map<string, THREE.BufferGeometry>();
     const batchMatrix = new THREE.Matrix4();
