@@ -191,8 +191,8 @@ async function boot(): Promise<void> {
   const hemi = new THREE.HemisphereLight(0xa8c8ea, 0xc2a678, 0.55);
   scene.add(hemi);
 
+  let buildingLod: ((dt: number) => void) | null = null;
   if (cityVisual) {
-    const visual = cityVisual;
     const loader = new GLTFLoader();
     loader.load(
       `${import.meta.env.BASE_URL}assets/buildings/residential.glb`,
@@ -204,26 +204,56 @@ async function boot(): Promise<void> {
         });
         const specs = cityBuildings.filter((b) => b.style === 0);
         if (!specs.length) return;
+        // Level of detail: the detailed model is instanced only for the buildings
+        // nearest the camera; the textured box version stays as the far tier.
+        const CAP = 48;
+        const NEAR = 150;
+        const nearScale = 1.012;
+        const insts: THREE.InstancedMesh[] = [];
+        for (const mesh of meshes) {
+          const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, CAP);
+          inst.castShadow = true;
+          inst.receiveShadow = true;
+          inst.frustumCulled = false;
+          inst.count = 0;
+          scene.add(inst);
+          insts.push(inst);
+        }
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
         const pos = new THREE.Vector3();
         const scale = new THREE.Vector3();
-        for (const mesh of meshes) {
-          const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, specs.length);
-          inst.castShadow = true;
-          inst.receiveShadow = true;
-          specs.forEach((spec, i) => {
+        const up = new THREE.Vector3(0, 1, 0);
+        const picked: typeof specs = [];
+        let acc = 1;
+        buildingLod = (dt: number) => {
+          acc += dt;
+          if (acc < 0.3) return;
+          acc = 0;
+          const cx = camera.position.x;
+          const cz = camera.position.z;
+          picked.length = 0;
+          for (const spec of specs) {
+            const dx = spec.x - cx;
+            const dz = spec.z - cz;
+            if (dx * dx + dz * dz < NEAR * NEAR) picked.push(spec);
+          }
+          picked.sort((a, b) => (a.x - cx) ** 2 + (a.z - cz) ** 2 - ((b.x - cx) ** 2 + (b.z - cz) ** 2));
+          const n = Math.min(picked.length, CAP);
+          for (let i = 0; i < n; i++) {
+            const spec = picked[i];
             pos.set(spec.x, 0, spec.z);
-            q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), spec.rotation);
-            scale.set(spec.width / 14, spec.height / 18, spec.depth / 12);
+            q.setFromAxisAngle(up, spec.rotation);
+            scale.set((spec.width / 14) * nearScale, (spec.height / 18) * nearScale, (spec.depth / 12) * nearScale);
             m.compose(pos, q, scale);
-            inst.setMatrixAt(i, m);
-          });
-          scene.add(inst);
-        }
-        const boxed = visual.styleMeshes[0];
-        if (boxed) boxed.visible = false;
-        (window as unknown as { __ASSET__: unknown }).__ASSET__ = { model: 'residential.glb', meshes: meshes.length, instances: specs.length };
+            for (const inst of insts) inst.setMatrixAt(i, m);
+          }
+          for (const inst of insts) {
+            inst.count = n;
+            inst.instanceMatrix.needsUpdate = true;
+          }
+        };
+        (window as unknown as { __ASSET__: unknown }).__ASSET__ = { model: 'residential.glb', meshes: meshes.length, cap: CAP, near: NEAR };
       },
       undefined,
       () => {
@@ -470,6 +500,7 @@ async function boot(): Promise<void> {
       world.step();
     },
     (_alpha, frameDt) => {
+      buildingLod?.(frameDt);
       doorAmount += (doorTarget - doorAmount) * Math.min(1, frameDt * 7);
       taxi.setDoor(0, doorAmount);
       syncTaxi(taxi, vehicle);
