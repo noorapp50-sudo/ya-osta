@@ -226,7 +226,7 @@ export function createTraffic(city: City): TrafficField {
       // Junction priority: a car about to enter an intersection yields to any car
       // from another road that is already inside it.
       let crossTraffic = false;
-      if (!holding && (c.t > 0.93 || c.t < 0.07)) {
+      if (c.t > 0.93 || c.t < 0.07) {
         const node = c.dir === 1 ? (c.t > 0.93 ? b : a) : (c.t < 0.07 ? a : b);
         for (let j = 0; j < cars.length; j++) {
           if (j === i) continue;
