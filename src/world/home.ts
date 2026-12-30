@@ -56,7 +56,9 @@ export class HomeBuilding {
     // next to the station filled a quarter of the frame
     const windowMat = new THREE.MeshStandardMaterial({ color: 0x2b353b, roughness: 0.25, metalness: 0.1 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 });
-    const addWindow = (x: number, y: number, z: number, axis: 'x' | 'z') => {
+    // the glass sits just proud of the wall face: buried inside the 0.5 m wall
+    // the whole facade read as blank plaster, which is what the player saw
+    const addWindow = (x: number, y: number, z: number, axis: 'x' | 'z', out: number) => {
       const win = new THREE.Mesh(
         axis === 'z' ? new THREE.BoxGeometry(1.6, 1.5, 0.12) : new THREE.BoxGeometry(0.12, 1.5, 1.6),
         windowMat,
@@ -67,18 +69,24 @@ export class HomeBuilding {
         axis === 'z' ? new THREE.BoxGeometry(1.85, 1.75, 0.1) : new THREE.BoxGeometry(0.1, 1.75, 1.85),
         frameMat,
       );
-      frame.position.set(x + (axis === 'x' ? Math.sign(x) * 0.03 : 0), y, z + (axis === 'z' ? Math.sign(z) * 0.03 : 0));
+      frame.position.set(x - (axis === 'x' ? out * 0.04 : 0), y, z - (axis === 'z' ? out * 0.04 : 0));
       this.group.add(frame);
+      const sill = new THREE.Mesh(
+        axis === 'z' ? new THREE.BoxGeometry(1.95, 0.1, 0.24) : new THREE.BoxGeometry(0.24, 0.1, 1.95),
+        frameMat,
+      );
+      sill.position.set(x, y - 0.82, z);
+      this.group.add(sill);
     };
     for (let floor = 1; floor < HOME_FLOOR + 4; floor++) {
       const wy = floor * FLOOR_HEIGHT + 1.5;
       for (let i = -2; i <= 2; i++) {
-        addWindow(i * 3.1, wy, 7.02, 'z');
-        addWindow(i * 3.1, wy, -7.02, 'z');
+        addWindow(i * 3.1, wy, 7.32, 'z', 1);
+        addWindow(i * 3.1, wy, -7.32, 'z', -1);
       }
       for (const j of [-1.6, 0, 1.6]) {
-        addWindow(-8.77, wy, j * 3.4, 'x');
-        addWindow(8.77, wy, j * 3.4, 'x');
+        addWindow(-9.06, wy, j * 3.4, 'x', -1);
+        addWindow(9.06, wy, j * 3.4, 'x', 1);
       }
       // balcony slab across the street face, with a rail
       const slab = new THREE.Mesh(new THREE.BoxGeometry(17, 0.14, 1.1), darkConcrete);

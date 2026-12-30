@@ -285,7 +285,12 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // ---- pavement behind the kerb -----------------------------------------
   // A 2.6 m pavement on each side of every road, then the asphalt. Without it
   // the ground runs as one paved square right up to the kerb line.
-  const paveMat = new THREE.MeshStandardMaterial({ color: 0xc7bfae, roughness: 0.95 });
+  // paving slabs with visible joints: a flat pale strip reads as a white slab
+  // from the street, which is exactly what the junction corners looked like
+  const paveTex = pavingTexture();
+  paveTex.wrapS = paveTex.wrapT = THREE.RepeatWrapping;
+  paveTex.repeat.set(2, 44);
+  const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xd8d0c0, roughness: 0.95 });
   const pavements = new THREE.InstancedMesh(kerbGeo, paveMat, city.roads.length * 2);
   let paveIndex = 0;
   const paveW = 2.6;
