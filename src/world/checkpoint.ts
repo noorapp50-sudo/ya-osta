@@ -42,7 +42,7 @@ export function createCheckpoint(x: number, z: number, rotation = 0): Checkpoint
     roughness: 0.35,
   });
   const sign = new THREE.MeshStandardMaterial({
-    map: signTexture(['رادار', '٤٠'], '#b4231a', '#ffffff', 104),
+    map: signTexture(['رادار ٤٠'], '#b4231a', '#ffffff', 92),
     roughness: 0.6,
   });
 
@@ -87,9 +87,11 @@ export function createCheckpoint(x: number, z: number, rotation = 0): Checkpoint
   }
   add(new THREE.BoxGeometry(0.5, 0.5, 0.5), dark, 3.9, 1.45, 0.45);
   // radar sign on a pole, facing the traffic coming in
-  add(new THREE.CylinderGeometry(0.13, 0.13, 3.4, 10), white, 6.9, 1.7, 4.6);
+  // two legs, clear of the face: a single centre pole crossed the lettering
+  add(new THREE.CylinderGeometry(0.11, 0.11, 3.6, 10), white, 6.9, 1.8, 3.3);
+  add(new THREE.CylinderGeometry(0.11, 0.11, 3.6, 10), white, 6.9, 1.8, 5.9);
   // the face has to look down the road at the cars coming in, not at the booth
-  add(new THREE.BoxGeometry(3.4, 2.2, 0.14), sign, 6.9, 3.7, 4.6, -Math.PI / 2);
+  add(new THREE.BoxGeometry(3.4, 2.2, 0.14), sign, 6.75, 3.7, 4.6, -Math.PI / 2);
   add(new THREE.BoxGeometry(0.5, 0.22, 0.3), lamp, 6.9, 4.4, 4.6);
 
   return { group, x, z, radius: 13, limitKmh: 45, fine: 100 };
