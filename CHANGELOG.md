@@ -1,5 +1,15 @@
 # Changelog
 
+## Milestone 5 start — fares — 2026-12-30
+
+- The hero is rebuilt as a capsule humanoid with real joint pivots: thighs, shins, upper arms, forearms, hands, feet, chest taper, brow, eyes and nose. The walk cycle now folds knees and elbows instead of swinging whole boxes, and an idle sway plays when standing still.
+- Passengers hail: a waiting passenger stands on the kerb facing the road with the right arm up, waving, and lowers it once aboard.
+- Pickup and drop-off markers: a floating cone, a ground ring and an expanding pulse ring. Yellow for the pickup, green for the drop-off, so the destination reads at a glance from the cab.
+- The fare is billed on distance actually driven (odometer while a passenger is aboard), not on elapsed time: 8 EGP base plus 4 EGP per kilometre, rounded. Teleports over 5 m are ignored so a reset cannot bill the rider.
+- Cash HUD: money and trip count in the top corner, with a bump animation on every paid fare.
+- Kerb points are rejected if they land inside a building footprint (with a 1.4 m margin); a passenger could otherwise stand in a wall and a drop-off marker could sit where no car can reach.
+- The fare line now shows while driving; it used to be force-hidden in the cab, which is exactly when the player needs it.
+
 ## City life — 2026-12-30
 
 - Sidewalk pedestrians: 90 instanced walkers that follow the kerb lines, hop onto roads near the player when they drift out of range.

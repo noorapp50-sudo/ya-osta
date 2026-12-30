@@ -114,3 +114,13 @@ The requested G-Wagon-style SUV joins the fleet in milestone 8 as an additional 
   - The model is offset `-0.64 m` on Y so its arches sit on the physics wheels.
   - Glass is dark and matte (roughness 0.75, opacity 0.55, no metal); a low roughness turns the whole greenhouse into a white specular sheet under the directional sun.
 - Triangle budget: the taxi is a hero asset at ~8.8k triangles, one instance, so it is not instanced or LOD'd.
+
+## Passenger and fare system
+
+`src/game/fare.ts` owns the fare loop as a small state machine (`waiting` → `onboard` → `done`).
+
+- Points come from `kerbPoint()`: pick a random road, walk 20–80% along it, step off the centreline by `road.width/2 + 2.6` on a random side, then reject the point if it lands inside a building footprint (rotated rectangle test, 1.4 m margin). The point carries a facing angle toward the road so the passenger looks like they are hailing.
+- Trigger radii: pickup 8 m, drop-off 12 m, both requiring the taxi under 4 m/s. Standing still next to the marker is the whole interaction, so the loop works with keyboard, touch and gamepad input alike.
+- Distance is the odometer of the taxi while the passenger is aboard; a step over 5 m is treated as a teleport (reset, debug hook) and not billed.
+- Markers are three meshes in one group (cone, ring, pulse) with two colour sets swapped by `tint()`; no per-frame material allocation.
+

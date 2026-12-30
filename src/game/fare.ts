@@ -38,6 +38,21 @@ interface KerbPoint {
   facing: number;
 }
 
+// A kerb point can land inside a building footprint, which puts a passenger in a
+// wall and a drop-off marker the car can never reach. Reject those.
+function insideBuilding(city: City, x: number, z: number, margin = 1.4): boolean {
+  for (const b of city.buildings) {
+    const dx = x - b.x;
+    const dz = z - b.z;
+    const c = Math.cos(b.rotation);
+    const s = Math.sin(b.rotation);
+    const lx = dx * c - dz * s;
+    const lz = dx * s + dz * c;
+    if (Math.abs(lx) < b.width / 2 + margin && Math.abs(lz) < b.depth / 2 + margin) return true;
+  }
+  return false;
+}
+
 function kerbPoint(city: City, from: { x: number; z: number }, minDist: number, maxDist: number): KerbPoint {
   for (let attempt = 0; attempt < 240; attempt++) {
     const road = city.roads[Math.floor(Math.random() * city.roads.length)];
@@ -55,8 +70,11 @@ function kerbPoint(city: City, from: { x: number; z: number }, minDist: number, 
     const nx = (-dz / len) * side;
     const nz = (dx / len) * side;
     const off = road.width / 2 + 2.6;
+    const px = x + nx * off;
+    const pz = z + nz * off;
+    if (insideBuilding(city, px, pz)) continue;
     // face the road, so the passenger looks like they are hailing a cab
-    return { x: x + nx * off, z: z + nz * off, facing: Math.atan2(-nx, -nz) };
+    return { x: px, z: pz, facing: Math.atan2(-nx, -nz) };
   }
   return { x: from.x + minDist, z: from.z, facing: 0 };
 }
