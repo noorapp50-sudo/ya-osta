@@ -529,8 +529,8 @@ async function boot(): Promise<void> {
             // the detailed model's side walls are blank; next to a forecourt or
             // a workshop that blank slab is the whole view, so those stay on the
             // textured box tier, which carries windows on every face
-            if (Math.hypot(spec.x - stationPos.x, spec.z - stationPos.z) < 34) continue;
-            if (Math.hypot(spec.x - garagePos.x, spec.z - garagePos.z) < 34) continue;
+            if (station && Math.hypot(spec.x - station.x, spec.z - station.z) < 34) continue;
+            if (garage && Math.hypot(spec.x - garage.x, spec.z - garage.z) < 34) continue;
             picked.push(spec);
           }
           const near = new Set(picked);
