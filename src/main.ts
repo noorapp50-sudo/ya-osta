@@ -5,7 +5,8 @@ import { CLASSIC_TAXI } from './physics/spec';
 import { RaycastVehicle } from './physics/vehicle';
 import { TestTrack } from './world/track';
 import { generateCity } from './world/city/generator';
-import { buildCity } from './world/city/build';
+import { buildCity, type CityVisual } from './world/city/build';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createTaxi, type TaxiVisual } from './vehicles/taxi';
 import { CameraRig } from './cameras/rig';
 import { EngineAudio } from './audio/engine';
@@ -145,17 +146,21 @@ async function boot(): Promise<void> {
   let start = { ...DEFAULT_START };
   let minimap: Minimap | null = null;
   let home: HomeBuilding | null = null;
+  let cityVisual: CityVisual | null = null;
+  let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
   if (worldName === 'track') {
     const track = new TestTrack(scene, world);
     void track;
   } else {
     const city = generateCity({ seed });
+    cityBuildings = city.buildings;
     // keep the block around the hero's home clear so the building fits
     const homePos = new THREE.Vector3(city.spawn.x + 16, 0, city.spawn.z + 16);
     city.buildings = city.buildings.filter(
       (b) => Math.hypot(b.x - homePos.x, b.z - homePos.z) > 24,
     );
     const built = buildCity(city, world);
+    cityVisual = built;
     scene.add(built.group);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
     minimap = new Minimap(city);
@@ -185,6 +190,47 @@ async function boot(): Promise<void> {
 
   const hemi = new THREE.HemisphereLight(0xa8c8ea, 0xc2a678, 0.55);
   scene.add(hemi);
+
+  if (cityVisual) {
+    const visual = cityVisual;
+    const loader = new GLTFLoader();
+    loader.load(
+      `${import.meta.env.BASE_URL}assets/buildings/residential.glb`,
+      (gltf) => {
+        const meshes: THREE.Mesh[] = [];
+        gltf.scene.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (mesh.isMesh) meshes.push(mesh);
+        });
+        const specs = cityBuildings.filter((b) => b.style === 0);
+        if (!specs.length) return;
+        const m = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const pos = new THREE.Vector3();
+        const scale = new THREE.Vector3();
+        for (const mesh of meshes) {
+          const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, specs.length);
+          inst.castShadow = true;
+          inst.receiveShadow = true;
+          specs.forEach((spec, i) => {
+            pos.set(spec.x, 0, spec.z);
+            q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), spec.rotation);
+            scale.set(spec.width / 14, spec.height / 18, spec.depth / 12);
+            m.compose(pos, q, scale);
+            inst.setMatrixAt(i, m);
+          });
+          scene.add(inst);
+        }
+        const boxed = visual.styleMeshes[0];
+        if (boxed) boxed.visible = false;
+        (window as unknown as { __ASSET__: unknown }).__ASSET__ = { model: 'residential.glb', meshes: meshes.length, instances: specs.length };
+      },
+      undefined,
+      () => {
+        // the imported model is optional: the box city stays if it fails to load
+      },
+    );
+  }
 
   setProgress(48, 'تجميع التاكسي…');
   const vehicle = new RaycastVehicle(world, CLASSIC_TAXI, start, 0);

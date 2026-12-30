@@ -79,6 +79,8 @@ export interface CityVisual {
   group: THREE.Group;
   colliders: RAPIER.Collider[];
   triangleCount: number;
+  /** One instanced mesh per building style, so an imported model can replace a style. */
+  styleMeshes: Record<number, THREE.InstancedMesh>;
 }
 
 export function buildCity(city: City, world: RAPIER.World): CityVisual {
@@ -202,6 +204,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   boxGeo.translate(0, 0.5, 0); // pivot at the base so scaling grows upward
+  const styleMeshes: Record<number, THREE.InstancedMesh> = {};
 
   for (let style = 0; style < styles.length; style++) {
     const specs = city.buildings.filter((b) => b.style === style);
@@ -232,6 +235,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       );
     });
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    styleMeshes[style] = inst;
     group.add(inst);
   }
 
@@ -356,5 +360,5 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const triangles =
     city.roads.length * 2 + city.buildings.length * 12 + palms.length * 24 + kiosks.length * 12;
 
-  return { group, colliders, triangleCount: triangles };
+  return { group, colliders, triangleCount: triangles, styleMeshes };
 }
