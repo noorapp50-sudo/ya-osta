@@ -1,3 +1,5 @@
+- `5624007` city rooftops: water tanks, satellite dishes, stair rooms, laundry lines and air-con boxes on facades; smaller workshop sign.
+- `eeb5350` roof tanks enlarged (0.88 m x 1.95 m) and pushed to the roof edge, 2-4 per roof.
 ## 2026-12-30
 - `b7d8cc7` home building: windows on all four faces, balcony slabs and rails on the street face (the bare cream wall).
 - `051ef82` workshop: hollow block (back/side walls, roof, front wall with a 4.6 m bay opening) so the car in the bay is visible.
