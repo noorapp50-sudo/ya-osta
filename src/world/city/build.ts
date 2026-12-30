@@ -1044,7 +1044,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
     // spatial chunks: an InstancedMesh is all-or-nothing for the frustum, so
     // one mesh per 220 m cell lets the renderer drop whatever is off screen
-    const CHUNK = 560;
+    const CHUNK = 190;
     const chunked = (
       items: Shop[],
       geo: THREE.BufferGeometry,
