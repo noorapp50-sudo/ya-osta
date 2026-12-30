@@ -294,13 +294,17 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
   });
   if (parkSpots.length) {
+    // Kerbside cars are the heaviest single prop in the city, so they are built
+    // per cell: a handful of instanced meshes per cell, switched off by distance.
+    // 1844 cars then cost nothing 200 m away instead of being drawn everywhere.
     const bodyGeo = mergeGeometries(
       [
         new THREE.BoxGeometry(1.78, 0.6, 4.2).translate(0, 0.78, 0),
         new THREE.BoxGeometry(1.62, 0.72, 2.2).translate(0, 1.36, -0.12),
+        new THREE.BoxGeometry(1.72, 0.12, 4.0).translate(0, 0.46, 0),
       ],
       false,
-    ) ?? new THREE.BoxGeometry(1.78, 1.2, 4.2).translate(0, 0.8, 0);
+    ) ?? new THREE.BoxGeometry(1.7, 0.6, 4.2);
     const darkGeo = mergeGeometries(
       [
         new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.88, 0.34, -1.35),
@@ -315,35 +319,29 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, 0.32),
         new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.86, -0.52),
         new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, -0.52),
-        // rear bumper: a dark bar across the tail, proud of the body
         new THREE.BoxGeometry(1.80, 0.18, 0.12).translate(0, 0.50, -2.06),
         new THREE.BoxGeometry(1.72, 0.10, 0.10).translate(0, 0.40, -2.04),
-        // plate recess
         new THREE.BoxGeometry(0.52, 0.17, 0.04).translate(0, 0.66, -2.10),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.7, 0.4, 2.2);
-    const parkFront = mergeGeometries(
+    const parkFrontGeo = mergeGeometries(
       [
         new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(-0.58, 0.74, 2.11),
         new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(0.58, 0.74, 2.11),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.5, 0.14, 0.05);
-    // tail lamps: a wide lens with a rounded outer end, set into a dark
-    // housing, so from behind they read as lamps and not as two stickers
-    const parkRear = mergeGeometries(
+    const parkRearGeo = mergeGeometries(
       [
         new THREE.BoxGeometry(0.30, 0.17, 0.07).translate(-0.60, 0.82, -2.11),
         new THREE.BoxGeometry(0.30, 0.17, 0.07).translate(0.60, 0.82, -2.11),
-        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 10).rotateX(Math.PI / 2).translate(-0.45, 0.82, -2.11),
-        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 10).rotateX(Math.PI / 2).translate(0.45, 0.82, -2.11),
+        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 6).rotateX(Math.PI / 2).translate(-0.45, 0.82, -2.11),
+        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 6).rotateX(Math.PI / 2).translate(0.45, 0.82, -2.11),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
-    const parkBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), parkSpots.length);
-    const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
-    const parkCaps = mergeGeometries(
+    const parkCapsGeo = mergeGeometries(
       [
         new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(-0.99, 0.31, -1.35),
         new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(0.99, 0.31, -1.35),
@@ -352,45 +350,54 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       ],
       false,
     ) ?? new THREE.BoxGeometry(0.1, 0.1, 0.1);
-    const parkCapsMesh = new THREE.InstancedMesh(parkCaps, new THREE.MeshStandardMaterial({ color: 0xc9cdd1, roughness: 0.3, metalness: 0.85 }), parkSpots.length);
-    const parkFrontMesh = new THREE.InstancedMesh(parkFront, new THREE.MeshStandardMaterial({ color: 0xf4f7ff, emissive: 0xd6e4ff, emissiveIntensity: 0.45, roughness: 0.22 }), parkSpots.length);
-    const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 }), parkSpots.length);
+    const plateGeo = new THREE.PlaneGeometry(0.46, 0.15).rotateY(Math.PI).translate(0, 0.66, -2.13);
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xc9cdd1, roughness: 0.3, metalness: 0.85 });
+    const rearMat = new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 });
+    const frontMat = new THREE.MeshStandardMaterial({ color: 0xf4f7ff, emissive: 0xd6e4ff, emissiveIntensity: 0.45, roughness: 0.22 });
+    const plateMat = new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.6 });
+    const PARK_CELL = 150;
+    const parkBuckets = new Map<string, number[]>();
     parkSpots.forEach((sp, i) => {
-      e.set(0, sp.ry, 0);
-      q.setFromEuler(e);
-      pos.set(sp.x, 0.05, sp.z);
-      scale.set(1, 1, 1);
-      m.compose(pos, q, scale);
-      parkBodies.setMatrixAt(i, m);
-      parkDark.setMatrixAt(i, m);
-      parkFrontMesh.setMatrixAt(i, m);
-      parkRearMesh.setMatrixAt(i, m);
-      parkCapsMesh.setMatrixAt(i, m);
-      parkBodies.setColorAt(i, new THREE.Color(parkPaints[sp.tint]));
+      const key = `${Math.floor(sp.x / PARK_CELL)}:${Math.floor(sp.z / PARK_CELL)}`;
+      const arr = parkBuckets.get(key);
+      if (arr) arr.push(i);
+      else parkBuckets.set(key, [i]);
     });
-    parkFrontMesh.instanceMatrix.needsUpdate = true;
-    parkRearMesh.instanceMatrix.needsUpdate = true;
-    parkCapsMesh.instanceMatrix.needsUpdate = true;
-    const parkPlate = new THREE.InstancedMesh(
-      new THREE.PlaneGeometry(0.46, 0.15).rotateY(Math.PI).translate(0, 0.66, -2.13),
-      new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.6 }),
-      parkSpots.length,
-    );
-    parkSpots.forEach((sp, i) => {
-      e.set(0, sp.ry, 0);
-      q.setFromEuler(e);
-      pos.set(sp.x, 0.05, sp.z);
-      scale.set(1, 1, 1);
-      m.compose(pos, q, scale);
-      parkPlate.setMatrixAt(i, m);
-    });
-    parkPlate.instanceMatrix.needsUpdate = true;
-    group.add(parkFrontMesh, parkRearMesh, parkCapsMesh, parkPlate);
-    parkBodies.instanceMatrix.needsUpdate = true;
-    parkDark.instanceMatrix.needsUpdate = true;
-    if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
-    parkBodies.castShadow = true;
-    group.add(parkBodies, parkDark);
+    const tmpColour = new THREE.Color();
+    for (const [key, idxs] of parkBuckets) {
+      const parts: THREE.InstancedMesh[] = [];
+      const make = (geo: THREE.BufferGeometry, mat: THREE.Material, tinted: boolean): void => {
+        const mesh = new THREE.InstancedMesh(geo, mat, idxs.length);
+        idxs.forEach((src, k) => {
+          const sp = parkSpots[src];
+          e.set(0, sp.ry, 0);
+          q.setFromEuler(e);
+          pos.set(sp.x, 0.05, sp.z);
+          scale.set(1, 1, 1);
+          m.compose(pos, q, scale);
+          mesh.setMatrixAt(k, m);
+          if (tinted) mesh.setColorAt(k, tmpColour.setHex(parkPaints[sp.tint]));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        parts.push(mesh);
+      };
+      make(bodyGeo, bodyMat, true);
+      make(darkGeo, darkMat, false);
+      make(parkCapsGeo, capMat, false);
+      make(parkFrontGeo, frontMat, false);
+      make(parkRearGeo, rearMat, false);
+      make(plateGeo, plateMat, false);
+      const [kx, kz] = key.split(':').map(Number);
+      for (const mesh of parts) {
+        detail.push({ mesh, x: (kx + 0.5) * PARK_CELL, z: (kz + 0.5) * PARK_CELL, dist: 155 });
+      }
+    }
     // debug hook: where the kerbside cars are, so a capture can frame one
     (window as unknown as { __PARKSPOTS__?: typeof parkSpots }).__PARKSPOTS__ = parkSpots;
   }
