@@ -854,17 +854,18 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   if (balconies.length) {
     const slabGeo = new THREE.BoxGeometry(2.5, 0.16, 0.9);
-    const railGeo = mergeGeometries(
-      [
-        new THREE.BoxGeometry(2.5, 0.95, 0.05).translate(0, 0.48, 0.43),
-        new THREE.BoxGeometry(0.05, 0.95, 0.9).translate(-1.23, 0.48, 0),
-        new THREE.BoxGeometry(0.05, 0.95, 0.9).translate(1.23, 0.48, 0),
-        new THREE.BoxGeometry(2.5, 0.07, 0.11).translate(0, 0.96, 0.43),
-      ],
-      false,
-    ) ?? new THREE.BoxGeometry(2.5, 0.95, 0.05);
-    const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0xb5aa96, roughness: 0.92 }), balconies.length);
-    const rails = new THREE.InstancedMesh(railGeo, new THREE.MeshStandardMaterial({ color: 0x8f9a92, roughness: 0.7, metalness: 0.25 }), balconies.length);
+    const railBars: THREE.BufferGeometry[] = [
+      new THREE.BoxGeometry(2.5, 0.06, 0.1).translate(0, 0.96, 0.43),
+      new THREE.BoxGeometry(2.5, 0.05, 0.1).translate(0, 0.14, 0.43),
+      new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(-1.24, 0.5, 0.43),
+      new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(1.24, 0.5, 0.43),
+    ];
+    for (let k = 0; k < 11; k++) {
+      railBars.push(new THREE.BoxGeometry(0.035, 0.86, 0.035).translate(-1.15 + k * 0.23, 0.5, 0.43));
+    }
+    const railGeo = mergeGeometries(railBars, false) ?? new THREE.BoxGeometry(2.5, 0.95, 0.05);
+    const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0x9e9382, roughness: 0.95 }), balconies.length);
+    const rails = new THREE.InstancedMesh(railGeo, new THREE.MeshStandardMaterial({ color: 0x5e6360, roughness: 0.6, metalness: 0.35 }), balconies.length);
     const clothList = balconies.filter((b) => b.laundry);
     const clothGeo = new THREE.BoxGeometry(0.42, 0.62, 0.03);
     const clothMesh = clothList.length
@@ -1394,7 +1395,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     buildBatches(plasterMat, 'plaster');
     buildBatches(new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), 'shutter');
     buildBatches(valMat, 'valance');
-    buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.6 }), 'awningArm');
+    buildBatches(new THREE.MeshStandardMaterial({ color: 0x6d7175, roughness: 0.75, metalness: 0.15 }), 'awningArm');
     buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), 'plain');
 
     // the lifted building needs its own ground-floor side walls, or you can see
