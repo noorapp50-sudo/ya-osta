@@ -734,7 +734,14 @@ async function boot(): Promise<void> {
         const len = Math.hypot(dx, dz) || 1;
         const ux = dx / len;
         const uz = dz / len;
-        camera.position.set(boarding.x - ux * 2.6 - uz * 3.4, 1.95, boarding.z - uz * 2.6 + ux * 3.4);
+        // 3/4 view from behind the passenger's shoulder, pulled in by walls
+        const off = new THREE.Vector3(-ux * 2.6 - uz * 3.4, 0.6, -uz * 2.6 + ux * 3.4);
+        const dist = off.length();
+        off.normalize();
+        const shotRay = new RAPIER.Ray({ x: boarding.x, y: 1.5, z: boarding.z }, { x: off.x, y: off.y, z: off.z });
+        const wall = world.castRay(shotRay, dist, true, undefined, undefined, heroBody.body.collider(0), vehicle.body);
+        const reach = wall ? Math.max(0.4, wall.timeOfImpact - 0.35) : dist;
+        camera.position.set(boarding.x + off.x * reach, 1.5 + off.y * reach, boarding.z + off.z * reach);
         camera.lookAt(boarding.x, 1.15, boarding.z);
       } else if (freeCam) {
         camera.position.set(freeCam.x, freeCam.y, freeCam.z);
