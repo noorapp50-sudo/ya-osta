@@ -889,17 +889,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   if (balconies.length) {
     const slabGeo = new THREE.BoxGeometry(2.5, 0.16, 0.9);
+    // a painted sheet balustrade, not eleven separate bars: the bars cost 3.6M
+    // triangles across 20,000 balconies and read as nothing past ten metres
     const railBars: THREE.BufferGeometry[] = [
-      new THREE.BoxGeometry(2.5, 0.06, 0.1).translate(0, 0.96, 0.43),
-      new THREE.BoxGeometry(2.5, 0.05, 0.1).translate(0, 0.14, 0.43),
+      new THREE.BoxGeometry(2.5, 0.07, 0.11).translate(0, 0.96, 0.43),
+      new THREE.BoxGeometry(2.5, 0.74, 0.05).translate(0, 0.53, 0.43),
       new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(-1.24, 0.5, 0.43),
       new THREE.BoxGeometry(0.06, 0.9, 0.1).translate(1.24, 0.5, 0.43),
     ];
-    // four uprights, not eleven: at the distance a balcony is ever seen the
-    // extra bars cost 3.6M triangles across the city and show nothing
-    for (let k = 0; k < 4; k++) {
-      railBars.push(new THREE.BoxGeometry(0.04, 0.86, 0.04).translate(-1.05 + k * 0.7, 0.5, 0.43));
-    }
     const railGeo = mergeGeometries(railBars, false) ?? new THREE.BoxGeometry(2.5, 0.95, 0.05);
     const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0x9e9382, roughness: 0.95 }), balconies.length);
     const rails = new THREE.InstancedMesh(railGeo, new THREE.MeshStandardMaterial({ color: 0x5e6360, roughness: 0.6, metalness: 0.35 }), balconies.length);
@@ -2024,9 +2021,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const soil = new THREE.BoxGeometry(1.5, 0.07, 0.58).translate(0, 0.55, 0);
     const shrub = mergeGeometries(
       [
-        new THREE.SphereGeometry(0.34, 9, 7).translate(0, 0.86, 0),
-        new THREE.SphereGeometry(0.26, 8, 6).translate(-0.42, 0.74, 0.08),
-        new THREE.SphereGeometry(0.25, 8, 6).translate(0.44, 0.76, -0.07),
+        new THREE.SphereGeometry(0.36, 9, 7).scale(1.35, 1, 1).translate(0, 0.84, 0),
+        new THREE.SphereGeometry(0.24, 8, 6).translate(0.44, 0.76, -0.07),
       ],
       false,
     ) ?? new THREE.SphereGeometry(0.34, 12, 9).translate(0, 0.86, 0);
@@ -2050,9 +2046,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.CylinderGeometry(0.16, 0.2, 2.7, 8).translate(0, 1.35, 0);
     const canopy = mergeGeometries(
       [
-        new THREE.SphereGeometry(1.25, 9, 7).translate(0, 4.0, 0),
-        new THREE.SphereGeometry(0.95, 8, 6).translate(-0.8, 3.5, 0.3),
-        new THREE.SphereGeometry(0.86, 8, 6).translate(0.75, 3.6, -0.28),
+        new THREE.SphereGeometry(1.3, 9, 7).scale(1.15, 1, 1.05).translate(0, 4.0, 0),
+        new THREE.SphereGeometry(0.9, 8, 6).translate(-0.75, 3.5, 0.25),
       ],
       false,
     ) ?? new THREE.SphereGeometry(1.25, 12, 10).translate(0, 4.0, 0);
