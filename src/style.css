@@ -587,7 +587,7 @@ body {
    shrinks, and the corner readouts lose what nobody reads on a phone. */
 @media (max-width: 560px) {
   #tutorial {
-    top: 62px;
+    top: 96px;
     max-width: 94vw;
     padding: 8px 12px;
     font-size: 13px;
@@ -632,7 +632,7 @@ body {
     padding: 8px 10px;
   }
   #prompt {
-    bottom: 210px;
+    bottom: 262px;
     font-size: 13px;
     max-width: 92vw;
   }
@@ -645,8 +645,11 @@ body {
 /* a phone held sideways: keep the meter off the speedometer */
 @media (max-height: 460px) {
   .meter {
-    bottom: 96px;
+    bottom: 152px;
     left: 12px;
+  }
+  #prompt {
+    bottom: 262px;
   }
   #tutorial {
     top: 10px;
