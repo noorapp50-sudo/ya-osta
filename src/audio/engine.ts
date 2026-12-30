@@ -14,6 +14,9 @@ export class EngineAudio {
   private windFilter: BiquadFilterNode | null = null;
   private tyreGain: GainNode | null = null;
   private started = false;
+  private noiseBuffer: AudioBuffer | null = null;
+  private hornGain: GainNode | null = null;
+  private ambienceGain: GainNode | null = null;
 
   get isStarted(): boolean {
     return this.started;
@@ -36,6 +39,7 @@ export class EngineAudio {
     const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    this.noiseBuffer = buffer;
 
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
@@ -119,6 +123,85 @@ export class EngineAudio {
     if (this.windGain) this.windGain.gain.setTargetAtTime(Math.min(0.16, speedKmh * 0.0016), t, 0.15);
     if (this.windFilter) this.windFilter.frequency.setTargetAtTime(500 + speedKmh * 9, t, 0.2);
     if (this.tyreGain) this.tyreGain.gain.setTargetAtTime(Math.min(0.22, slip * 0.22), t, 0.06);
+  }
+
+  /** the horn: two detuned square waves through a band-pass, on while held */
+  setHorn(on: boolean): void {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime;
+    if (!this.hornGain) {
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      const band = this.ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.frequency.value = 620;
+      band.Q.value = 1.1;
+      const a = this.ctx.createOscillator();
+      a.type = 'square';
+      a.frequency.value = 415;
+      const b = this.ctx.createOscillator();
+      b.type = 'square';
+      b.frequency.value = 523;
+      const mix = this.ctx.createGain();
+      mix.gain.value = 0.5;
+      a.connect(mix);
+      b.connect(mix);
+      mix.connect(band).connect(gain).connect(this.master);
+      a.start();
+      b.start();
+      this.hornGain = gain;
+    }
+    this.hornGain.gain.setTargetAtTime(on ? 0.12 : 0, t, 0.02);
+  }
+
+  /** a footstep: a short filtered noise burst, one per stride */
+  footstep(): void {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const band = this.ctx.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 900 + Math.random() * 400;
+    band.Q.value = 1.4;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.05, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    src.connect(band).connect(gain).connect(this.master);
+    src.start(t, Math.random() * 1.5, 0.14);
+  }
+
+  /** the indicator: a dry tick, called once per flash */
+  indicatorTick(): void {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const band = this.ctx.createBiquadFilter();
+    band.type = 'highpass';
+    band.frequency.value = 2400;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.05, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    src.connect(band).connect(gain).connect(this.master);
+    src.start(t, Math.random(), 0.04);
+  }
+
+  /** the city bed: a low traffic hum that never stops */
+  startAmbience(): void {
+    if (!this.ctx || !this.master || this.ambienceGain) return;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const low = this.ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 260;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.05;
+    src.connect(low).connect(gain).connect(this.master);
+    src.start();
+    this.ambienceGain = gain;
   }
 
   setMuted(muted: boolean): void {

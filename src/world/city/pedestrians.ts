@@ -289,8 +289,11 @@ export function createPedestrians(city: City): PedestrianField {
       // a walker standing still keeps both feet planted
       const gait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.26;
       const lift = 0.9;
+      // legL, legR, shoeL, shoeR: each shoe swings with its own leg, or the
+      // feet walk off on their own
+      const sides = [1, -1, 1, -1];
       for (let k = 0; k < 4; k++) {
-        const side = k < 2 ? 1 : -1;
+        const side = sides[k];
         const ang = gait * side;
         swing.makeRotationX(ang);
         pivotA.makeTranslation(0, lift, 0);

@@ -897,6 +897,7 @@ async function boot(): Promise<void> {
   setProgress(66, 'تجهيز الكاميرات والصوت…');
   const rig = new CameraRig(camera);
   const audio = new EngineAudio();
+  let stepPhase = 0;
   const input = new InputManager();
   const hud = new Hud();
   wireTouchControls(input);
@@ -1140,6 +1141,10 @@ async function boot(): Promise<void> {
       case 'interact':
         if (!tryRepair() && !tryRefuel()) toggleVehicle();
         break;
+      case 'horn':
+        audio.setHorn(true);
+        window.setTimeout(() => audio.setHorn(false), 380);
+        break;
     }
   });
 
@@ -1181,6 +1186,14 @@ async function boot(): Promise<void> {
         hero.root.position.set(p.x, p.y - 0.85, p.z);
         hero.root.rotation.y = heroHeading;
         hero.update(dt, Math.abs(forward) * 3.1, turn);
+        // a footstep every stride, paced by how far the hero actually moved
+        if (Math.abs(forward) > 0.1) {
+          stepPhase += Math.abs(forward) * dt * 3.1;
+          if (stepPhase > 0.62) {
+            stepPhase = 0;
+            audio.footstep();
+          }
+        }
       }
       home?.update(dt);
       world.step();
@@ -1451,7 +1464,7 @@ async function boot(): Promise<void> {
     loop.start();
     // Audio needs a gesture, but it must never block the game from starting:
     // a headless or muted browser can leave resume() pending forever.
-    void audio.start().catch(() => undefined);
+    void audio.start().then(() => audio.startAmbience()).catch(() => undefined);
   };
 
   startButton?.addEventListener('click', () => {
