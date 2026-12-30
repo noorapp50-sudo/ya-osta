@@ -1004,14 +1004,15 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   if (acs.length) {
     // the box itself, a grille on its face and a bracket underneath
-    const body = new THREE.BoxGeometry(0.86, 0.58, 0.54);
-    const grille = new THREE.BoxGeometry(0.74, 0.44, 0.04).translate(0, 0, 0.28);
-    const geo = mergeGeometries([body, grille], false) ?? body;
-    const mat = new THREE.MeshStandardMaterial({ color: 0xd8d5cb, roughness: 0.7 });
+    const body = new THREE.BoxGeometry(0.8, 0.52, 0.42);
+    const grille = new THREE.BoxGeometry(0.68, 0.38, 0.03).translate(0, 0, 0.22);
+    const bracket = new THREE.BoxGeometry(0.1, 0.06, 0.34).translate(0, -0.28, 0.06);
+    const geo = mergeGeometries([body, grille, bracket], false) ?? body;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x9a9a94, roughness: 0.75 });
     const inst = new THREE.InstancedMesh(geo, mat, acs.length);
     acs.forEach((a, i) => {
       const dir = { x: Math.sin(a.ry), z: Math.cos(a.ry) };
-      pos.set(a.x + dir.x * 0.3, a.y, a.z + dir.z * 0.3);
+      pos.set(a.x + dir.x * 0.2, a.y, a.z + dir.z * 0.2);
       e.set(0, a.ry, 0);
       q.setFromEuler(e);
       scale.set(1, 1, 1);
@@ -1374,9 +1375,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     batchAdd(shops, 'stringCourse', unit, 0xb6ac96, (sp, out) => out.copy(placeM(sp, 0.16, 0, 4.06, sp.w, 0.1, 0.2)));
     // the band above the signs was a bare strip of plaster the length of the
     // block: a moulding, a row of vent grilles and a small plaque break it
-    batchAdd(shops, 'moulding', unit, 0xbdb29a, (sp, out) => out.copy(placeM(sp, 0.18, 0, 4.86, sp.w, 0.14, 0.26)));
-    batchAdd(shops, 'vent', unit, 0x6b6f72, (sp, out) => out.copy(placeM(sp, 0.19, -sp.w * 0.24, 5.2, 0.5, 0.34, 0.12)));
-    batchAdd(shops.filter((sp) => sp.k % 3 === 0), 'wallPlaque', unit, 0xe4ddc8, (sp, out) => out.copy(placeM(sp, 0.19, sp.w * 0.18, 5.2, 0.7, 0.4, 0.05)));
+    batchAdd(shops, 'moulding', unit, 0x9c9382, (sp, out) => out.copy(placeM(sp, 0.12, 0, 4.86, sp.w, 0.12, 0.12)));
+    batchAdd(shops, 'vent', unit, 0x6b6f72, (sp, out) => out.copy(placeM(sp, 0.1, -sp.w * 0.24, 5.15, 0.46, 0.3, 0.1)));
+    batchAdd(shops.filter((sp) => sp.k % 3 === 0), 'wallPlaque', unit, 0xb8ae97, (sp, out) => out.copy(placeM(sp, 0.1, sp.w * 0.18, 5.15, 0.66, 0.36, 0.04)));
     buildBatches(plasterMat, 'plaster');
     buildBatches(new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), 'shutter');
     buildBatches(valMat, 'valance');

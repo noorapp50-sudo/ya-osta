@@ -59,8 +59,13 @@ function sphere(r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz =
 export interface Figure {
   skin: THREE.BufferGeometry;
   shirt: THREE.BufferGeometry;
-  trousers: THREE.BufferGeometry;
-  shoes: THREE.BufferGeometry;
+  /** hips and belt: the part that does not swing */
+  hips: THREE.BufferGeometry;
+  /** one geometry per leg, so a walker can actually take a step */
+  legL: THREE.BufferGeometry;
+  legR: THREE.BufferGeometry;
+  shoeL: THREE.BufferGeometry;
+  shoeR: THREE.BufferGeometry;
   hair: THREE.BufferGeometry;
 }
 
@@ -91,17 +96,12 @@ export function figure(): Figure {
     cyl(0.058, 0.05, 0.32, 8).rotateZ(-0.1).translate(-0.232, 1.3, 0),
     cyl(0.058, 0.05, 0.32, 8).rotateZ(0.1).translate(0.232, 1.3, 0),
   ];
-  const trouserParts: THREE.BufferGeometry[] = [
-    box(0.29, 0.16, 0.2, 0, 0.95, 0),
-    // thigh and calf, so the leg has a knee
-    cyl(0.098, 0.072, 0.44, 8).translate(-0.085, 0.72, 0),
-    cyl(0.098, 0.072, 0.44, 8).translate(0.085, 0.72, 0),
-    cyl(0.07, 0.055, 0.4, 8).translate(-0.085, 0.3, 0),
-    cyl(0.07, 0.055, 0.4, 8).translate(0.085, 0.3, 0),
-  ];
-  const shoeParts: THREE.BufferGeometry[] = [
-    box(0.115, 0.075, 0.26, -0.085, 0.038, 0.035),
-    box(0.115, 0.075, 0.26, 0.085, 0.038, 0.035),
+  const hipParts: THREE.BufferGeometry[] = [box(0.29, 0.16, 0.2, 0, 0.95, 0)];
+  // thigh and calf, so the leg has a knee; each leg is its own geometry and
+  // swings about the hip instead of sliding along with the whole body
+  const legParts = (sx: number): THREE.BufferGeometry[] => [
+    cyl(0.098, 0.072, 0.44, 8).translate(sx * 0.085, 0.72, 0),
+    cyl(0.07, 0.055, 0.4, 8).translate(sx * 0.085, 0.3, 0),
   ];
   const hairParts: THREE.BufferGeometry[] = [
     sphere(0.104, 0, 1.664, -0.008, 1, 0.70, 1.0),
@@ -113,8 +113,11 @@ export function figure(): Figure {
   return {
     skin: bucket(skinParts),
     shirt: bucket(shirtParts),
-    trousers: bucket(trouserParts),
-    shoes: bucket(shoeParts),
+    hips: bucket(hipParts),
+    legL: bucket(legParts(-1)),
+    legR: bucket(legParts(1)),
+    shoeL: bucket([box(0.115, 0.075, 0.26, -0.085, 0.038, 0.035)]),
+    shoeR: bucket([box(0.115, 0.075, 0.26, 0.085, 0.038, 0.035)]),
     hair: bucket(hairParts),
   };
 }
@@ -133,10 +136,14 @@ export function createPedestrians(city: City): PedestrianField {
   };
   const skinMesh = make(fig.skin, 0.85);
   const shirtMesh = make(fig.shirt);
-  const trouserMesh = make(fig.trousers);
-  const shoeMesh = make(fig.shoes, 0.6);
+  const hipMesh = make(fig.hips);
+  const legLMesh = make(fig.legL);
+  const legRMesh = make(fig.legR);
+  const shoeLMesh = make(fig.shoeL, 0.6);
+  const shoeRMesh = make(fig.shoeR, 0.6);
   const hairMesh = make(fig.hair, 0.8);
-  const parts = [skinMesh, shirtMesh, trouserMesh, shoeMesh, hairMesh];
+  const parts = [skinMesh, shirtMesh, hipMesh, legLMesh, legRMesh, shoeLMesh, shoeRMesh, hairMesh];
+  const swingParts = [legLMesh, legRMesh, shoeLMesh, shoeRMesh];
 
   const walkers: Walker[] = [];
   const c = new THREE.Color();
@@ -182,8 +189,13 @@ export function createPedestrians(city: City): PedestrianField {
     });
     skinMesh.setColorAt(i, c.setHex(pick(SKIN)));
     shirtMesh.setColorAt(i, c.setHex(pick(SHIRTS)));
-    trouserMesh.setColorAt(i, c.setHex(pick(TROUSERS)));
-    shoeMesh.setColorAt(i, c.setHex(pick([0x1a1a1a, 0x2a2118, 0x3a3a3a])));
+    const trouser = pick(TROUSERS);
+    hipMesh.setColorAt(i, c.setHex(trouser));
+    legLMesh.setColorAt(i, c.setHex(trouser));
+    legRMesh.setColorAt(i, c.setHex(trouser));
+    const shoe = pick([0x1a1a1a, 0x2a2118, 0x3a3a3a]);
+    shoeLMesh.setColorAt(i, c.setHex(shoe));
+    shoeRMesh.setColorAt(i, c.setHex(shoe));
     hairMesh.setColorAt(i, c.setHex(pick(HAIR)));
   }
   for (const p of parts) {
@@ -191,6 +203,10 @@ export function createPedestrians(city: City): PedestrianField {
   }
 
   const matrix = new THREE.Matrix4();
+  const legMatrix = new THREE.Matrix4();
+  const pivotA = new THREE.Matrix4();
+  const pivotB = new THREE.Matrix4();
+  const swing = new THREE.Matrix4();
   const quat = new THREE.Quaternion();
   const pos = new THREE.Vector3();
   const scale = new THREE.Vector3(1, 1, 1);
@@ -263,7 +279,23 @@ export function createPedestrians(city: City): PedestrianField {
       if (away) scale.setScalar(0);
       else scale.set(w.height * w.girth, w.height, w.height);
       matrix.compose(pos, quat, scale);
-      for (const p of parts) p.setMatrixAt(i, matrix);
+      skinMesh.setMatrixAt(i, matrix);
+      shirtMesh.setMatrixAt(i, matrix);
+      hipMesh.setMatrixAt(i, matrix);
+      hairMesh.setMatrixAt(i, matrix);
+      // the step: each leg swings about the hip, the foot follows its leg, and
+      // a walker standing still keeps both feet planted
+      const gait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.5;
+      const lift = 0.9;
+      for (let k = 0; k < 4; k++) {
+        const side = k < 2 ? 1 : -1;
+        const ang = gait * side;
+        swing.makeRotationX(ang);
+        pivotA.makeTranslation(0, lift, 0);
+        pivotB.makeTranslation(0, -lift, 0);
+        legMatrix.copy(matrix).multiply(pivotA).multiply(swing).multiply(pivotB);
+        swingParts[k].setMatrixAt(i, legMatrix);
+      }
     }
     for (const p of parts) p.instanceMatrix.needsUpdate = true;
   };

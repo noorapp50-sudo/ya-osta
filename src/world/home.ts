@@ -234,8 +234,11 @@ export class HomeBuilding {
     const dMats: Record<keyof typeof doorman, THREE.MeshStandardMaterial> = {
       skin: new THREE.MeshStandardMaterial({ color: 0xa9744f, roughness: 0.8 }),
       shirt: new THREE.MeshStandardMaterial({ color: 0xe0dbcd, roughness: 0.9 }),
-      trousers: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),
-      shoes: new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.7 }),
+      hips: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),
+      legL: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),
+      legR: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),
+      shoeL: new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.7 }),
+      shoeR: new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.7 }),
       hair: new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.9 }),
     };
     const bawwab = new THREE.Group();
