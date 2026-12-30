@@ -155,7 +155,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // static bodies in the parking lane, so every street has a few cars in it
   // whether or not traffic happens to be passing.
   const parkSpots: { x: number; z: number; ry: number; tint: number }[] = [];
-  const parkPaints = [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f3a46, 0xdcd6c8, 0x7a4a3c, 0x4a5a66];
+  const parkPaints = [0x9fb7c9, 0xe6e6e2, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0x8a8f93, 0x2f3a46, 0xdcdcd6, 0x7a2f28, 0x4a5a66];
   city.roads.forEach((road) => {
     const a = city.intersections[road.a];
     const b = city.intersections[road.b];
@@ -213,8 +213,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1.5, 0.14, 0.05);
     const parkRear = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.32, 0.17, 0.06).translate(-0.6, 0.8, -2.11),
-        new THREE.BoxGeometry(0.32, 0.17, 0.06).translate(0.6, 0.8, -2.11),
+        new THREE.BoxGeometry(0.22, 0.10, 0.05).translate(-0.62, 0.8, -2.11),
+        new THREE.BoxGeometry(0.22, 0.10, 0.05).translate(0.62, 0.8, -2.11),
         new THREE.BoxGeometry(0.34, 0.1, 0.03).translate(0, 0.54, -2.13),
       ],
       false,
@@ -222,7 +222,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const parkBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), parkSpots.length);
     const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
     const parkFrontMesh = new THREE.InstancedMesh(parkFront, new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b0, emissiveIntensity: 0.5, roughness: 0.25 }), parkSpots.length);
-    const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0x8f221c, emissive: 0x5c100c, emissiveIntensity: 0.3, roughness: 0.45 }), parkSpots.length);
+    const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 }), parkSpots.length);
     parkSpots.forEach((sp, i) => {
       e.set(0, sp.ry, 0);
       q.setFromEuler(e);

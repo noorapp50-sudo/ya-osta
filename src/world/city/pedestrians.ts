@@ -134,9 +134,19 @@ export function createPedestrians(city: City): PedestrianField {
   const walkers: Walker[] = [];
   const c = new THREE.Color();
   const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
+  // the first frame matters: put most of the crowd on streets around the spawn,
+  // otherwise the opening view is an empty pavement until walkers drift in
+  const nearSpawn: number[] = [];
+  city.roads.forEach((r, idx) => {
+    const a = city.intersections[r.a];
+    const b = city.intersections[r.b];
+    const d = Math.hypot((a.x + b.x) / 2 - city.spawn.x, (a.z + b.z) / 2 - city.spawn.z);
+    if (d < 160) nearSpawn.push(idx);
+  });
   for (let i = 0; i < COUNT; i++) {
+    const useNear = nearSpawn.length > 0 && Math.random() < 0.75;
     walkers.push({
-      road: Math.floor(Math.random() * city.roads.length),
+      road: useNear ? pick(nearSpawn) : Math.floor(Math.random() * city.roads.length),
       t: Math.random(),
       speed: 0.9 + Math.random() * 0.9,
       side: Math.random() < 0.5 ? -1 : 1,

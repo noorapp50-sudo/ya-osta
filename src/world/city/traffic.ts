@@ -26,7 +26,7 @@ export interface TrafficField {
 }
 
 const FLEET: Array<{ kind: Kind; count: number; paints: number[] }> = [
-  { kind: 'saloon', count: 46, paints: [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f3a46, 0x7a2f28, 0x2b4a3c, 0xe4dcc8, 0x4a5a66] },
+  { kind: 'saloon', count: 46, paints: [0x9fb7c9, 0xe6e6e2, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0x8a8f93, 0x2f3a46, 0x7a2f28, 0x2b4a3c, 0xdcdcd6, 0x4a5a66] },
   { kind: 'microbus', count: 22, paints: [0xe8e4dc, 0x2f5d6b, 0xb03a2e, 0xd9cbb2, 0x3f4a52, 0x6f7c8a] },
   { kind: 'truck', count: 14, paints: [0xd8d2c4, 0x3a5a6b, 0x8a4a3c, 0x5a6b4a, 0xbfc6c2] },
 ];
@@ -92,7 +92,7 @@ function saloon(): THREE.BufferGeometry {
     false,
   ) ?? pair(0.58, 0.74, 1.96, 0.36, 0.15, 0.06);
   const rear = mergeGeometries(
-    [pair(0.60, 0.80, -1.96, 0.32, 0.17, 0.06), new THREE.BoxGeometry(0.36, 0.11, 0.03).translate(0, 0.56, -1.99)],
+    [pair(0.62, 0.80, -1.96, 0.22, 0.10, 0.05), new THREE.BoxGeometry(0.36, 0.11, 0.03).translate(0, 0.56, -1.99)],
     false,
   ) ?? pair(0.60, 0.80, -1.96, 0.32, 0.17, 0.06);
   const paintGeo = mergeGeometries(paint, false);
@@ -125,7 +125,7 @@ function microbus(): THREE.BufferGeometry {
     false,
   ) ?? pair(0.70, 0.80, 2.79, 0.40, 0.18, 0.06);
   const rear = mergeGeometries(
-    [pair(0.76, 1.00, -2.44, 0.24, 0.42, 0.06), new THREE.BoxGeometry(0.40, 0.12, 0.03).translate(0, 0.62, -2.45)],
+    [pair(0.80, 0.95, -2.44, 0.16, 0.34, 0.05), new THREE.BoxGeometry(0.40, 0.12, 0.03).translate(0, 0.62, -2.45)],
     false,
   ) ?? pair(0.76, 1.00, -2.44, 0.24, 0.42, 0.06);
   const paintGeo = mergeGeometries(paint, false);
@@ -156,7 +156,7 @@ function truck(): THREE.BufferGeometry {
     false,
   ) ?? pair(0.66, 0.72, 2.46, 0.34, 0.16, 0.06);
   const rear = mergeGeometries(
-    [pair(0.74, 0.86, -2.29, 0.26, 0.20, 0.06), new THREE.BoxGeometry(0.38, 0.12, 0.03).translate(0, 0.52, -2.30)],
+    [pair(0.78, 0.86, -2.29, 0.18, 0.13, 0.05), new THREE.BoxGeometry(0.38, 0.12, 0.03).translate(0, 0.52, -2.30)],
     false,
   ) ?? pair(0.74, 0.86, -2.29, 0.26, 0.20, 0.06);
   const paintGeo = mergeGeometries(paint, false);
@@ -220,7 +220,7 @@ export function createTraffic(city: City, models?: Partial<Record<Kind, THREE.Ob
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.85 });
   const rubberMat = new THREE.MeshStandardMaterial({ color: 0x121314, roughness: 0.95 });
   const headMat = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b0, emissiveIntensity: 0.55, roughness: 0.25 });
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0x8f221c, emissive: 0x5c100c, emissiveIntensity: 0.3, roughness: 0.45 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 });
 
   for (const spec of FLEET) {
     const parts: THREE.InstancedMesh[] = [];
