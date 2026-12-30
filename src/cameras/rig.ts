@@ -115,6 +115,17 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Indoor first-person view, used inside the home building and the elevator. */
+  updateFirstPerson(eye: THREE.Vector3, heading: number, dt: number): void {
+    const look = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading));
+    this.camera.position.copy(eye);
+    this.lookAt.copy(eye).add(look.multiplyScalar(10));
+    this.camera.lookAt(this.lookAt);
+    this.camera.fov += (72 - this.camera.fov) * Math.min(1, dt * 4);
+    this.camera.updateProjectionMatrix();
+    this.current.copy(eye);
+  }
+
   updateFoot(position: THREE.Vector3, heading: number, dt: number, maxDistance = 4.2): void {
     const distance = Math.max(1.1, maxDistance);
     const behind = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading)).multiplyScalar(-distance);
