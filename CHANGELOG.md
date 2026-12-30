@@ -9,6 +9,10 @@
 - Cash HUD: money and trip count in the top corner, with a bump animation on every paid fare.
 - Kerb points are rejected if they land inside a building footprint (with a 1.4 m margin); a passenger could otherwise stand in a wall and a drop-off marker could sit where no car can reach.
 - The fare line now shows while driving; it used to be force-hidden in the cab, which is exactly when the player needs it.
+- Boarding: the passenger lowers their arm, walks to the near side of the cab and only then disappears (with a 3.5 s cap so a moving taxi cannot trap them in a chase).
+- Waiting time is billed at 2 EGP a minute while the meter is running and the taxi is under 1 m/s, and a trip ends with a tip of 0–3 EGP on 55% of rides: the toast reads `وصلت — 8 جنيه + 3 بقشيش`.
+- The wallet is saved to localStorage after every paid fare and restored on boot, so a shift survives a reload (checked: 11 EGP and 1 trip came back after a full page reload).
+- Fixed: the on-foot camera boom was ray-casting from inside the hero's own capsule, so it always hit at zero distance and glued the camera to the back of the player's head. The hero's collider is now excluded and the boom sits at its full 4.2 m.
 
 ## City life — 2026-12-30
 
