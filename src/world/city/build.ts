@@ -309,7 +309,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         new THREE.BoxGeometry(1.7, 0.1, 3.9).translate(0, 0.47, 0),
         new THREE.BoxGeometry(1.7, 0.1, 1.08).rotateX(0.05).translate(0, 0.99, 1.5),
         new THREE.BoxGeometry(1.7, 0.11, 0.88).translate(0, 0.99, -1.64),
-        new THREE.BoxGeometry(1.56, 0.08, 1.72).translate(0, 1.42, -0.05),
+        new THREE.BoxGeometry(1.64, 0.1, 1.78).translate(0, 1.44, -0.05),
         new THREE.BoxGeometry(1.6, 0.06, 0.34).rotateX(-0.62).translate(0, 1.24, 0.9),
         new THREE.BoxGeometry(1.6, 0.06, 0.3).rotateX(0.66).translate(0, 1.24, -0.98),
         // B-pillar, so the glass is two windows and not one dark band
@@ -353,15 +353,19 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1.7, 0.3, 2.2);
     const parkFrontGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.36, 0.14, 0.06).translate(-0.6, 0.82, 2.09),
-        new THREE.BoxGeometry(0.36, 0.14, 0.06).translate(0.6, 0.82, 2.09),
+        new THREE.BoxGeometry(0.4, 0.18, 0.05).translate(-0.6, 0.82, 2.1),
+        new THREE.BoxGeometry(0.4, 0.18, 0.05).translate(0.6, 0.82, 2.1),
+        new THREE.BoxGeometry(0.34, 0.12, 0.1).translate(-0.6, 0.82, 2.12),
+        new THREE.BoxGeometry(0.34, 0.12, 0.1).translate(0.6, 0.82, 2.12),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.5, 0.14, 0.05);
     const parkRearGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.3, 0.16, 0.07).translate(-0.62, 0.84, -2.1),
-        new THREE.BoxGeometry(0.3, 0.16, 0.07).translate(0.62, 0.84, -2.1),
+        new THREE.BoxGeometry(0.34, 0.2, 0.05).translate(-0.62, 0.84, -2.11),
+        new THREE.BoxGeometry(0.34, 0.2, 0.05).translate(0.62, 0.84, -2.11),
+        new THREE.BoxGeometry(0.28, 0.14, 0.1).translate(-0.62, 0.84, -2.13),
+        new THREE.BoxGeometry(0.28, 0.14, 0.1).translate(0.62, 0.84, -2.13),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
@@ -1304,10 +1308,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // between them so the top surface bends instead of reading flat
     const awnGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(1, 0.05, 0.46).rotateX(0.1).translate(0, 0.02, -0.42),
-        new THREE.BoxGeometry(1, 0.05, 0.46).rotateX(-0.02).translate(0, -0.02, 0),
-        new THREE.BoxGeometry(1, 0.05, 0.46).rotateX(-0.13).translate(0, -0.07, 0.42),
-        new THREE.BoxGeometry(1, 0.3, 0.06).translate(0, -0.24, 0.63),
+        new THREE.BoxGeometry(1, 0.05, 0.55).rotateX(0.1).translate(0, 0.02, -0.5),
+        new THREE.BoxGeometry(1, 0.05, 0.55).rotateX(-0.02).translate(0, -0.03, 0),
+        new THREE.BoxGeometry(1, 0.05, 0.55).rotateX(-0.14).translate(0, -0.09, 0.5),
+        new THREE.BoxGeometry(1, 0.36, 0.06).translate(0, -0.3, 0.76),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1, 0.09, 1.3);
@@ -1315,9 +1319,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // the wall, so the awning is carried rather than stuck to the plaster
     const awnArmGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(1, 0.06, 0.06).translate(0, -0.09, 0.62),
-        new THREE.BoxGeometry(0.045, 0.045, 1.2).rotateX(-0.34).translate(-0.44, -0.26, 0.02),
-        new THREE.BoxGeometry(0.045, 0.045, 1.2).rotateX(-0.34).translate(0.44, -0.26, 0.02),
+        new THREE.BoxGeometry(1, 0.06, 0.06).translate(0, -0.13, 0.74),
+        new THREE.BoxGeometry(0.045, 0.045, 1.45).rotateX(-0.34).translate(-0.44, -0.3, 0.05),
+        new THREE.BoxGeometry(0.045, 0.045, 1.45).rotateX(-0.34).translate(0.44, -0.3, 0.05),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1, 0.05, 0.05);

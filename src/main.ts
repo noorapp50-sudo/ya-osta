@@ -100,7 +100,9 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
         float mdisc = smoothstep(0.042, 0.030, mang);
         col = mix(col, vec3(1.0, 0.99, 0.94), mdisc * nightMix);
         col += vec3(0.62, 0.70, 0.95) * exp(-mang * 6.0) * 0.30 * nightMix;
-        gl_FragColor = vec4(col, 1.0);
+        // 8-bit output over a slow gradient bands: a sub-LSB dither removes it
+        float dither = (hash(vec3(gl_FragCoord.xy, 7.0)) - 0.5) * (1.0 / 200.0);
+        gl_FragColor = vec4(col + dither, 1.0);
       }
     `,
   });
