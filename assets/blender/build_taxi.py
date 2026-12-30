@@ -142,9 +142,9 @@ box('headliner', 1.44, 1.02, 0.025, 0, 0.40, 1.425, DARK, bevel=0.01)
 A_ROT = Matrix.Rotation(math.radians(33), 3, 'X')
 C_ROT = Matrix.Rotation(math.radians(-27), 3, 'X')
 for sx in (-1, 1):
-    box('pillar_a_%d' % sx, 0.075, 0.72, 0.09, sx * 0.755, -0.39, 1.15, CREAM, bevel=0.01, rot=A_ROT)
-    box('pillar_b_%d' % sx, 0.07, 0.085, 0.62, sx * 0.765, 0.42, 1.15, CREAM, bevel=0.01)
-    box('pillar_c_%d' % sx, 0.08, 0.60, 0.10, sx * 0.755, 1.15, 1.14, CREAM, bevel=0.01, rot=C_ROT)
+    box('pillar_a_%d' % sx, 0.055, 0.60, 0.07, sx * 0.745, -0.40, 1.14, CREAM, bevel=0.008, rot=A_ROT)
+    box('pillar_b_%d' % sx, 0.055, 0.08, 0.60, sx * 0.752, 0.42, 1.15, CREAM, bevel=0.008)
+    box('pillar_c_%d' % sx, 0.06, 0.50, 0.08, sx * 0.745, 1.16, 1.13, CREAM, bevel=0.008, rot=C_ROT)
     box('belt_%d' % sx, 0.02, 2.05, 0.03, sx * 0.765, 0.36, 0.865, CHROME)
     # rain gutter along the roof edge
     box('gutter_%d' % sx, 0.025, 1.15, 0.03, sx * 0.755, 0.40, 1.435, CREAM)
@@ -208,7 +208,7 @@ box('exhaust', 0.06, 0.16, 0.06, 0.42, 2.20, 0.28, BLACK)
 
 # ---- roof taxi sign -------------------------------------------------------
 box('sign_base', 0.34, 0.22, 0.03, 0, 0.30, 1.475, BLACK, bevel=0.008)
-box('sign', 0.32, 0.20, 0.13, 0, 0.30, 1.555, SIGN, bevel=0.02)
+box('sign', 0.36, 0.24, 0.15, 0, 0.30, 1.565, SIGN, bevel=0.02)
 
 # ---- interior -------------------------------------------------------------
 box('dash', 1.42, 0.24, 0.15, 0, -0.50, 0.86, DARK, bevel=0.02)
