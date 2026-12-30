@@ -272,7 +272,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   }
 
   // ---- ground-floor shops, awnings and rooftop tanks --------------------
-  const shopBuildings = city.buildings.filter((b) => b.hasShop && b.style !== 0);
+  // Shopfronts, awnings and signs now come from the modelled building (every
+  // style near the camera is the detailed model), so the flat dark shop band
+  // that used to sit in front of every facade is switched off.
+  const shopBuildings = city.buildings.filter(() => false);
   if (shopBuildings.length) {
     const shopMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.6, metalness: 0.1 });
     const shops = new THREE.InstancedMesh(boxGeo, shopMat, shopBuildings.length);
