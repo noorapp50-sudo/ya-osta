@@ -180,6 +180,9 @@ export function createTraffic(city: City): TrafficField {
   const scale = new THREE.Vector3(1, 1, 1);
   const up = new THREE.Vector3(0, 1, 0);
 
+  const lastPos: THREE.Vector3[] = cars.map(() => new THREE.Vector3(1e9, 0, 1e9));
+  const lastHeading: number[] = cars.map(() => 0);
+
   const update = (dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean): void => {
     const local = new Map<Kind, number>();
     for (let i = 0; i < cars.length; i++) {
@@ -196,9 +199,27 @@ export function createTraffic(city: City): TrafficField {
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const len = Math.hypot(dx, dz) || 1;
-      const holding = isRed
+      const redHold = isRed
         ? (c.dir === 1 ? c.t > 0.9 : c.t < 0.1) && isRed(road, c.dir)
         : false;
+      // keep a gap to the car in front: no driving through each other
+      let blocked = false;
+      const here = lastPos[i];
+      const heading0 = lastHeading[i];
+      for (let j = 0; j < cars.length; j++) {
+        if (j === i) continue;
+        const other = lastPos[j];
+        const dxo = other.x - here.x;
+        const dzo = other.z - here.z;
+        const dist = Math.hypot(dxo, dzo);
+        if (dist > 8 || dist < 0.001) continue;
+        const ahead = (dxo * Math.sin(heading0) + dzo * Math.cos(heading0)) / dist;
+        if (ahead > 0.6) {
+          blocked = true;
+          break;
+        }
+      }
+      const holding = redHold || blocked;
       c.t += holding ? 0 : ((c.speed * dt) / len) * c.dir;
       if (c.t > 0.97) {
         c.t = 0.97;
@@ -214,6 +235,8 @@ export function createTraffic(city: City): TrafficField {
       const heading = Math.atan2(dx * c.dir, dz * c.dir);
       quat.setFromAxisAngle(up, heading);
       matrix.compose(pos, quat, scale);
+      lastPos[i].copy(pos);
+      lastHeading[i] = heading;
       const entry = meshes.find((m) => m.kind === c.kind)!;
       const slot = local.get(c.kind) ?? 0;
       entry.mesh.setMatrixAt(slot, matrix);
