@@ -5,7 +5,14 @@
 - **The driver on foot is a placeholder.** He is a box torso with a sphere head and stick legs. He will be on screen the whole game, so he must be replaced with a real character: proper head with face, hands with fingers, Egyptian clothing (galabeya, shirt and trousers, hijab variants), and real walk, run, sit, enter-car and door animations. Plan: build the character in Blender and retarget Mixamo animations (Mixamo is allowed by the brief), or use a Mixamo humanoid outright. Until then the placeholder stays and is labelled as such in the UI.
 - **Building windows are a painted texture**, not geometry: no real frames, mullions or glass. Ground floors have a shop band, a door and a lit sign now, but no shop openings with interiors. Replacing the facade with modelled window frames, balconies and shop openings is part of the city detail pass.
 
-## Milestone 3 (current build)
+## Milestone 5 (current build)
+
+- **Empty plots show bare sand.** Between the paved blocks the ground plane is sand, so an unbuilt plot reads as a desert patch in the middle of the city (Seif spotted it, 2026-12-30). It is not the training ground: `ميدان التدريب` is the separate milestone-1 track scene and does not exist inside the city. Fix planned: give empty plots their own surface (paved lot, gravel yard with a low wall, or a parked-cars lot) instead of the sand material.
+- The passenger does not walk into the car with a door animation: they walk to the near side and disappear. No short camera move on boarding yet.
+- The rider's rating only reacts to waiting time; it does not react to collisions, hard braking or running lights.
+- Distance on the trip card is the odometer, so a trip that was teleported (debug) shows a short distance.
+
+## Milestone 3
 
 - The elevator serves the ground floor and the fifth floor only, and there are no stairs yet.
 - There is no flat interior on the fifth floor yet, and no doorman.
