@@ -515,7 +515,10 @@ async function boot(): Promise<void> {
     }
     traffic = createTraffic(city, {
       saloon: carGltf?.scene ?? null,
-      microbus: vanGltf?.scene ?? null,
+      // the van glb reads as a plain box with one window band from the
+      // pavement; the procedural microbus has mullions, a livery stripe and
+      // wheel arches
+      microbus: null,
       // the truck glb read as one plain box from the pavement; the procedural
       // truck in traffic.ts has a cab, glass and a bed with rails
       truck: null,

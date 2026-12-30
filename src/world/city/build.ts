@@ -2047,9 +2047,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const soil = new THREE.BoxGeometry(1.5, 0.07, 0.58).translate(0, 0.55, 0);
     const shrub = mergeGeometries(
       [
-        // low planting, not a ball: a flat wide clump with a second clump
-        new THREE.SphereGeometry(0.36, 9, 7).scale(1.5, 0.62, 1.2).translate(0, 0.66, 0),
-        new THREE.SphereGeometry(0.26, 8, 6).scale(1.2, 0.7, 1.1).translate(0.42, 0.62, -0.06),
+        // low planting, not a ball: a flat core with leaf blades standing out
+        // of it, so the planter reads as a plant from across the road
+        new THREE.SphereGeometry(0.3, 9, 7).scale(1.5, 0.55, 1.15).translate(0, 0.62, 0),
+        new THREE.BoxGeometry(0.05, 0.52, 0.16).rotateZ(0.5).rotateY(0.3).translate(-0.34, 0.92, 0.06),
+        new THREE.BoxGeometry(0.05, 0.58, 0.15).rotateZ(-0.42).rotateY(-0.4).translate(0.3, 0.95, -0.05),
+        new THREE.BoxGeometry(0.05, 0.46, 0.15).rotateX(0.35).translate(0.06, 0.88, 0.26),
+        new THREE.BoxGeometry(0.05, 0.44, 0.14).rotateX(-0.38).translate(-0.1, 0.86, -0.24),
+        new THREE.BoxGeometry(0.045, 0.38, 0.13).rotateZ(0.7).translate(0.46, 0.8, 0.14),
       ],
       false,
     ) ?? new THREE.SphereGeometry(0.34, 12, 9).translate(0, 0.86, 0);
