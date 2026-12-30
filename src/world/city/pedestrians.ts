@@ -14,6 +14,10 @@ interface Walker {
   dir: 1 | -1;
   phase: number;
   height: number;
+  /** a man waiting rather than walking: he holds his spot and faces his own way */
+  stand: boolean;
+  yaw: number;
+  girth: number;
 }
 
 export interface PedestrianField {
@@ -24,10 +28,13 @@ export interface PedestrianField {
 
 const COUNT = 140;
 const VISIBLE_RANGE = 130;
-const SHIRTS = [0xdfe7ee, 0xc9d8e4, 0xe8dcc4, 0x9fb3c8, 0xd8c6b4, 0xb9c4b0, 0xe4d3d3, 0x5d7a8c, 0x8a6f5a];
+const SHIRTS = [
+  0xe9e9e4, 0x8fa7bd, 0x5d7a8c, 0x3f5a6b, 0x2f3a4a, 0x8a6f5a, 0xb04a3c, 0x9a8f6a,
+  0x6d7f5e, 0xc7b299, 0x44607a, 0x7a4a4a, 0xdad3c4, 0x37455c, 0xa8703f, 0x8d8f92,
+];
 const SKIN = [0xa9744f, 0x8d5f3e, 0xc08a63, 0x7a4f34, 0xd7a377];
 const TROUSERS = [0x2b3440, 0x1c1f24, 0x4a4a3f, 0x37455c, 0x6b6152];
-const HAIR = [0x1a1512, 0x241c16, 0x3a2c20, 0x0f0d0b];
+const HAIR = [0x1a1512, 0x241c16, 0x3a2c20, 0x0f0d0b, 0x6b625a, 0x8f887c, 0xb8b0a2];
 
 /** One material bucket of the figure, merged into a single geometry. */
 function bucket(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
@@ -97,7 +104,7 @@ export function figure(): Figure {
     box(0.115, 0.075, 0.26, 0.085, 0.038, 0.035),
   ];
   const hairParts: THREE.BufferGeometry[] = [
-    sphere(0.107, 0, 1.645, -0.005, 1, 0.86, 1.02),
+    sphere(0.104, 0, 1.664, -0.008, 1, 0.70, 1.0),
     box(0.022, 0.02, 0.014, -0.042, 1.632, 0.099),
     box(0.022, 0.02, 0.014, 0.042, 1.632, 0.099),
     box(0.048, 0.012, 0.012, -0.042, 1.658, 0.098),
@@ -168,7 +175,10 @@ export function createPedestrians(city: City): PedestrianField {
       side: Math.random() < 0.5 ? -1 : 1,
       dir: Math.random() < 0.5 ? -1 : 1,
       phase: Math.random() * Math.PI * 2,
-      height: 0.92 + Math.random() * 0.16,
+      height: 0.9 + Math.random() * 0.2,
+      stand: Math.random() < 0.3,
+      yaw: (Math.random() - 0.5) * (Math.random() < 0.35 ? 2.4 : 0.7),
+      girth: 0.88 + Math.random() * 0.3,
     });
     skinMesh.setColorAt(i, c.setHex(pick(SKIN)));
     shirtMesh.setColorAt(i, c.setHex(pick(SHIRTS)));
@@ -226,7 +236,7 @@ export function createPedestrians(city: City): PedestrianField {
       const dx = b.x - a.x;
       const dz = b.z - a.z;
       const len = Math.hypot(dx, dz) || 1;
-      const step = (w.speed * dt) / len;
+      const step = w.stand ? 0 : (w.speed * dt) / len;
       w.t += step * w.dir;
       if (w.t > 0.94) {
         w.t = 0.94;
@@ -243,11 +253,12 @@ export function createPedestrians(city: City): PedestrianField {
       const offset = road.width / 2 + 1.5;
       pos.set(a.x + dx * w.t + nx * offset * w.side, 0.16, a.z + dz * w.t + nz * offset * w.side);
       const away = pos.distanceTo(focus) > VISIBLE_RANGE;
-      const bob = Math.sin(w.phase + w.t * len * 2.2) * 0.018;
+      const bob = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.018;
       pos.y += bob;
-      const heading = Math.atan2(dx * w.dir, dz * w.dir);
+      const heading = Math.atan2(dx * w.dir, dz * w.dir) + w.yaw;
       quat.setFromAxisAngle(up, heading);
-      scale.setScalar(away ? 0 : w.height);
+      if (away) scale.setScalar(0);
+      else scale.set(w.height * w.girth, w.height, w.height);
       matrix.compose(pos, quat, scale);
       for (const p of parts) p.setMatrixAt(i, matrix);
     }
