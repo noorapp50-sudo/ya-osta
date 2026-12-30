@@ -208,6 +208,12 @@ function truck(): THREE.BufferGeometry {
   paint.push(bedFloor);
   const bedSide = pair(0.94, 1.16, -1.10, 0.06, 0.58, 3.20);
   paint.push(bedSide);
+  // the bed is a slatted side, not a plain slab: five upright ribs a side and a
+  // top rail along each side
+  for (let r = 0; r < 5; r++) {
+    paint.push(pair(0.965, 1.16, -2.35 + r * 0.62, 0.05, 0.56, 0.07));
+  }
+  paint.push(pair(0.965, 1.45, -1.10, 0.07, 0.08, 3.24));
   const bedFront = new THREE.BoxGeometry(1.94, 0.60, 0.07);
   bedFront.translate(0, 1.16, 0.50);
   paint.push(bedFront);

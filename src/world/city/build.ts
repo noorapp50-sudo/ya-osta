@@ -920,13 +920,16 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       e.set(0, b.ry, 0);
       q.setFromEuler(e);
       pos.set(b.x, b.y, b.z);
-      scale.set(1, 1, 1);
+      // each balcony is its own unit: a little narrower or wider than its
+      // neighbour, so a facade does not read as one continuous horizontal band
+      const bw = 0.82 + ((Math.abs(Math.round(b.x * 7 + b.z * 13 + b.y * 31)) % 100) / 100) * 0.24;
+      scale.set(bw, 1, 1);
       m.compose(pos, q, scale);
       slabs.setMatrixAt(i, m);
       rails.setMatrixAt(i, m);
       if (b.laundry && clothMesh) {
         for (let k = 0; k < 3; k++) {
-          const off = (k - 1) * 0.62;
+          const off = (k - 1) * 0.62 * bw;
           pos.set(b.x + Math.cos(b.ry) * off, b.y + 0.62, b.z - Math.sin(b.ry) * off);
           m.compose(pos, q, scale);
           clothMesh.setMatrixAt(ci, m);

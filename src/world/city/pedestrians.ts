@@ -91,12 +91,21 @@ export function figure(): Figure {
     box(0.028, 0.05, 0.018, 0.102, 1.62, 0),
     box(0.026, 0.034, 0.028, 0, 1.6, 0.103),
   ];
+  // the forearm is a flat-sided block, not a plate: 9 cm through, and it hangs
+  // with a slight elbow bend even when the walker is standing still
+  const elbow = (sx: number): THREE.BufferGeometry[] => {
+    const fore = new THREE.BoxGeometry(0.084, 0.31, 0.094);
+    fore.translate(0, -0.155, 0);
+    fore.rotateX(0.16);
+    fore.translate(sx * 0.226, 1.2, 0.014);
+    return [fore];
+  };
   const forearm = (sx: number): THREE.BufferGeometry[] => [
-    cyl(0.052, 0.042, 0.33, 8).rotateZ(-0.06 * sx).translate(sx * 0.226, 1.03, 0),
+    ...elbow(sx),
     // a hand with a palm and a curled finger block, a little bigger than the
     // wrist so it reads as a hand and not a peg
-    box(0.11, 0.15, 0.062, sx * 0.238, 0.79, 0.006),
-    box(0.104, 0.075, 0.055, sx * 0.238, 0.705, 0.016),
+    box(0.112, 0.15, 0.07, sx * 0.226, 0.845, 0.062),
+    box(0.104, 0.075, 0.062, sx * 0.226, 0.762, 0.075),
   ];
   const shirtParts: THREE.BufferGeometry[] = [
     // chest wider than the waist, and not a slab: a twelve-sided taper with
@@ -138,11 +147,11 @@ export function figure(): Figure {
     // geometry fills the armpit even when the arm swings
     armLShirt: bucket([
       sphere(0.086, -0.182, 1.455, 0, 1.0, 0.95, 0.95),
-      cyl(0.072, 0.05, 0.34, 10).rotateZ(-0.05).translate(-0.196, 1.33, 0),
+      box(0.092, 0.26, 0.102, -0.196, 1.345, 0),
     ]),
     armRShirt: bucket([
       sphere(0.086, 0.182, 1.455, 0, 1.0, 0.95, 0.95),
-      cyl(0.072, 0.05, 0.34, 10).rotateZ(0.05).translate(0.196, 1.33, 0),
+      box(0.092, 0.26, 0.102, 0.196, 1.345, 0),
     ]),
     armLSkin: bucket(forearm(-1)),
     armRSkin: bucket(forearm(1)),
