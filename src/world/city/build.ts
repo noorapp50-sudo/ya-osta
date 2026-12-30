@@ -194,7 +194,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     for (const side of [-1, 1]) {
       let t = -length / 2 + 9 + Math.random() * 8;
       while (t < length / 2 - 9) {
-        if (Math.random() < 0.42) {
+        if (Math.random() < 0.30) {
           parkSpots.push({
             x: midX + (horizontal ? t : side * off),
             z: midZ + (horizontal ? side * off : t),
@@ -216,10 +216,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1.78, 1.2, 4.2).translate(0, 0.8, 0);
     const darkGeo = mergeGeometries(
       [
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.88, 0.34, -1.35),
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(0.88, 0.34, -1.35),
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.88, 0.34, 1.35),
-        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(0.88, 0.34, 1.35),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.88, 0.34, -1.35),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(0.88, 0.34, -1.35),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(-0.88, 0.34, 1.35),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 8).rotateZ(Math.PI / 2).translate(0.88, 0.34, 1.35),
         new THREE.BoxGeometry(1.66, 0.30, 2.26).translate(0, 1.34, -0.12),
         new THREE.BoxGeometry(1.82, 0.05, 3.30).translate(0, 0.72, 0),
         new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(-0.94, 1.12, 0.72),
@@ -251,8 +251,6 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         new THREE.BoxGeometry(0.30, 0.17, 0.07).translate(0.60, 0.82, -2.11),
         new THREE.CylinderGeometry(0.085, 0.085, 0.07, 10).rotateX(Math.PI / 2).translate(-0.45, 0.82, -2.11),
         new THREE.CylinderGeometry(0.085, 0.085, 0.07, 10).rotateX(Math.PI / 2).translate(0.45, 0.82, -2.11),
-        new THREE.BoxGeometry(0.09, 0.11, 0.06).translate(-0.22, 0.82, -2.10),
-        new THREE.BoxGeometry(0.09, 0.11, 0.06).translate(0.22, 0.82, -2.10),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
@@ -260,10 +258,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
     const parkCaps = mergeGeometries(
       [
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(-0.99, 0.31, -1.35),
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(0.99, 0.31, -1.35),
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(-0.99, 0.31, 1.35),
-        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(0.99, 0.31, 1.35),
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(-0.99, 0.31, -1.35),
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(0.99, 0.31, -1.35),
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(-0.99, 0.31, 1.35),
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 6).rotateZ(Math.PI / 2).translate(0.99, 0.31, 1.35),
       ],
       false,
     ) ?? new THREE.BoxGeometry(0.1, 0.1, 0.1);
