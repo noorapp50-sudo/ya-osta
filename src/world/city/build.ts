@@ -942,9 +942,36 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.8 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5);
     });
+    // two more rows of goods so a shelf is stocked, not decorated
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -2.28, -sp.w * 0.22, 1.02, sp.w * 0.26, 0.2, 0.24);
+      mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 2) % goodsCols.length]));
+    }, false);
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -2.28, sp.w * 0.22, 1.72, sp.w * 0.26, 0.22, 0.24);
+      mesh.setColorAt(i, new THREE.Color(goodsCols[(sp.k + 4) % goodsCols.length]));
+    }, false);
+    // a glass-front fridge against one side wall
+    const fridgeGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(0.62, 1.75, 0.6).translate(0, 0.88, 0),
+        new THREE.BoxGeometry(0.5, 1.2, 0.06).translate(0, 1.15, 0.31),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(0.62, 1.75, 0.6);
+    chunked(openShops, fridgeGeo, new THREE.MeshStandardMaterial({ color: 0xe8e6de, roughness: 0.45, metalness: 0.2 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -2.0, -sp.w * 0.36, 0, 1, 1, 1);
+    }, false);
+    // a price board on the back wall and hanging strips at the opening
+    chunked(openShops, new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xf0ead8, roughness: 0.9 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -2.36, sp.w * 0.24, 2.1, 0.9, 0.6, 1);
+    }, false);
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xd8cfb4, roughness: 0.95 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -0.15, sp.w * 0.3, 2.1, 0.5, 0.8, 0.04);
+    }, false);
 
     // the shutter rolled up on its barrel under the sign
-    const coilGeo = new THREE.CylinderGeometry(0.17, 0.17, 1, 12).rotateZ(Math.PI / 2);
+    const coilGeo = new THREE.CylinderGeometry(0.085, 0.085, 1, 10).rotateZ(Math.PI / 2);
     chunked(openShops, coilGeo, new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0.18, 0, 2.86, sp.w * 0.84, 1, 1);
     });
@@ -973,7 +1000,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1, 0.09, 1.3);
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
     // dusty canvas, sun-faded: a saturated flat panel reads as a painted board
-    const awningCols = [0x8a4a3c, 0x3f6b74, 0x4a6b4a, 0x9c8a4a, 0x6a4a62, 0x7a5a44];
+    const awningCols = [0x7a4f46, 0x3f6b74, 0x4a6b4a, 0x8a7f5c, 0x6a4a62, 0x6f5a48];
     chunked(shops, awnGeo, awningMat, (sp, mesh, i) => {
       place(mesh, i, sp, 0.66, 0, 3.2, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.22);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
