@@ -226,6 +226,8 @@ export function createTraffic(city: City): TrafficField {
       // the player's taxi is an obstacle too: no driving through it
       let playerAhead = false;
       if (player) {
+        const here = lastPos[i];
+        const heading0 = lastHeading[i];
         const dxp = player.x - here.x;
         const dzp = player.z - here.z;
         const dp = Math.hypot(dxp, dzp);
