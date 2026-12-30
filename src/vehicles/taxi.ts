@@ -24,7 +24,7 @@ export function createTaxi(): TaxiVisual {
   root.add(shell);
 
   const paint = new THREE.MeshPhysicalMaterial({
-    color: 0xf1e7cd,
+    color: 0xe9c25c,
     metalness: 0.15,
     roughness: 0.35,
     clearcoat: 1,
@@ -72,7 +72,7 @@ export function createTaxi(): TaxiVisual {
   cabinBody.castShadow = true;
   cabin.add(cabinBody);
   // roof
-  add(new THREE.BoxGeometry(1.4, 0.08, 1.92), paint, 0, 0.78, -0.12, cabin);
+  add(new THREE.BoxGeometry(1.4, 0.08, 1.92), blackTrim, 0, 0.78, -0.12, cabin);
   // window openings: dark glass planes inset on each side
   for (const side of [-1, 1]) {
     const glassSide = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.5), glass);
@@ -96,6 +96,22 @@ export function createTaxi(): TaxiVisual {
     aPillar.rotation.x = -0.34;
     add(new THREE.BoxGeometry(0.08, 0.68, 0.08), paint, side * 0.7, 0.46, -1.06, cabin);
     add(new THREE.BoxGeometry(0.07, 0.6, 0.07), paint, side * 0.72, 0.46, -0.12, cabin);
+  }
+
+  // wheel arches
+  for (const side of [-1, 1]) {
+    for (const z of [1.32, -1.33]) {
+      const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14, 1, false, 0, Math.PI), blackTrim);
+      arch.rotation.z = Math.PI / 2;
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(side * 0.8, -0.12, z);
+      arch.castShadow = true;
+      shell.add(arch);
+    }
+  }
+  // chrome side strip
+  for (const side of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.03, 0.05, 3.5), chrome, side * 0.8, 0.02, 0);
   }
 
   // ---- doors (separate parts with front-edge hinges) --------------------

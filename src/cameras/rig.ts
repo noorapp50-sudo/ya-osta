@@ -61,7 +61,7 @@ export class CameraRig {
         break;
       }
       case 'hood': {
-        desired.copy(bodyPosition).addScaledVector(forward, 1.35).addScaledVector(up, 0.62);
+        desired.copy(bodyPosition).addScaledVector(forward, 1.15).addScaledVector(up, 0.86);
         target.copy(bodyPosition).addScaledVector(forward, 22).addScaledVector(up, 0.9);
         lerp = 1 - Math.pow(0.00001, dt);
         fov = 66 + Math.min(12, speedKmh * 0.07);
