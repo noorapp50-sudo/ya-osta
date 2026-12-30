@@ -15,7 +15,7 @@ import { Hud, wireTouchControls } from './ui/hud';
 import { Minimap } from './ui/minimap';
 import { createHero } from './characters/hero';
 import { HeroController } from './characters/controller';
-import { HomeBuilding, HOME_BUILDING_FLOOR } from './world/home';
+import { HomeBuilding, HOME_BUILDING_FLOOR, HOME_FLOOR_HEIGHT } from './world/home';
 import { runSelfTest } from './dev/selftest';
 
 const DEFAULT_START = { x: 0, y: 0.75, z: 0 };
