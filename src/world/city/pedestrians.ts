@@ -90,26 +90,37 @@ export function figure(): Figure {
     box(0.026, 0.034, 0.028, 0, 1.6, 0.103),
   ];
   const forearm = (sx: number): THREE.BufferGeometry[] => [
-    cyl(0.046, 0.038, 0.3, 8).rotateZ(-0.06 * sx).translate(sx * 0.252, 1.0, 0),
-    box(0.068, 0.1, 0.082, sx * 0.262, 0.83, 0),
+    cyl(0.05, 0.04, 0.33, 8).rotateZ(-0.06 * sx).translate(sx * 0.244, 1.02, 0),
+    // a hand: a 10 x 18 x 4.5 cm block on the end of the forearm, so the arm
+    // stops in a palm instead of a cut stump
+    box(0.098, 0.17, 0.048, sx * 0.256, 0.78, 0.006),
+    box(0.088, 0.05, 0.056, sx * 0.25, 0.868, 0.004),
   ];
   const shirtParts: THREE.BufferGeometry[] = [
-    // chest wider than the waist, and not a slab: an eight-sided taper
-    // chest with depth: a flattened cylinder reads as a board from behind
-    cyl(0.196, 0.15, 0.46, 10).scale(1, 1, 0.78).translate(0, 1.3, 0),
-    // shoulders
-    cyl(0.21, 0.17, 0.13, 10).scale(1, 1, 0.74).translate(0, 1.49, 0),
+    // chest wider than the waist, and not a slab: a twelve-sided taper with
+    // depth, so it is not a board from behind either
+    cyl(0.186, 0.148, 0.44, 12).scale(1, 1, 0.8).translate(0, 1.28, 0),
+    // the shoulder line is a dome that falls away toward the arms, not a
+    // horizontal bar: a flat cap on top read as a coat hanger
+    sphere(0.186, 0, 1.47, 0, 1, 0.46, 0.82),
+    // deltoid caps where the sleeve meets the body, so there is no gap at the
+    // armpit and the slope from neck to arm is continuous
+    sphere(0.078, -0.158, 1.45, 0, 1.05, 1.0, 0.92),
+    sphere(0.078, 0.158, 1.45, 0, 1.05, 1.0, 0.92),
     // a back panel, so the torso is not hollow when seen from behind
-    box(0.3, 0.4, 0.08, 0, 1.3, -0.09),
+    box(0.29, 0.4, 0.09, 0, 1.28, -0.088),
   ];
   const hipParts: THREE.BufferGeometry[] = [box(0.29, 0.16, 0.2, 0, 0.95, 0)];
   // thigh and calf, so the leg has a knee; each leg is its own geometry and
   // swings about the hip instead of sliding along with the whole body
   const thighParts = (sx: number): THREE.BufferGeometry[] => [
-    cyl(0.1, 0.078, 0.42, 8).translate(sx * 0.085, 0.72, 0),
+    cyl(0.1, 0.08, 0.43, 10).translate(sx * 0.085, 0.725, 0),
   ];
   const calfParts = (sx: number): THREE.BufferGeometry[] => [
-    cyl(0.072, 0.056, 0.4, 8).translate(sx * 0.085, 0.32, 0),
+    // the knee joint sits on the bend pivot: a rounded cap as wide as the
+    // thigh above it, so the calf reads as the same leg, not a second box
+    sphere(0.079, sx * 0.085, 0.52, 0, 1, 0.92, 1),
+    cyl(0.077, 0.056, 0.42, 8).translate(sx * 0.085, 0.31, 0),
   ];
   const hairParts: THREE.BufferGeometry[] = [
     sphere(0.104, 0, 1.664, -0.008, 1, 0.70, 1.0),
@@ -121,8 +132,8 @@ export function figure(): Figure {
   return {
     skin: bucket(skinParts),
     shirt: bucket(shirtParts),
-    armLShirt: bucket([cyl(0.058, 0.05, 0.32, 8).rotateZ(-0.1).translate(-0.232, 1.3, 0)]),
-    armRShirt: bucket([cyl(0.058, 0.05, 0.32, 8).rotateZ(0.1).translate(0.232, 1.3, 0)]),
+    armLShirt: bucket([cyl(0.064, 0.05, 0.36, 10).rotateZ(-0.07).translate(-0.214, 1.31, 0)]),
+    armRShirt: bucket([cyl(0.064, 0.05, 0.36, 10).rotateZ(0.07).translate(0.214, 1.31, 0)]),
     armLSkin: bucket(forearm(-1)),
     armRSkin: bucket(forearm(1)),
     hips: bucket(hipParts),

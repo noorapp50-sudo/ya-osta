@@ -45,7 +45,7 @@ export interface PropSpec {
   x: number;
   z: number;
   rotation: number;
-  kind: 'palm' | 'kiosk' | 'lamp' | 'bench' | 'pole' | 'bin' | 'cart';
+  kind: 'palm' | 'kiosk' | 'lamp' | 'bench' | 'pole' | 'bin' | 'cart' | 'planter' | 'tree' | 'board';
 }
 
 export interface City {
@@ -260,16 +260,24 @@ export function generateCity(params: CityParams): City {
       // regular run, a bin and a bench every so often, and the odd kiosk. Four
       // props at one corner left the other 500 m of kerb completely bare.
       const edge = (x: number, z: number, alongX: boolean) => {
-        for (let d = 8; d < (alongX ? blockW : blockD) - 8; d += 25 + rng() * 15) {
+        for (let d = 7; d < (alongX ? blockW : blockD) - 7; d += 10 + rng() * 6) {
           const px = alongX ? blockMinX + d : x;
           const pz = alongX ? z : blockMinZ + d;
           const roll = rng();
-          if (roll < 0.52) {
+          if (roll < 0.22) {
             props.push({ x: px, z: pz, rotation: alongX ? Math.PI / 2 : 0, kind: 'pole' });
-          } else if (roll < 0.66) {
+          } else if (roll < 0.36) {
             props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'bin' });
-          } else if (roll < 0.8) {
+          } else if (roll < 0.5) {
             props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'bench' });
+          } else if (roll < 0.68) {
+            // a planter every few metres: the pavement has to have something at
+            // knee height or the long empty runs read as a bare strip
+            props.push({ x: px, z: pz, rotation: alongX ? 0 : Math.PI / 2, kind: 'planter' });
+          } else if (roll < 0.85) {
+            props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'tree' });
+          } else if (roll < 0.94) {
+            props.push({ x: px, z: pz, rotation: alongX ? Math.PI / 2 : 0, kind: 'board' });
           }
         }
       };

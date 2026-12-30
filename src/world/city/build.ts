@@ -1994,8 +1994,102 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
   }
 
+  // ---- pavement furniture: planters, street trees and hoardings ----------
+  // The pavement had poles, the odd bin and the odd bench on a 25-40 m pitch,
+  // which left most of the kerb a bare strip of concrete.
+  const place = (inst: THREE.InstancedMesh, list: Array<{ x: number; z: number; rotation: number }>, y = 0.15) => {
+    list.forEach((p, i) => {
+      pos.set(p.x, y, p.z);
+      e.set(0, p.rotation, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      inst.setMatrixAt(i, m);
+    });
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    group.add(inst);
+    return inst;
+  };
+
+  const planters = city.props.filter((p) => p.kind === 'planter');
+  if (planters.length) {
+    const concrete = new THREE.MeshStandardMaterial({ color: 0xa39d90, roughness: 0.96 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 1 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3f7a3a, roughness: 0.92 });
+    const trough = new THREE.BoxGeometry(1.66, 0.52, 0.74).translate(0, 0.26, 0);
+    const lip = new THREE.BoxGeometry(1.76, 0.09, 0.84).translate(0, 0.5, 0);
+    const soil = new THREE.BoxGeometry(1.5, 0.07, 0.58).translate(0, 0.55, 0);
+    const shrub = mergeGeometries(
+      [
+        new THREE.SphereGeometry(0.34, 12, 9).translate(0, 0.86, 0),
+        new THREE.SphereGeometry(0.26, 10, 8).translate(-0.42, 0.74, 0.08),
+        new THREE.SphereGeometry(0.25, 10, 8).translate(0.44, 0.76, -0.07),
+        new THREE.SphereGeometry(0.22, 10, 8).translate(0.1, 0.68, 0.22),
+      ],
+      false,
+    ) ?? new THREE.SphereGeometry(0.34, 12, 9).translate(0, 0.86, 0);
+    place(new THREE.InstancedMesh(trough, concrete, planters.length), planters);
+    place(new THREE.InstancedMesh(lip, concrete, planters.length), planters);
+    place(new THREE.InstancedMesh(soil, soilMat, planters.length), planters);
+    place(new THREE.InstancedMesh(shrub, leafMat, planters.length), planters);
+  }
+
+  const trees = city.props.filter((p) => p.kind === 'tree');
+  if (trees.length) {
+    const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c4630, roughness: 0.95 });
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x376b32, roughness: 0.9 });
+    const trunk = mergeGeometries(
+      [
+        new THREE.CylinderGeometry(0.13, 0.2, 2.7, 8).translate(0, 1.35, 0),
+        new THREE.CylinderGeometry(0.07, 0.1, 1.0, 6).rotateZ(0.5).translate(-0.24, 2.9, 0),
+        new THREE.CylinderGeometry(0.07, 0.1, 1.0, 6).rotateZ(-0.45).translate(0.22, 2.85, 0.1),
+      ],
+      false,
+    ) ?? new THREE.CylinderGeometry(0.16, 0.2, 2.7, 8).translate(0, 1.35, 0);
+    const canopy = mergeGeometries(
+      [
+        new THREE.SphereGeometry(1.25, 12, 10).translate(0, 4.0, 0),
+        new THREE.SphereGeometry(0.95, 10, 8).translate(-0.8, 3.5, 0.3),
+        new THREE.SphereGeometry(0.88, 10, 8).translate(0.75, 3.6, -0.28),
+        new THREE.SphereGeometry(0.8, 10, 8).translate(0.1, 4.9, 0.15),
+      ],
+      false,
+    ) ?? new THREE.SphereGeometry(1.25, 12, 10).translate(0, 4.0, 0);
+    place(new THREE.InstancedMesh(trunk, barkMat, trees.length), trees);
+    place(new THREE.InstancedMesh(canopy, canopyMat, trees.length), trees);
+  }
+
+  // hoardings: a steel frame with a printed panel, so the long walls get the
+  // shop advertising that a real Cairo pavement is never without
+  const boards = city.props.filter((p) => p.kind === 'board');
+  if (boards.length) {
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x4b5157, roughness: 0.6, metalness: 0.35 });
+    const frame = mergeGeometries(
+      [
+        new THREE.BoxGeometry(0.09, 2.35, 0.09).translate(-0.82, 1.17, 0),
+        new THREE.BoxGeometry(0.09, 2.35, 0.09).translate(0.82, 1.17, 0),
+        new THREE.BoxGeometry(1.94, 0.07, 0.1).translate(0, 2.4, 0),
+        new THREE.BoxGeometry(1.94, 0.07, 0.1).translate(0, 1.42, 0),
+        new THREE.BoxGeometry(1.86, 0.98, 0.03).translate(0, 1.91, -0.02),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1.9, 1.0, 0.06).translate(0, 1.91, 0);
+    const poster = new THREE.BoxGeometry(1.78, 0.9, 0.05).translate(0, 1.91, 0.02);
+    const posterMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, emissive: 0x2a2418, emissiveIntensity: 0.25 });
+    place(new THREE.InstancedMesh(frame, steelMat, boards.length), boards);
+    const posterMesh = place(new THREE.InstancedMesh(poster, posterMat, boards.length), boards);
+    const posterColours = [0xd9c9a8, 0xc0392b, 0x2e6b8a, 0xe0a52b, 0x3f7a3a, 0xe8e2d2];
+    const cc = new THREE.Color();
+    boards.forEach((p, i) => {
+      cc.setHex(posterColours[Math.abs(Math.round(p.x * 0.5 + p.z * 0.5)) % posterColours.length]);
+      posterMesh.setColorAt(i, cc);
+    });
+    if (posterMesh.instanceColor) posterMesh.instanceColor.needsUpdate = true;
+  }
+
   const triangles =
-    city.roads.length * 2 + city.buildings.length * 12 + palms.length * 24 + kiosks.length * 12;
+    city.roads.length * 2 + city.buildings.length * 12 + palms.length * 24 + kiosks.length * 12 + planters.length * 16 + trees.length * 20 + boards.length * 12;
 
   return { group, colliders, triangleCount: triangles, styleMeshes, detail };
 }
