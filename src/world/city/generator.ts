@@ -167,15 +167,18 @@ export function generateCity(params: CityParams): City {
       const blockW = cell - ROAD_WIDTH.avenue - 8;
       const blockD = cell - ROAD_WIDTH.avenue - 8;
 
-      const cols = district === 'popular' || district === 'market' ? 3 : 2;
-      const rows = district === 'popular' ? 3 : 2;
+      // A street is made of buildings 12-24 m wide packed shoulder to shoulder,
+      // not two 60 m slabs per block: the lots are sized from the block, not
+      // from a fixed count, and the margins are thin enough to close the gaps.
+      const cols = Math.max(4, Math.min(7, Math.round(blockW / 22)));
+      const rows = Math.max(4, Math.min(7, Math.round(blockD / 22)));
       const lotW = blockW / cols;
       const lotD = blockD / rows;
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (rng() < 0.08) continue; // occasional empty lot / courtyard
-          const margin = 2 + rng() * 2.5;
+          if (rng() < 0.03) continue; // occasional empty lot / courtyard
+          const margin = 0.6 + rng() * 1.2;
           const width = Math.max(8, lotW - margin * 2);
           const depth = Math.max(8, lotD - margin * 2);
           const x = blockMinX + c * lotW + lotW / 2;
