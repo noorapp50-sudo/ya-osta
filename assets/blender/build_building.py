@@ -37,6 +37,7 @@ plaster = material('plaster', (0.52, 0.47, 0.38), 1.0)
 plaster_dark = material('plaster_dark', (0.40, 0.36, 0.29), 0.95)
 concrete = material('concrete', (0.40, 0.38, 0.35), 0.97)
 glass = material('glass', (0.26, 0.34, 0.40), 0.10, 0.25)
+glass_lit = material('glass_lit', (0.72, 0.62, 0.44), 0.4, 0.0, (1.0, 0.82, 0.52))
 metal = material('metal', (0.44, 0.47, 0.50), 0.35, 0.85)
 wood = material('wood', (0.30, 0.19, 0.10), 0.7)
 shutter = material('shutter', (0.28, 0.30, 0.32), 0.55, 0.5)
@@ -85,11 +86,12 @@ box('cornice', (W + 0.5, D + 0.5, 0.22), (0, 0, 3.45), plaster_dark)
 WIN_W, WIN_H = 1.5, 1.55
 
 
-def window(tag, x, y, z, facing):
+def window(tag, x, y, z, facing, lit=False):
+    pane = glass_lit if lit else glass
     if facing == 'z':
         s = 1.0 if y > 0 else -1.0
         box(f'recess_{tag}', (WIN_W + 0.32, 0.26, WIN_H + 0.32), (x, y - s * 0.09, z), plaster_dark)
-        box(f'glass_{tag}', (WIN_W, 0.06, WIN_H), (x, y + s * 0.02, z), glass)
+        box(f'glass_{tag}', (WIN_W, 0.06, WIN_H), (x, y + s * 0.02, z), pane)
         box(f'mullionv_{tag}', (0.07, 0.1, WIN_H), (x, y + s * 0.05, z), metal)
         box(f'mullionh_{tag}', (WIN_W, 0.1, 0.07), (x, y + s * 0.05, z), metal)
         box(f'sill_{tag}', (WIN_W + 0.44, 0.36, 0.11), (x, y + s * 0.15, z - WIN_H / 2 - 0.08), concrete)
@@ -97,7 +99,7 @@ def window(tag, x, y, z, facing):
     else:
         s = 1.0 if x > 0 else -1.0
         box(f'recess_{tag}', (0.26, WIN_W + 0.32, WIN_H + 0.32), (x - s * 0.09, y, z), plaster_dark)
-        box(f'glass_{tag}', (0.06, WIN_W, WIN_H), (x + s * 0.02, y, z), glass)
+        box(f'glass_{tag}', (0.06, WIN_W, WIN_H), (x + s * 0.02, y, z), pane)
         box(f'mullionv_{tag}', (0.1, 0.07, WIN_H), (x + s * 0.05, y, z), metal)
         box(f'mullionh_{tag}', (0.1, WIN_W, 0.07), (x + s * 0.05, y, z), metal)
         box(f'sill_{tag}', (0.36, WIN_W + 0.44, 0.11), (x + s * 0.15, y, z - WIN_H / 2 - 0.08), concrete)
@@ -109,12 +111,12 @@ for f in range(1, FLOORS):
     z = f * FLOOR_H + 1.5
     for i in (-2, -1, 0, 1, 2):
         x = i * 5.6
-        window(f'f{f}_n{i}', x, D / 2, z, 'z')
-        window(f'f{f}_s{i}', x, -D / 2, z, 'z')
+        window(f'f{f}_n{i}', x, D / 2, z, 'z', lit=(i + f) % 3 == 0)
+        window(f'f{f}_s{i}', x, -D / 2, z, 'z', lit=(i + f) % 4 == 1)
     for j in (-3, -2, -1, 1, 2, 3):
         y = j * 4.6
-        window(f'f{f}_e{j}', W / 2, y, z, 'x')
-        window(f'f{f}_w{j}', -W / 2, y, z, 'x')
+        window(f'f{f}_e{j}', W / 2, y, z, 'x', lit=(j + f) % 4 == 2)
+        window(f'f{f}_w{j}', -W / 2, y, z, 'x', lit=(j + f) % 5 == 0)
 
 # ---- balconies on the street face -------------------------------------
 for f in range(2, FLOORS):
@@ -144,7 +146,6 @@ for s in range(4):
     x = -10.5 + s * 7.0
     box(f'shop_interior_{s}', (6.0, 0.6, 2.5), (x, D / 2 - 0.22, 1.35), shop_lit)
     box(f'shop_counter_{s}', (3.4, 0.5, 0.9), (x, D / 2 - 0.9, 0.45), wood)
-    box(f'shop_glass_{s}', (5.6, 0.08, 2.0), (x, D / 2 + 0.05, 1.35), glass)
     box(f'shop_frame_l_{s}', (0.12, 0.14, 2.15), (x - 2.85, D / 2 + 0.08, 1.35), metal)
     box(f'shop_frame_r_{s}', (0.12, 0.14, 2.15), (x + 2.85, D / 2 + 0.08, 1.35), metal)
     box(f'shop_sign_{s}', (6.2, 0.32, 0.85), (x, D / 2 + 0.19, 3.05), sign)
