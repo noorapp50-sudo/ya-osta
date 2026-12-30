@@ -28,7 +28,7 @@ function buildSky(scene: THREE.Scene): void {
     depthWrite: false,
     uniforms: {
       topColor: { value: new THREE.Color(0x1d5f9e) },
-      horizonColor: { value: new THREE.Color(0xe9d3a6) },
+      horizonColor: { value: new THREE.Color(0xe4d4b2) },
       sunColor: { value: new THREE.Color(0xfff0c4) },
       sunDirection: { value: new THREE.Vector3(0.62, 0.34, -0.71).normalize() },
     },
@@ -116,7 +116,7 @@ async function boot(): Promise<void> {
   canvasHost.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xd9cdb4, 0.00045);
+  scene.fog = new THREE.FogExp2(0xe4d4b2, 0.0011);
   buildSky(scene);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
