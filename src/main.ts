@@ -466,6 +466,13 @@ async function boot(): Promise<void> {
   let pendingMode: 'foot' | 'driving' | null = null;
   let modeTimer = 0;
   const prompt = document.getElementById('prompt');
+  const tripCard = document.getElementById('trip-card');
+  const tripStars = document.getElementById('trip-stars');
+  const tripFare = document.getElementById('trip-fare');
+  const tripTip = document.getElementById('trip-tip');
+  const tripMetres = document.getElementById('trip-metres');
+  const tripLine = document.getElementById('trip-line');
+  let shownCard = 0;
 
   const carPosition = () => {
     const t = vehicle.body.translation();
@@ -691,6 +698,19 @@ async function boot(): Promise<void> {
       const v = vehicle.body.linvel();
       const fareState = fare ? fare.update(frameDt, { x: t.x, z: t.z, speed: Math.hypot(v.x, v.z) }) : null;
       farePrompt = fareState && fareState.prompt ? fareState.prompt : '';
+      if (fareState && fareState.card && fareState.card.id !== shownCard && tripCard) {
+        shownCard = fareState.card.id;
+        const c = fareState.card;
+        if (tripStars) tripStars.textContent = '★'.repeat(c.rating) + '☆'.repeat(5 - c.rating);
+        if (tripFare) tripFare.textContent = c.fare.toString();
+        if (tripTip) tripTip.textContent = c.tip > 0 ? `+ ${c.tip} بقشيش` : '';
+        if (tripMetres) {
+          tripMetres.textContent = c.metres >= 1000 ? `${(c.metres / 1000).toFixed(1)} كم` : `${c.metres} متر`;
+        }
+        if (tripLine) tripLine.textContent = c.line;
+        tripCard.classList.remove('hidden');
+        window.setTimeout(() => tripCard.classList.add('hidden'), 6000);
+      }
       const av = vehicle.body.angvel();
       const speed = Math.hypot(v.x, v.z);
       const freeCam = (window as unknown as { __FREECAM__?: { x: number; y: number; z: number; tx: number; ty: number; tz: number } }).__FREECAM__;

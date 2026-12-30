@@ -427,3 +427,48 @@ body {
 #prompt.hidden {
   display: none;
 }
+
+#trip-card {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 210px;
+  margin: 0 auto;
+  width: max-content;
+  min-width: 230px;
+  padding: 14px 22px 16px;
+  border-radius: 16px;
+  background: rgba(9, 26, 22, 0.92);
+  border: 1px solid rgba(245, 214, 122, 0.45);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+  color: #fff6df;
+  text-align: center;
+  z-index: 11;
+  animation: trip-in 0.28s ease;
+}
+
+#trip-card.hidden { display: none; }
+
+.trip-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.trip-title { font-size: 15px; font-weight: 700; color: #9be8bf; letter-spacing: 0.5px; }
+
+.trip-stars { font-size: 14px; color: #f5d67a; letter-spacing: 2px; }
+
+.trip-money { font-size: 26px; font-weight: 800; color: #f5d67a; font-variant-numeric: tabular-nums; }
+
+.trip-tip { font-size: 13px; font-weight: 600; color: #9be8bf; }
+
+.trip-metres { font-size: 12px; opacity: 0.72; margin-top: 2px; }
+
+.trip-line { font-size: 13px; margin-top: 8px; opacity: 0.9; }
+
+@keyframes trip-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}

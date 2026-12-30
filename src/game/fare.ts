@@ -7,12 +7,22 @@ import type { City } from '../world/city/generator';
 
 export type FareState = 'waiting' | 'boarding' | 'onboard' | 'done';
 
+export interface TripCard {
+  id: number;
+  fare: number;
+  tip: number;
+  metres: number;
+  rating: number;
+  line: string;
+}
+
 export interface FareUpdate {
   prompt: string;
   money: number;
   state: FareState;
   trips: number;
   metres: number;
+  card: TripCard | null;
 }
 
 export interface FareSystem {
@@ -30,6 +40,13 @@ const FARE_PER_KM = 4;
 const MIN_FARE = 8;
 const WAIT_PER_MIN = 2;
 const SAVE_KEY = 'yaosta.save.v1';
+
+const CLOSING_LINES = [
+  'شكرًا يا أسطى، ربنا يخليك',
+  'تسلم إيدك، الطريق كان حلو',
+  'أنا نازل هنا، شكرًا',
+  'ربنا يكرمك يا معلم',
+];
 
 const PICKUP_COLOUR = 0xffcf4d;
 const DROP_COLOUR = 0x54e08a;
@@ -132,6 +149,10 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   let trips = 0;
   let boardTimer = 0;
   let waitingSeconds = 0;
+  let tripStartMs = 0;
+  let card: TripCard | null = null;
+  let cardFor = 0;
+  let cardId = 0;
 
   // A shift has to survive a page reload, so the wallet lives in localStorage.
   const save = () => {
@@ -189,6 +210,8 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     pulseMat.opacity = 0.4 * (1 - cycle);
     passenger.update(dt, 0, 0);
     messageFor = Math.max(0, messageFor - dt);
+    cardFor = Math.max(0, cardFor - dt);
+    if (cardFor <= 0) card = null;
 
     const toHere = Math.hypot(taxi.x - here.x, taxi.z - here.z);
     const toDest = Math.hypot(taxi.x - destination.x, taxi.z - destination.z);
@@ -222,6 +245,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
         state = 'onboard';
         tripMetres = 0;
         waitingSeconds = 0;
+        tripStartMs = performance.now();
         lastX = taxi.x;
         lastZ = taxi.z;
         place(destination, DROP_COLOUR);
@@ -250,6 +274,20 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
         message = tip > 0 ? `وصلت — ${fare} جنيه + ${tip} بقشيش` : `وصلت — ${fare} جنيه`;
         messageFor = 5;
         markerGroup.visible = false;
+        // the rider rates the ride: standing about for too long costs stars
+        const elapsed = Math.max(1, (performance.now() - tripStartMs) / 1000);
+        const idleShare = waitingSeconds / elapsed;
+        const rating = idleShare > 0.5 ? 3 : idleShare > 0.25 ? 4 : 5;
+        cardId += 1;
+        card = {
+          id: cardId,
+          fare,
+          tip,
+          metres: Math.round(tripMetres),
+          rating,
+          line: CLOSING_LINES[Math.floor(Math.random() * CLOSING_LINES.length)],
+        };
+        cardFor = 6;
       }
     } else if (messageFor <= 0) {
       state = 'waiting';
@@ -266,7 +304,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     else if (state === 'waiting' && toHere < 30) prompt = 'فيه راكب مستني — اقف جنبه';
     else if (state === 'onboard') prompt = 'خد الراكب للعلامة الخضرا';
 
-    return { prompt, money, state, trips, metres: Math.round(tripMetres) };
+    return { prompt, money, state, trips, metres: Math.round(tripMetres), card };
   };
 
   return {
