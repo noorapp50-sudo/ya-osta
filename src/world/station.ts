@@ -25,12 +25,10 @@ export function createStation(x: number, z: number, rotation = 0): Station {
     emissiveIntensity: 0.55,
   });
   // the canopy underside would otherwise read as a dark slab from the road
-  const soffit = new THREE.MeshStandardMaterial({
-    color: 0xf2efe6,
-    roughness: 0.8,
-    emissive: 0xffeec6,
-    emissiveIntensity: 0.5,
-  });
+  // the underside of a canopy is lit by its own lamps: an unlit standard
+  // material reads as a brown slab from the forecourt, so this one ignores
+  // lighting and stays the colour of painted steel
+  const soffit = new THREE.MeshBasicMaterial({ color: 0xeee9dc });
 
   const add = (
     geo: THREE.BufferGeometry,
