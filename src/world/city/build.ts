@@ -654,7 +654,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       mesh.setMatrixAt(i, m);
     };
 
-    chunked(shops, unit, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, emissive: 0xffc074, emissiveIntensity: 0.5, roughness: 0.9 }), (sp, mesh, i) => {
+    chunked(shops, unit, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, emissive: 0xffc074, emissiveIntensity: 0.8, roughness: 0.9 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0.01, 0, 1.45, sp.w * 0.84, 2.85, 0.1);
     });
     chunked(
@@ -668,7 +668,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     chunked(
       shops,
       unit,
-      new THREE.MeshStandardMaterial({ color: 0x1d2c33, roughness: 0.12, metalness: 0.55 }),
+      new THREE.MeshStandardMaterial({ color: 0x2c3d44, roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.55 }),
       (sp, mesh, i) => {
         place(mesh, i, sp, 0.15, sp.w * 0.21, 1.3, sp.w * 0.36, 2.35, 0.07);
       },
@@ -693,7 +693,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.6 });
       const mine = shops.filter((sp) => sp.k % names.length === k);
       signMeshes[k].meshes = chunked(mine, unit, mat, (sp, mesh, i) => {
-        place(mesh, i, sp, 0.2, 0, 3.78, sp.w * 0.82, 0.74, 0.14);
+        place(mesh, i, sp, 0.2, 0, 3.86, sp.w * 0.72, sp.w * 0.18, 0.14);
       });
     }
 
