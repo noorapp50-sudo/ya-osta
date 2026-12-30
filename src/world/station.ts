@@ -29,7 +29,7 @@ export function createStation(x: number, z: number, rotation = 0): Station {
     color: 0xf2efe6,
     roughness: 0.8,
     emissive: 0xffeec6,
-    emissiveIntensity: 0.22,
+    emissiveIntensity: 0.5,
   });
 
   const add = (
@@ -65,6 +65,13 @@ export function createStation(x: number, z: number, rotation = 0): Station {
     for (const lz of [-2.6, 2.6]) {
       add(new THREE.BoxGeometry(1.5, 0.1, 0.5), glow, lx, 4.34, lz);
     }
+  }
+  // the lamps under the canopy actually light it: without a source of their
+  // own the soffit read as a dark slab from the forecourt
+  for (const lx of [-4.2, 4.2]) {
+    const bulb = new THREE.PointLight(0xffe6b0, 26, 18, 2);
+    bulb.position.set(lx, 4.1, 0);
+    group.add(bulb);
   }
   // pumps
   for (const px of [-3.4, 3.4]) {
