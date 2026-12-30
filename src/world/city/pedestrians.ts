@@ -269,7 +269,9 @@ export function createPedestrians(city: City): PedestrianField {
       // pavement, not the carriageway: the kerb is at width/2, the walk is
       // 1.6 m behind it
       // pavement centre, clear of the kerb where cars park
-      const offset = road.width / 2 + 0.95 + (w.girth - 1.0) * 1.2;
+      // a walker belongs on the pavement: the kerb plus a body's width, never
+      // inside the lane where the taxis are
+      const offset = road.width / 2 + 1.45 + (w.girth - 1.0) * 0.9;
       pos.set(a.x + dx * w.t + nx * offset * w.side, 0.16, a.z + dz * w.t + nz * offset * w.side);
       const away = pos.distanceTo(focus) > VISIBLE_RANGE;
       const bob = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.018;
@@ -285,7 +287,7 @@ export function createPedestrians(city: City): PedestrianField {
       hairMesh.setMatrixAt(i, matrix);
       // the step: each leg swings about the hip, the foot follows its leg, and
       // a walker standing still keeps both feet planted
-      const gait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.5;
+      const gait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.26;
       const lift = 0.9;
       for (let k = 0; k < 4; k++) {
         const side = k < 2 ? 1 : -1;

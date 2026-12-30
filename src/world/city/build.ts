@@ -309,7 +309,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         new THREE.BoxGeometry(1.7, 0.1, 3.9).translate(0, 0.47, 0),
         new THREE.BoxGeometry(1.7, 0.1, 1.08).rotateX(0.05).translate(0, 0.99, 1.5),
         new THREE.BoxGeometry(1.7, 0.11, 0.88).translate(0, 0.99, -1.64),
-        new THREE.BoxGeometry(1.64, 0.1, 1.78).translate(0, 1.44, -0.05),
+        new THREE.BoxGeometry(1.64, 0.09, 1.78).translate(0, 1.43, -0.05),
+        // a crown and drip rails: a flat dark top is a table top
+        new THREE.BoxGeometry(1.4, 0.05, 1.5).translate(0, 1.48, -0.05),
+        new THREE.BoxGeometry(0.06, 0.05, 1.8).translate(-0.81, 1.4, -0.05),
+        new THREE.BoxGeometry(0.06, 0.05, 1.8).translate(0.81, 1.4, -0.05),
         new THREE.BoxGeometry(1.6, 0.06, 0.34).rotateX(-0.62).translate(0, 1.24, 0.9),
         new THREE.BoxGeometry(1.6, 0.06, 0.3).rotateX(0.66).translate(0, 1.24, -0.98),
         // B-pillar, so the glass is two windows and not one dark band
@@ -857,7 +861,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       ],
       false,
     ) ?? new THREE.BoxGeometry(2.5, 0.95, 0.05);
-    const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0xcfc7b6, roughness: 0.92 }), balconies.length);
+    const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0xb5aa96, roughness: 0.92 }), balconies.length);
     const rails = new THREE.InstancedMesh(railGeo, new THREE.MeshStandardMaterial({ color: 0x8f9a92, roughness: 0.7, metalness: 0.25 }), balconies.length);
     const clothList = balconies.filter((b) => b.laundry);
     const clothGeo = new THREE.BoxGeometry(0.42, 0.62, 0.03);
@@ -901,7 +905,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const bodyGeo = new THREE.CylinderGeometry(0.82, 0.88, 1.95, 6).translate(0, 0.98, 0);
     const lidGeo = new THREE.CylinderGeometry(0.44, 0.6, 0.3, 6).translate(0, 2.1, 0);
     const dark = new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.75 });
-    const pale = new THREE.MeshStandardMaterial({ color: 0xd7d3c6, roughness: 0.8 });
+    const pale = new THREE.MeshStandardMaterial({ color: 0xb9b5a8, roughness: 0.85 });
     const lidMat = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.8 });
     const darkList = tanks.filter((t) => t.dark);
     const paleList = tanks.filter((t) => !t.dark);
@@ -1247,7 +1251,15 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
     batchAdd(openShops, 'recessCeil', unit, 0x6f6656, (sp, out) => out.copy(placeM(sp, -1.22, 0, 3.24, sp.w, 0.14, 2.5)));
     batchAdd(openShops, 'recessSoffit', unit, 0xbdb4a2, (sp, out) => out.copy(placeM(sp, -0.1, 0, 3.32, sp.w, 0.12, 0.5)));
-    batchAdd(openShops, 'recessFloor', unit, 0x4c4640, (sp, out) => out.copy(placeM(sp, -1.22, 0, 0.05, sp.w * 0.96, 0.1, 2.5)));
+    batchAdd(openShops, 'recessFloor', unit, 0x6d6156, (sp, out) => out.copy(placeM(sp, -1.22, 0, 0.05, sp.w * 0.96, 0.1, 2.5)));
+    // a shop is not shelves alone: someone stands behind the counter, there is
+    // a clock and a framed notice on the wall, and the floor is tiled
+    batchAdd(openShops, 'tile', unit, 0x8a8074, (sp, out) => out.copy(placeM(sp, -1.22, 0, 0.11, sp.w * 0.9, 0.02, 2.3)));
+    batchAdd(openShops, 'clock', new THREE.CylinderGeometry(0.16, 0.16, 0.05, 12).rotateX(Math.PI / 2), 0xe6e2d6, (sp, out) => out.copy(placeM(sp, -2.36, sp.w * 0.18, 2.5, 1, 1, 1)));
+    batchAdd(openShops, 'poster', unit, 0xd8cfb4, (sp, out) => out.copy(placeM(sp, -2.37, -sp.w * 0.22, 1.9, 0.5, 0.7, 0.02)));
+    const keeperCols = [0x3f5a6b, 0x8a6f5a, 0x9a8f6a, 0x6d7f5e, 0x7a4a4a, 0xdad3c4];
+    batchAdd(openShops, 'keeperBody', new THREE.CylinderGeometry(0.17, 0.2, 0.7, 8), (sp) => keeperCols[sp.k % keeperCols.length], (sp, out) => out.copy(placeM(sp, -2.05, -sp.w * 0.1, 1.0, 1, 1, 1)));
+    batchAdd(openShops, 'keeperHead', new THREE.SphereGeometry(0.115, 10, 8), 0xa9744f, (sp, out) => out.copy(placeM(sp, -2.05, -sp.w * 0.1, 1.45, 1, 1, 1)));
     // a warm strip light on the ceiling of the recess
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 3.6, roughness: 0.6 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.1, 0, 3.12, sp.w * 0.6, 0.08, 0.34);
@@ -1376,8 +1388,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // the band above the signs was a bare strip of plaster the length of the
     // block: a moulding, a row of vent grilles and a small plaque break it
     batchAdd(shops, 'moulding', unit, 0x9c9382, (sp, out) => out.copy(placeM(sp, 0.12, 0, 4.86, sp.w, 0.12, 0.12)));
-    batchAdd(shops, 'vent', unit, 0x6b6f72, (sp, out) => out.copy(placeM(sp, 0.1, -sp.w * 0.24, 5.15, 0.46, 0.3, 0.1)));
-    batchAdd(shops.filter((sp) => sp.k % 3 === 0), 'wallPlaque', unit, 0xb8ae97, (sp, out) => out.copy(placeM(sp, 0.1, sp.w * 0.18, 5.15, 0.66, 0.36, 0.04)));
+    batchAdd(shops.filter((sp) => sp.k % 5 === 0), 'vent', unit, 0x8e8878, (sp, out) => out.copy(placeM(sp, 0.04, -sp.w * 0.24, 5.1, 0.44, 0.28, 0.05)));
     buildBatches(plasterMat, 'plaster');
     buildBatches(new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), 'shutter');
     buildBatches(valMat, 'valance');
