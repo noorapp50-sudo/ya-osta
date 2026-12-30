@@ -214,14 +214,14 @@ async function boot(): Promise<void> {
           copy.geometry = baked;
           meshes.push(copy);
         });
-        const specs = cityBuildings.filter((b) => b.style === 0);
+        const specs = cityBuildings;
         if (!specs.length) return;
         // Level of detail: the detailed model is instanced only for the buildings
         // nearest the camera. Those same buildings are dropped from the textured
         // box tier, so the two tiers never overlap and nothing is drawn twice.
-        const CAP = 48;
-        const NEAR = 160;
-        const boxMesh = cityVisual?.styleMeshes[0];
+        const CAP = 40;
+        const NEAR = 170;
+        const styleMeshes = cityVisual?.styleMeshes ?? {};
         const boxColour = new THREE.Color();
         const insts: THREE.InstancedMesh[] = [];
         for (const mesh of meshes) {
@@ -290,21 +290,23 @@ async function boot(): Promise<void> {
             inst.instanceMatrix.needsUpdate = true;
             if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
           }
-          if (boxMesh) {
+          // every style's box tier drops the buildings that are drawn in detail
+          for (const key of Object.keys(styleMeshes)) {
+            const mesh = styleMeshes[Number(key)];
             let far = 0;
             for (const spec of specs) {
-              if (near.has(spec)) continue;
+              if (spec.style !== Number(key) || near.has(spec)) continue;
               pos.set(spec.x, 0, spec.z);
               q.setFromAxisAngle(up, spec.rotation);
               scale.set(spec.width, spec.height, spec.depth);
               m.compose(pos, q, scale);
-              boxMesh.setMatrixAt(far, m);
-              boxMesh.setColorAt(far, boxColour.set(spec.colour));
+              mesh.setMatrixAt(far, m);
+              mesh.setColorAt(far, boxColour.set(spec.colour));
               far++;
             }
-            boxMesh.count = far;
-            boxMesh.instanceMatrix.needsUpdate = true;
-            if (boxMesh.instanceColor) boxMesh.instanceColor.needsUpdate = true;
+            mesh.count = far;
+            mesh.instanceMatrix.needsUpdate = true;
+            if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
           }
         };
         (window as unknown as { __ASSET__: unknown }).__ASSET__ = { model: 'residential.glb', meshes: meshes.length, cap: CAP, near: NEAR };
