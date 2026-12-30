@@ -31,10 +31,10 @@ def material(name, colour, roughness=0.85, metallic=0.0, emission=None, alpha=1.
     return mat
 
 
-plaster = material('plaster', (0.86, 0.80, 0.68), 0.92)
-plaster_dark = material('plaster_dark', (0.70, 0.63, 0.51), 0.9)
-concrete = material('concrete', (0.62, 0.60, 0.57), 0.95)
-glass = material('glass', (0.55, 0.66, 0.72), 0.10, 0.20)
+plaster = material('plaster', (0.66, 0.60, 0.49), 0.95)
+plaster_dark = material('plaster_dark', (0.52, 0.47, 0.38), 0.92)
+concrete = material('concrete', (0.50, 0.48, 0.44), 0.95)
+glass = material('glass', (0.30, 0.38, 0.44), 0.10, 0.25)
 glass_lit = material('glass_lit', (0.95, 0.80, 0.52), 0.2, 0.0, (1.0, 0.78, 0.45))
 metal = material('metal', (0.52, 0.55, 0.58), 0.35, 0.85)
 wood = material('wood', (0.34, 0.22, 0.12), 0.7)
@@ -124,11 +124,17 @@ for f in range(2, FLOORS):
     z = f * FLOOR_H
     for i in (-1, 1):
         x = i * 3.9
-        box(f'balcony_{f}_{i}', (4.2, 1.5, 0.16), (x, D / 2 + 0.75, z + 0.12), concrete)
-        box(f'rail_top_{f}_{i}', (4.2, 0.1, 0.1), (x, D / 2 + 1.45, z + 1.15), metal)
-        box(f'rail_bot_{f}_{i}', (4.2, 0.08, 0.08), (x, D / 2 + 1.45, z + 0.3), metal)
-        for k in range(6):
-            box(f'rail_bar_{f}_{i}_{k}', (0.05, 0.05, 0.85), (x - 1.9 + k * 0.76, D / 2 + 1.45, z + 0.72), metal)
+        # slab with real thickness, a solid balustrade and a metal handrail
+        box(f'balcony_{f}_{i}', (4.2, 1.5, 0.26), (x, D / 2 + 0.75, z + 0.13), concrete)
+        box(f'balc_under_{f}_{i}', (4.0, 1.3, 0.06), (x, D / 2 + 0.75, z - 0.02), plaster_dark)
+        box(f'balc_front_{f}_{i}', (4.2, 0.14, 0.95), (x, D / 2 + 1.44, z + 0.6), plaster)
+        box(f'balc_side_l_{f}_{i}', (0.14, 1.4, 0.95), (x - 2.03, D / 2 + 0.75, z + 0.6), plaster)
+        box(f'balc_side_r_{f}_{i}', (0.14, 1.4, 0.95), (x + 2.03, D / 2 + 0.75, z + 0.6), plaster)
+        box(f'rail_top_{f}_{i}', (4.34, 0.18, 0.1), (x, D / 2 + 1.44, z + 1.12), metal)
+        box(f'rail_side_l_{f}_{i}', (0.18, 1.44, 0.1), (x - 2.03, D / 2 + 0.75, z + 1.12), metal)
+        box(f'rail_side_r_{f}_{i}', (0.18, 1.44, 0.1), (x + 2.03, D / 2 + 0.75, z + 1.12), metal)
+        for k in range(5):
+            box(f'balc_slot_{f}_{i}_{k}', (0.34, 0.06, 0.34), (x - 1.5 + k * 0.75, D / 2 + 1.52, z + 0.62), plaster_dark)
 
 # ---- AC units ----------------------------------------------------------
 for f in range(1, FLOORS):
