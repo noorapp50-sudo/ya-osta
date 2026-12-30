@@ -5,6 +5,7 @@
 - Deterministic city generator (`src/world/city/generator.ts`): 18×18 intersection grid, 2.5 km across, 8 districts (corniche, downtown, popular, market, university, compound, port, ring), avenues/streets/alleys, ~1,240 buildings, street props. Same seed, same city; 10 seeds validated as fully connected in `sim/city-test.ts`.
 - Instanced city renderer (`src/world/city/build.ts`): roads, kerbs, lane markings, five building styles with procedural facades, palms, kiosks, sea; one static collider per building.
 - Minimap with the road graph and a heading marker.
+- Ground-floor shop fronts, coloured awnings and rooftop water tanks on the city buildings.
 - World switch: `?world=city` (default) or `?world=track`, plus `?seed=`.
 - Fixes: sky dome follows the camera (it clipped at the city edges), kerbs no longer cut across junctions.
 
