@@ -222,7 +222,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const parkBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), parkSpots.length);
     const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
     const parkFrontMesh = new THREE.InstancedMesh(parkFront, new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b0, emissiveIntensity: 0.5, roughness: 0.25 }), parkSpots.length);
-    const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0xb8332a, emissive: 0x8a1d16, emissiveIntensity: 0.45, roughness: 0.4 }), parkSpots.length);
+    const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0x8f221c, emissive: 0x5c100c, emissiveIntensity: 0.3, roughness: 0.45 }), parkSpots.length);
     parkSpots.forEach((sp, i) => {
       e.set(0, sp.ry, 0);
       q.setFromEuler(e);
@@ -261,7 +261,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   group.add(roadInstances);
 
   // ---- kerbs and lane markings -----------------------------------------
-  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xb0ab9c, roughness: 0.9 });
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0x9c978a, roughness: 0.9 });
   const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
   kerbGeo.translate(0, 0.5, 0);
   const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, city.roads.length * 2);
