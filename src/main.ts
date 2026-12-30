@@ -250,6 +250,9 @@ async function boot(): Promise<void> {
   let signals: import('./world/city/lights').SignalField | null = null;
   let fare: import('./game/fare').FareSystem | null = null;
   let farePrompt = '';
+  let lastPlanarSpeed = 0;
+  let harshCount = 0;
+  let boardShot = 0;
   let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
   let cityCell = 150;
   let citySize = 0;
@@ -696,7 +699,11 @@ async function boot(): Promise<void> {
       bodyPos.set(t.x, t.y, t.z);
       bodyQuat.set(r.x, r.y, r.z, r.w);
       const v = vehicle.body.linvel();
-      const fareState = fare ? fare.update(frameDt, { x: t.x, z: t.z, speed: Math.hypot(v.x, v.z) }) : null;
+      // a harsh stop is a drop of speed faster than 9 m/s²: the rider feels it
+      const planarSpeed = Math.hypot(v.x, v.z);
+      if (planarSpeed > 5 && (lastPlanarSpeed - planarSpeed) / Math.max(frameDt, 1e-3) > 9) harshCount += 1;
+      lastPlanarSpeed = planarSpeed;
+      const fareState = fare ? fare.update(frameDt, { x: t.x, z: t.z, speed: planarSpeed, harsh: harshCount }) : null;
       farePrompt = fareState && fareState.prompt ? fareState.prompt : '';
       if (fareState && fareState.card && fareState.card.id !== shownCard && tripCard) {
         shownCard = fareState.card.id;
@@ -714,7 +721,19 @@ async function boot(): Promise<void> {
       const av = vehicle.body.angvel();
       const speed = Math.hypot(v.x, v.z);
       const freeCam = (window as unknown as { __FREECAM__?: { x: number; y: number; z: number; tx: number; ty: number; tz: number } }).__FREECAM__;
-      if (freeCam) {
+      // a short cut on the passenger getting in, then straight back to the cab
+      const boarding = fareState?.state === 'boarding' ? fare?.passengerAt() : null;
+      if (boarding && boardShot <= 0 && !freeCam) boardShot = 1.6;
+      boardShot = Math.max(0, boardShot - frameDt);
+      if (boardShot > 0 && boarding) {
+        const dx = boarding.x - t.x;
+        const dz = boarding.z - t.z;
+        const len = Math.hypot(dx, dz) || 1;
+        const ux = dx / len;
+        const uz = dz / len;
+        camera.position.set(boarding.x - ux * 2.6 - uz * 3.4, 1.95, boarding.z - uz * 2.6 + ux * 3.4);
+        camera.lookAt(boarding.x, 1.15, boarding.z);
+      } else if (freeCam) {
         camera.position.set(freeCam.x, freeCam.y, freeCam.z);
         camera.lookAt(freeCam.tx, freeCam.ty, freeCam.tz);
       } else if (mode === 'driving') {

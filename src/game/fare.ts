@@ -27,10 +27,12 @@ export interface FareUpdate {
 
 export interface FareSystem {
   group: THREE.Group;
-  update(dt: number, taxi: { x: number; z: number; speed: number }): FareUpdate;
+  update(dt: number, taxi: { x: number; z: number; speed: number; harsh?: number }): FareUpdate;
   readonly money: number;
   readonly trips: number;
   points(): { state: FareState; here: KerbPoint; destination: KerbPoint };
+  /** where the waiting passenger is standing right now, for the boarding shot */
+  passengerAt(): { x: number; z: number } | null;
 }
 
 const PICKUP_RADIUS = 8;
@@ -41,11 +43,17 @@ const MIN_FARE = 8;
 const WAIT_PER_MIN = 2;
 const SAVE_KEY = 'yaosta.save.v1';
 
-const CLOSING_LINES = [
+const HAPPY_LINES = [
   'شكرًا يا أسطى، ربنا يخليك',
   'تسلم إيدك، الطريق كان حلو',
   'أنا نازل هنا، شكرًا',
   'ربنا يكرمك يا معلم',
+];
+
+const COOL_LINES = [
+  'وصلت، شكرًا… بس الفرامل كانت قوية',
+  'أه، وصلنا. على مهلك في المرة الجاية',
+  'ماشي، شكرًا. الطريق كان تعبان شوية',
 ];
 
 const PICKUP_COLOUR = 0xffcf4d;
@@ -154,6 +162,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   let boardTimer = 0;
   let waitingSeconds = 0;
   let tripStartMs = 0;
+  let harshAtStart = 0;
   let card: TripCard | null = null;
   let cardFor = 0;
   let cardId = 0;
@@ -203,7 +212,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   };
   place(here, PICKUP_COLOUR);
 
-  const update = (dt: number, taxi: { x: number; z: number; speed: number }): FareUpdate => {
+  const update = (dt: number, taxi: { x: number; z: number; speed: number; harsh?: number }): FareUpdate => {
     bob += dt;
     pulseAge += dt;
     cone.position.y = 2.2 + Math.sin(bob * 2.2) * 0.12;
@@ -250,6 +259,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
         tripMetres = 0;
         waitingSeconds = 0;
         tripStartMs = performance.now();
+        harshAtStart = taxi.harsh ?? 0;
         lastX = taxi.x;
         lastZ = taxi.z;
         place(destination, DROP_COLOUR);
@@ -282,7 +292,13 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
         // the rider rates the ride: standing about for too long costs stars
         const elapsed = Math.max(1, (performance.now() - tripStartMs) / 1000);
         const idleShare = waitingSeconds / elapsed;
-        const rating = idleShare > 0.5 ? 3 : idleShare > 0.25 ? 4 : 5;
+        const harshEvents = Math.max(0, (taxi.harsh ?? 0) - harshAtStart);
+        // a rider is a critic: standing about or slamming the brakes costs stars
+        let rating = 5;
+        if (idleShare > 0.25) rating -= 1;
+        if (harshEvents >= 3) rating -= 1;
+        if (harshEvents >= 6) rating -= 1;
+        rating = Math.max(2, rating);
         cardId += 1;
         card = {
           id: cardId,
@@ -290,7 +306,10 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
           tip,
           metres: Math.round(tripMetres),
           rating,
-          line: CLOSING_LINES[Math.floor(Math.random() * CLOSING_LINES.length)],
+          line:
+            rating >= 5
+              ? HAPPY_LINES[Math.floor(Math.random() * HAPPY_LINES.length)]
+              : COOL_LINES[Math.floor(Math.random() * COOL_LINES.length)],
         };
         cardFor = 6;
       }
@@ -323,6 +342,9 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     },
     points() {
       return { state, here, destination };
+    },
+    passengerAt() {
+      return state === 'boarding' ? { x: passenger.root.position.x, z: passenger.root.position.z } : null;
     },
   };
 }
