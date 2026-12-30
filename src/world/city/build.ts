@@ -880,7 +880,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
             y: f * 3.1 + 0.55,
             z: b.z + outZ * along + dir.z * (runDepth / 2 + 0.42),
             ry,
-            laundry: Math.random() < 0.4,
+            laundry: Math.random() < 0.28,
           });
         }
       }
@@ -2017,8 +2017,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const soil = new THREE.BoxGeometry(1.5, 0.07, 0.58).translate(0, 0.55, 0);
     const shrub = mergeGeometries(
       [
-        new THREE.SphereGeometry(0.36, 9, 7).scale(1.35, 1, 1).translate(0, 0.84, 0),
-        new THREE.SphereGeometry(0.24, 8, 6).translate(0.44, 0.76, -0.07),
+        // low planting, not a ball: a flat wide clump with a second clump
+        new THREE.SphereGeometry(0.36, 9, 7).scale(1.5, 0.62, 1.2).translate(0, 0.66, 0),
+        new THREE.SphereGeometry(0.26, 8, 6).scale(1.2, 0.7, 1.1).translate(0.42, 0.62, -0.06),
       ],
       false,
     ) ?? new THREE.SphereGeometry(0.34, 12, 9).translate(0, 0.86, 0);
@@ -2042,8 +2043,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.CylinderGeometry(0.16, 0.2, 2.7, 8).translate(0, 1.35, 0);
     const canopy = mergeGeometries(
       [
-        new THREE.SphereGeometry(1.3, 9, 7).scale(1.15, 1, 1.05).translate(0, 4.0, 0),
-        new THREE.SphereGeometry(0.9, 8, 6).translate(-0.75, 3.5, 0.25),
+        // three clumps of different sizes, not one ball: a street tree reads by
+        // a broken outline, and the trunk already carries two branches
+        new THREE.SphereGeometry(1.15, 9, 7).scale(1.2, 0.95, 1.05).translate(0, 3.95, 0),
+        new THREE.SphereGeometry(0.82, 8, 6).translate(-0.8, 3.5, 0.28),
+        new THREE.SphereGeometry(0.62, 8, 6).translate(0.72, 3.85, -0.34),
       ],
       false,
     ) ?? new THREE.SphereGeometry(1.25, 12, 10).translate(0, 4.0, 0);
