@@ -199,6 +199,52 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(inst);
   }
 
+  // ---- ground-floor shops, awnings and rooftop tanks --------------------
+  const shopBuildings = city.buildings.filter((b) => b.hasShop);
+  if (shopBuildings.length) {
+    const shopMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.6, metalness: 0.1 });
+    const shops = new THREE.InstancedMesh(boxGeo, shopMat, shopBuildings.length);
+    const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 });
+    const awnings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), awningMat, shopBuildings.length);
+    const awningColours = [0xc0392b, 0x1f6f8b, 0x2e7d4f, 0xd4a017, 0x8e44ad, 0xb03a2e];
+    shopBuildings.forEach((spec, i) => {
+      pos.set(spec.x, 0, spec.z);
+      e.set(0, 0, 0);
+      q.setFromEuler(e);
+      scale.set(spec.width * 1.01, 3.4, spec.depth * 1.01);
+      m.compose(pos, q, scale);
+      shops.setMatrixAt(i, m);
+      shops.setColorAt(i, new THREE.Color(0x2b2b2f));
+
+      pos.set(spec.x, 3.5, spec.z - spec.depth / 2 - 0.7);
+      scale.set(spec.width * 0.85, 0.14, 1.6);
+      m.compose(pos, q, scale);
+      awnings.setMatrixAt(i, m);
+      awnings.setColorAt(i, new THREE.Color(awningColours[i % awningColours.length]));
+    });
+    if (shops.instanceColor) shops.instanceColor.needsUpdate = true;
+    if (awnings.instanceColor) awnings.instanceColor.needsUpdate = true;
+    shops.receiveShadow = true;
+    awnings.castShadow = true;
+    group.add(shops, awnings);
+  }
+
+  const tanks = city.buildings.filter((b) => b.height > 9 && (b.x + b.z) % 3 < 1.4);
+  if (tanks.length) {
+    const tankMat = new THREE.MeshStandardMaterial({ color: 0xdfe3e6, roughness: 0.5, metalness: 0.35 });
+    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.8, 0.8, 1.5, 8), tankMat, tanks.length);
+    tanks.forEach((spec, i) => {
+      pos.set(spec.x + spec.width * 0.22, spec.height + 0.75, spec.z - spec.depth * 0.2);
+      e.set(0, 0, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      inst.setMatrixAt(i, m);
+    });
+    inst.castShadow = true;
+    group.add(inst);
+  }
+
   // ---- props ------------------------------------------------------------
   const palms = city.props.filter((p) => p.kind === 'palm');
   if (palms.length) {
