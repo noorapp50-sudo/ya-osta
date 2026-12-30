@@ -1354,7 +1354,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.castShadow = true;
+      mesh.castShadow = false;
       mesh.receiveShadow = true;
       group.add(mesh);
     };

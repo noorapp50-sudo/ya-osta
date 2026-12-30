@@ -126,7 +126,7 @@ export function createPedestrians(city: City): PedestrianField {
     const mat = new THREE.MeshStandardMaterial({ roughness: rough });
     const inst = new THREE.InstancedMesh(geo, mat, COUNT);
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    inst.castShadow = true;
+    inst.castShadow = false;
     inst.frustumCulled = false;
     group.add(inst);
     return inst;
