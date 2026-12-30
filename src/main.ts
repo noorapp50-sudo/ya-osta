@@ -24,7 +24,7 @@ function setProgress(percent: number, text: string): void {
   if (label) label.textContent = text;
 }
 
-function buildSky(scene: THREE.Scene): void {
+function buildSky(scene: THREE.Scene): THREE.Mesh {
   const skyGeo = new THREE.SphereGeometry(1800, 32, 20);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -62,7 +62,9 @@ function buildSky(scene: THREE.Scene): void {
   });
   const sky = new THREE.Mesh(skyGeo, skyMat);
   sky.frustumCulled = false;
+  sky.renderOrder = -1;
   scene.add(sky);
+  return sky;
 }
 
 function syncTaxi(taxi: TaxiVisual, vehicle: RaycastVehicle): void {
@@ -120,7 +122,7 @@ async function boot(): Promise<void> {
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xe4d4b2, 0.0011);
-  buildSky(scene);
+  const sky = buildSky(scene);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   const env = pmrem.fromScene(new RoomEnvironment(), 0.06).texture;
@@ -259,6 +261,9 @@ async function boot(): Promise<void> {
       const speed = Math.hypot(v.x, v.z);
       rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
 
+      // The dome follows the camera: a fixed dome leaves the camera outside it
+      // once the car drives to the far corner of a 2.5 km city.
+      sky.position.copy(camera.position);
       sun.position.set(t.x + 80, 52, t.z - 58);
       sun.target.position.set(t.x, 0, t.z);
 
