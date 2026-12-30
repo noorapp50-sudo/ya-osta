@@ -239,21 +239,21 @@ export function generateCity(params: CityParams): City {
 
       // street props on the block corners
       if (rng() < 0.55) {
-        props.push({ x: blockMinX + 2, z: blockMinZ + 2, rotation: rng() * Math.PI, kind: 'palm' });
+        props.push({ x: blockMinX - 1.5, z: blockMinZ - 1.5, rotation: rng() * Math.PI, kind: 'palm' });
       }
       if (rng() < 0.35) {
-        props.push({ x: blockMinX + blockW - 3, z: blockMinZ + 3, rotation: rng() * Math.PI, kind: 'kiosk' });
+        props.push({ x: blockMinX + blockW + 1.4, z: blockMinZ - 1.4, rotation: rng() * Math.PI, kind: 'kiosk' });
       }
       // electricity poles run along the block edge, bins and a fuul cart on the
       // pavement between them
       if (rng() < 0.6) {
-        props.push({ x: blockMinX + 1.4, z: blockMinZ + 1.4, rotation: rng() < 0.5 ? 0 : Math.PI / 2, kind: 'pole' });
+        props.push({ x: blockMinX - 1.5, z: blockMinZ - 1.5, rotation: rng() < 0.5 ? 0 : Math.PI / 2, kind: 'pole' });
       }
       if (rng() < 0.45) {
-        props.push({ x: blockMinX + blockW - 6, z: blockMinZ + 1.3, rotation: rng() * Math.PI, kind: 'bin' });
+        props.push({ x: blockMinX + blockW - 6, z: blockMinZ - 1.4, rotation: rng() * Math.PI, kind: 'bin' });
       }
       if (rng() < 0.22) {
-        props.push({ x: blockMinX + blockW * 0.5 + 4.5, z: blockMinZ + 2.0, rotation: rng() * Math.PI, kind: 'cart' });
+        props.push({ x: blockMinX + blockW * 0.5 + 4.5, z: blockMinZ - 1.6, rotation: rng() * Math.PI, kind: 'cart' });
       }
 
       // The pavement is only 2 m wide, so it has to earn its space: poles on a
@@ -281,10 +281,13 @@ export function generateCity(params: CityParams): City {
           }
         }
       };
-      edge(blockMinX + 1.3, blockMinZ + 1.3, true);
-      edge(blockMinX + 1.3, blockMinZ + blockD - 1.3, true);
-      edge(blockMinX + 1.3, blockMinZ + 1.3, false);
-      edge(blockMinX + blockW - 1.3, blockMinZ + 1.3, false);
+      // the pavement is OUTSIDE the block, between the building line and the
+      // kerb: props placed 1.3 m inside the block sat inside the buildings, so
+      // every kerb in the city looked empty
+      edge(blockMinX - 1.3, blockMinZ - 1.3, true);
+      edge(blockMinX - 1.3, blockMinZ + blockD + 1.3, true);
+      edge(blockMinX - 1.3, blockMinZ - 1.3, false);
+      edge(blockMinX + blockW + 1.3, blockMinZ - 1.3, false);
     }
   }
 
