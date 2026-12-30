@@ -312,19 +312,24 @@ async function boot(): Promise<void> {
     city.buildings = city.buildings.filter(
       (b) => Math.hypot(b.x - homePos.x, b.z - homePos.z) > 24,
     );
-    // a petrol station on the corner: clear the lots it needs first
+    // a petrol station on the corner: clear the lots it needs first.
+    // Clearance is measured to the building FOOTPRINT, not its centre: a 30 m
+    // block whose centre is 20 m away still leans over the forecourt and fills
+    // the sky behind it, which is what made the station read as a brown wall.
     const stationPos = { x: city.spawn.x + 48, z: city.spawn.z + 24 };
-    city.buildings = city.buildings.filter(
-      (b) => Math.hypot(b.x - stationPos.x, b.z - stationPos.z) > 17,
-    );
+    const clearAround = (pos: { x: number; z: number }, gap: number) => {
+      city.buildings = city.buildings.filter(
+        (b) => Math.hypot(b.x - pos.x, b.z - pos.z) - Math.hypot(b.width, b.depth) / 2 > gap,
+      );
+    };
+    clearAround(stationPos, 22);
     station = createStation(stationPos.x, stationPos.z, Math.PI / 2);
     scene.add(station.group);
     fuel = createFuel();
-    // the workshop sits on the opposite corner of the same block
+    // the workshop sits on the opposite corner of the same block, with the same
+    // footprint-aware clearance so the sky stays open where the player parks
     const garagePos = { x: city.spawn.x - 46, z: city.spawn.z + 22 };
-    city.buildings = city.buildings.filter(
-      (b) => Math.hypot(b.x - garagePos.x, b.z - garagePos.z) > 16,
-    );
+    clearAround(garagePos, 22);
     garage = createGarage(garagePos.x, garagePos.z, -Math.PI / 2);
     scene.add(garage.group);
     // a police checkpoint on the avenue a couple of blocks from home
