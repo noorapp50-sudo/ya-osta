@@ -184,6 +184,10 @@ function loadTaxiModel(taxi: TaxiVisual): void {
         };
       }
 
+      // The modelled body is built around its own ground plane; the primitive taxi
+      // keeps the chassis origin where the physics body sits, so drop the model to
+      // put its wheel arches on the wheels main.ts positions.
+      model.position.y = -0.66;
       taxi.shell.add(model);
       (window as unknown as { __TAXIMODEL__: unknown }).__TAXIMODEL__ = model;
     },
