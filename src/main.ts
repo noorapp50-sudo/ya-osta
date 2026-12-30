@@ -278,6 +278,11 @@ async function boot(): Promise<void> {
   const startOverlay = document.getElementById('start-overlay');
   const startButton = document.getElementById('start-button');
 
+  // The loading panel hands over to the start screen; the start screen is the
+  // only thing that can trigger audio, so it has to be clickable.
+  loading?.classList.add('hidden');
+  startOverlay?.classList.remove('hidden');
+
   const begin = () => {
     loading?.classList.add('hidden');
     startOverlay?.classList.add('hidden');
@@ -291,13 +296,8 @@ async function boot(): Promise<void> {
     begin();
   });
 
-  // The scene renders behind the menu so the start screen shows the live city.
+  // The scene renders behind the menu so the start screen shows the live track.
   loop.start();
-  setTimeout(() => {
-    if (startOverlay?.classList.contains('hidden')) return;
-    setProgress(100, 'جاهز');
-    loading?.classList.add('hidden');
-  }, 400);
 
   (window as unknown as { __YAOSTA__: unknown }).__YAOSTA__ = {
     vehicle,
