@@ -128,7 +128,8 @@ export function createStation(x: number, z: number, rotation = 0, apron = 0): St
   // price sign by the road
   add(new THREE.CylinderGeometry(0.17, 0.17, 6.2, 8), white, -9.2, 3.1, 5.4);
   add(new THREE.BoxGeometry(3.6, 1.3, 0.32), glow, -9.2, 6.5, 5.4);
-  add(new THREE.BoxGeometry(3.2, 0.9, 0.06), dark, -9.2, 6.5, 5.6);
+  // the backing goes BEHIND the lit face, so the price board reads from the road
+  add(new THREE.BoxGeometry(3.2, 0.9, 0.06), dark, -9.2, 6.5, 5.22);
 
   return { group, x, z, radius: 9 };
 }

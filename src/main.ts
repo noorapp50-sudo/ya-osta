@@ -347,24 +347,35 @@ async function boot(): Promise<void> {
         (b) => Math.hypot(b.x - pos.x, b.z - pos.z) - Math.hypot(b.width, b.depth) / 2 > gap,
       );
     };
-    // the frontage faces the nearest street and reaches it with real asphalt:
-    // a forecourt sitting in a paved square reads as an empty car park, not a
-    // petrol station on a road
-    const frontage = (pos: { x: number; z: number }, frontageHalf: number) => {
+    // the frontage sits on the nearest street, not in the middle of a block:
+    // a forecourt in a paved square reads as an empty car park, not a petrol
+    // station on a road, so the building is snapped to the kerb line and the
+    // last few metres out to it are laid as asphalt
+    const GAP_TO_KERB = 3;
+    const snapToRoad = (pos: { x: number; z: number }, frontageHalf: number) => {
       const road = nearestRoad(city, pos);
-      const apron = Math.max(3, road.dist - road.width / 2 - frontageHalf);
-      return { rotation: Math.atan2(road.nx, road.nz), apron };
+      const out = road.width / 2 + frontageHalf + GAP_TO_KERB;
+      return {
+        x: pos.x + road.nx * out,
+        z: pos.z + road.nz * out,
+        rotation: Math.atan2(road.nx, road.nz),
+        apron: GAP_TO_KERB,
+      };
     };
+    const stationFront = snapToRoad(stationPos, 6.5);
+    stationPos.x = stationFront.x;
+    stationPos.z = stationFront.z;
     clearAround(stationPos, 14);
-    const stationFront = frontage(stationPos, 6.5);
     station = createStation(stationPos.x, stationPos.z, stationFront.rotation, stationFront.apron);
     scene.add(station.group);
     fuel = createFuel();
     // the workshop sits on the opposite corner of the same block, with the same
     // footprint-aware clearance so the sky stays open where the player parks
     const garagePos = { x: city.spawn.x - 46, z: city.spawn.z + 22 };
+    const garageFront = snapToRoad(garagePos, 5.5);
+    garagePos.x = garageFront.x;
+    garagePos.z = garageFront.z;
     clearAround(garagePos, 14);
-    const garageFront = frontage(garagePos, 5.5);
     garage = createGarage(garagePos.x, garagePos.z, garageFront.rotation, garageFront.apron);
     scene.add(garage.group);
     // a police checkpoint on the avenue a couple of blocks from home
