@@ -592,8 +592,11 @@ async function boot(): Promise<void> {
   const lampField = (window as unknown as {
     __LAMPS__?: { poles: Array<{ x: number; z: number; r: number }>; material: THREE.MeshStandardMaterial };
   }).__LAMPS__;
+  // a phone gets fewer: each point light is a per-fragment cost on every
+  // surface in the scene, and forward rendering pays it everywhere
+  const LAMP_LIGHT_COUNT = coarse ? 3 : 6;
   const lampLights: THREE.PointLight[] = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < LAMP_LIGHT_COUNT; i++) {
     const light = new THREE.PointLight(0xffcf92, 0, 22, 2);
     light.castShadow = false;
     scene.add(light);
