@@ -1376,19 +1376,20 @@ async function boot(): Promise<void> {
         // the chase camera must not end up inside a wall or inside the cab:
         // pull it in along the boom, never closer than 2.6 m from the car
         {
-          const toCam = new THREE.Vector3().subVectors(camera.position, bodyPos);
-          toCam.y = 0;
+          const pivot = new THREE.Vector3(bodyPos.x, bodyPos.y + 1.2, bodyPos.z);
+          const toCam = new THREE.Vector3().subVectors(camera.position, pivot);
           const boomLen = toCam.length();
-          if (boomLen > 2.8) {
+          if (boomLen > 2.4) {
             toCam.normalize();
             const boomRay = new RAPIER.Ray(
-              { x: bodyPos.x, y: bodyPos.y + 1.1, z: bodyPos.z },
-              { x: toCam.x, y: 0, z: toCam.z },
+              { x: pivot.x, y: pivot.y, z: pivot.z },
+              { x: toCam.x, y: toCam.y, z: toCam.z },
             );
             const boomHit = world.castRay(boomRay, boomLen, true, undefined, undefined, undefined, vehicle.body);
             if (boomHit && boomHit.timeOfImpact < boomLen) {
-              const keep = Math.max(2.6, boomHit.timeOfImpact - 0.35);
-              camera.position.set(bodyPos.x + toCam.x * keep, camera.position.y, bodyPos.z + toCam.z * keep);
+              // awnings and ceilings count, not just walls: the boom is 3D now
+              const keep = Math.max(1.9, boomHit.timeOfImpact - 0.3);
+              camera.position.copy(pivot).addScaledVector(toCam, keep);
             }
           }
         }
@@ -1446,12 +1447,17 @@ async function boot(): Promise<void> {
         } else {
           hero.setVisible(true);
         // keep the on-foot camera out of walls: shorten the boom on a hit
-        const boomDir = new THREE.Vector3(Math.sin(heroHeading), 0, Math.cos(heroHeading)).multiplyScalar(-1);
-        const ray = new RAPIER.Ray({ x: eye.x, y: eye.y, z: eye.z }, { x: boomDir.x, y: 0.12, z: boomDir.z });
+        const want = 4.2;
+        const back = new THREE.Vector3(Math.sin(heroHeading), 0, Math.cos(heroHeading)).multiplyScalar(-1);
+        const target = eye.clone().add(back).add(new THREE.Vector3(0, 0.75, 0));
+        const dir = target.sub(eye);
+        const len = dir.length();
+        dir.divideScalar(len || 1);
+        const ray = new RAPIER.Ray({ x: eye.x, y: eye.y, z: eye.z }, { x: dir.x, y: dir.y, z: dir.z });
         // the ray starts inside the hero's own capsule, so skip it and the taxi:
         // without that it hits at zero distance and glues the camera to the head
-        const hit = world.castRay(ray, 4.2, true, undefined, undefined, heroBody.body.collider(0), vehicle.body);
-        const boom = hit ? Math.max(1.1, hit.timeOfImpact - 0.25) : 4.2;
+        const hit = world.castRay(ray, len, true, undefined, undefined, heroBody.body.collider(0), vehicle.body);
+        const boom = hit ? Math.max(1.1, Math.min(want, hit.timeOfImpact - 0.25)) : want;
         rig.updateFoot(hero.root.position.clone(), heroHeading, frameDt, boom);
         }
         let hint = '';

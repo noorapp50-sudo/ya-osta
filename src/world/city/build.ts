@@ -1438,8 +1438,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const g = c.getContext('2d');
       if (g) {
         const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
-        grad.addColorStop(0, 'rgba(255, 214, 150, 0.8)');
-        grad.addColorStop(0.5, 'rgba(255, 205, 140, 0.28)');
+        grad.addColorStop(0, 'rgba(255, 214, 150, 0.75)');
+        grad.addColorStop(0.3, 'rgba(255, 208, 145, 0.34)');
+        grad.addColorStop(0.62, 'rgba(255, 203, 138, 0.14)');
         grad.addColorStop(1, 'rgba(255, 200, 130, 0)');
         g.fillStyle = grad;
         g.fillRect(0, 0, 128, 128);
