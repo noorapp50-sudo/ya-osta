@@ -98,17 +98,6 @@ export function createTaxi(): TaxiVisual {
     add(new THREE.BoxGeometry(0.07, 0.6, 0.07), paint, side * 0.72, 0.46, -0.12, cabin);
   }
 
-  // wheel arches
-  for (const side of [-1, 1]) {
-    for (const z of [1.32, -1.33]) {
-      const arch = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14, 1, false, 0, Math.PI), blackTrim);
-      arch.rotation.z = Math.PI / 2;
-      arch.rotation.y = Math.PI / 2;
-      arch.position.set(side * 0.8, -0.12, z);
-      arch.castShadow = true;
-      shell.add(arch);
-    }
-  }
   // chrome side strip
   for (const side of [-1, 1]) {
     add(new THREE.BoxGeometry(0.03, 0.05, 3.5), chrome, side * 0.8, 0.02, 0);
