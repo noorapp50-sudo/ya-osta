@@ -323,15 +323,18 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
 
     // water tanks: black plastic or a white fibreglass one, one to three per roof
-    const n = 1 + Math.floor(Math.random() * 3);
+    const n = 2 + Math.floor(Math.random() * 3);
     for (let i = 0; i < n; i++) {
+      // pushed out toward the roof edge, where a tank is visible from the street
+      const sx = Math.random() < 0.5 ? -1 : 1;
+      const sz = Math.random() < 0.5 ? -1 : 1;
       tanks.push({
-        x: b.x + (Math.random() * 2 - 1) * halfW,
+        x: b.x + sx * halfW * (0.55 + Math.random() * 0.4),
         y: top,
-        z: b.z + (Math.random() * 2 - 1) * halfD,
+        z: b.z + sz * halfD * (0.55 + Math.random() * 0.4),
         ry: Math.random() * Math.PI,
-        dark: Math.random() < 0.55,
-        s: 0.85 + Math.random() * 0.35,
+        dark: Math.random() < 0.6,
+        s: 0.9 + Math.random() * 0.3,
       });
     }
 
@@ -382,8 +385,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   }
 
   if (tanks.length) {
-    const bodyGeo = new THREE.CylinderGeometry(0.56, 0.6, 1.35, 12).translate(0, 0.68, 0);
-    const lidGeo = new THREE.CylinderGeometry(0.3, 0.42, 0.24, 10).translate(0, 1.47, 0);
+    const bodyGeo = new THREE.CylinderGeometry(0.82, 0.88, 1.95, 12).translate(0, 0.98, 0);
+    const lidGeo = new THREE.CylinderGeometry(0.44, 0.6, 0.3, 10).translate(0, 2.1, 0);
     const dark = new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.75 });
     const pale = new THREE.MeshStandardMaterial({ color: 0xd7d3c6, roughness: 0.8 });
     const lidMat = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.8 });
@@ -434,7 +437,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   }
 
   if (dishes.length) {
-    const dish = new THREE.ConeGeometry(0.52, 0.26, 12, 1, true).translate(0, 0, 0);
+    const dish = new THREE.ConeGeometry(0.66, 0.3, 12, 1, true).translate(0, 0, 0);
     const mat = new THREE.MeshStandardMaterial({ color: 0xb9b7ae, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide });
     const inst = new THREE.InstancedMesh(dish, mat, dishes.length);
     dishes.forEach((t, i) => {
