@@ -450,10 +450,9 @@ async function boot(): Promise<void> {
     scene.add(pedestrians.group);
     // the fleet is modelled, not boxed: one glb per kind, tinted per car
     const fleetLoader = new GLTFLoader();
-    const [carGltf, vanGltf] = await Promise.all([
-      fleetLoader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/car.glb?v=1`).catch(() => null),
-      fleetLoader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/van.glb?v=1`).catch(() => null),
-    ]);
+    const carGltf = await fleetLoader
+      .loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/car.glb?v=1`)
+      .catch(() => null);
     // a car on the bay floor of the workshop, nose in, so the open shutter shows
     // a workshop at work instead of an empty box
     // A parked car is a static prop, so it goes through modelFleet and costs ten

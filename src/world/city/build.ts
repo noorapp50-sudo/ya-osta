@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { City } from './generator';
-import { asphaltTexture, awningValanceTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture, windowTexture } from '../textures';
+import { asphaltTexture, awningValanceTexture, kerbTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture, windowTexture } from '../textures';
 
 // Egyptian rear plates: white field, dark border, two rows of digits either
 // side of a small centre band. Drawn once and shared by every parked car.
@@ -485,7 +485,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   group.add(roadInstances);
 
   // ---- kerbs and lane markings -----------------------------------------
-  const kerbMat = new THREE.MeshStandardMaterial({ color: 0x7d786c, roughness: 0.95 });
+  const kerbTex = kerbTexture();
+  kerbTex.wrapS = kerbTex.wrapT = THREE.RepeatWrapping;
+  kerbTex.repeat.set(30, 1);
+  const kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, color: 0xbdb8ac, roughness: 0.9 });
   const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
   kerbGeo.translate(0, 0.5, 0);
   const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, city.roads.length * 2);
@@ -1380,12 +1383,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     batchAdd(closedShops, 'shutter', unit, (sp) => shutterTints[sp.k % shutterTints.length], (sp, out) => out.copy(placeM(sp, 0.15, -sp.w * 0.2, 1.35, sp.w * 0.36, 2.55, 0.09)), 'shutter');
     // a padlock, a notice pasted on the metal, a boarded panel: a shut shop is
     // not one flat colour repeated down the street
-    batchAdd(closedShops.filter((sp) => sp.k % 3 === 0), 'padlock', unit, 0x3b3f42, (sp, out) => out.copy(placeM(sp, 0.2, -sp.w * 0.2, 0.62, 0.12, 0.16, 0.1)));
+    // a light steel padlock and a dark rust bloom, both big enough to read
+    // from the far side of the road
+    batchAdd(closedShops.filter((sp) => sp.k % 3 === 0), 'padlock', unit, 0xc9cdd1, (sp, out) => out.copy(placeM(sp, 0.21, -sp.w * 0.2, 0.66, 0.22, 0.3, 0.16)));
     batchAdd(closedShops.filter((sp) => sp.k % 4 === 1), 'notice', unit, 0xe8e2cc, (sp, out) => out.copy(placeM(sp, 0.2, sp.w * 0.05, 1.9, 0.42, 0.3, 0.02)));
     batchAdd(closedShops.filter((sp) => sp.k % 5 === 2), 'board', unit, 0x8a6a44, (sp, out) => out.copy(placeM(sp, 0.21, sp.w * 0.1, 1.5, sp.w * 0.34, 0.5, 0.04)));
     // rust running down from the bottom of the shutter, and a second notice on
     // the ones that have none: a shut shop still has a story on it
-    batchAdd(closedShops.filter((sp) => sp.k % 2 === 0), 'rust', unit, 0x6b4a30, (sp, out) => out.copy(placeM(sp, 0.205, -sp.w * 0.2 + (sp.k % 3 - 1) * 0.4, 0.32, 0.16, 0.5, 0.02)));
+    batchAdd(closedShops.filter((sp) => sp.k % 2 === 0), 'rust', unit, 0x5a3a22, (sp, out) => out.copy(placeM(sp, 0.205, -sp.w * 0.2 + (sp.k % 3 - 1) * 0.45, 0.42, 0.34, 0.8, 0.02)));
     batchAdd(closedShops.filter((sp) => sp.k % 4 !== 1), 'notice', unit, 0xdfd8c0, (sp, out) => out.copy(placeM(sp, 0.2, -sp.w * 0.05, 2.0, 0.3, 0.22, 0.02)));
     chunked(
       closedShops,
