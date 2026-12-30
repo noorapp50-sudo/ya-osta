@@ -832,14 +832,15 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     // balconies on the street face: a slab, a railing on three sides, and
     // washing on some of them - the thing an Egyptian block has that a
     // window grid does not
-    if (Math.random() < 0.22) {
+    if (Math.random() < 0.55) {
       const runDepth = Math.abs(dir.x) * b.width + Math.abs(dir.z) * b.depth;
       const outX = -dir.z;
       const outZ = dir.x;
-      const bays = 1;
+      const bays = b.width > 16 ? 2 : 1;
       for (let k = 0; k < bays; k++) {
-        const along = (Math.random() * 2 - 1) * Math.max(0.5, halfW * 0.75);
+        const along = (bays === 1 ? (Math.random() * 2 - 1) * 0.5 : (k === 0 ? -1 : 1) * 0.45) * Math.max(0.5, halfW * 0.75);
         for (let f = 1; f < floors; f++) {
+          if (Math.random() < 0.45) continue;
           balconies.push({
             x: b.x + outX * along + dir.x * (runDepth / 2 + 0.42),
             y: f * 3.1 + 0.55,
@@ -1383,7 +1384,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       }, true, 150);
     }
 
-    batchAdd(piers, 'pier', unit, 0xc9c0aa, (pr, out) => out.copy(placeM(pr, 0.12, 0, 1.75, pr.w, 3.5, 0.5)));
+    batchAdd(piers, 'pier', unit, 0xa89e88, (pr, out) => out.copy(placeM(pr, 0.12, 0, 1.75, pr.w, 3.5, 0.5)));
     // a cornice over the shopfronts: the strip between the signs and the first
     // floor windows was a bare band of plaster the length of the block
     batchAdd(shops, 'cornice', unit, 0x8a8271, (sp, out) => out.copy(placeM(sp, 0.2, 0, 4.42, sp.w, 0.22, 0.34)));
