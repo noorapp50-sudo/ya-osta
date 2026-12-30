@@ -256,7 +256,8 @@ async function boot(): Promise<void> {
   let boardShotAt: { x: number; z: number } | null = null;
   // debug: ?boardcut=8 stretches the boarding shot so a throttled test tab can
   // actually catch it in a screenshot
-  const BOARD_CUT = Number(params.get('boardcut') ?? '') || 1.6;
+  const POSE_BOARD = params.get('pose') === 'board';
+  const BOARD_CUT = Number(params.get('boardcut') ?? '') || (POSE_BOARD ? 30 : 1.6);
   let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
   let cityCell = 150;
   let citySize = 0;
@@ -296,6 +297,7 @@ async function boot(): Promise<void> {
     scene.add(signals.group);
     fare = createFareSystem(city, city.spawn);
     scene.add(fare.group);
+    if (POSE_BOARD) fare.debugPlaceAt(city.spawn.x + 2.6, city.spawn.z + 1.4);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
     minimap = new Minimap(city);
     home = new HomeBuilding(scene, world, homePos);
@@ -779,6 +781,25 @@ async function boot(): Promise<void> {
         camera.lookAt(freeCam.tx, freeCam.ty, freeCam.tz);
       } else if (mode === 'driving') {
         rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
+        // the chase camera must not end up inside a wall or inside the cab:
+        // pull it in along the boom, never closer than 2.6 m from the car
+        {
+          const toCam = new THREE.Vector3().subVectors(camera.position, bodyPos);
+          toCam.y = 0;
+          const boomLen = toCam.length();
+          if (boomLen > 2.8) {
+            toCam.normalize();
+            const boomRay = new RAPIER.Ray(
+              { x: bodyPos.x, y: bodyPos.y + 1.1, z: bodyPos.z },
+              { x: toCam.x, y: 0, z: toCam.z },
+            );
+            const boomHit = world.castRay(boomRay, boomLen, true, undefined, undefined, undefined, vehicle.body);
+            if (boomHit && boomHit.timeOfImpact < boomLen) {
+              const keep = Math.max(2.6, boomHit.timeOfImpact - 0.35);
+              camera.position.set(bodyPos.x + toCam.x * keep, camera.position.y, bodyPos.z + toCam.z * keep);
+            }
+          }
+        }
         // the fare line has to show while driving: that is when it matters
         if (prompt) {
           prompt.textContent = farePrompt;

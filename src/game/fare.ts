@@ -346,5 +346,10 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     passengerAt() {
       return state === 'boarding' ? { x: passenger.root.position.x, z: passenger.root.position.z } : null;
     },
+    /** dev only (?pose=board): stand a rider next to the cab so the boarding
+     * cut can be photographed without driving a full pickup */
+    debugPlaceAt(x: number, z: number) {
+      place({ x, z, facing: Math.PI }, PICKUP_COLOUR);
+    },
   };
 }
