@@ -76,7 +76,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   const cone = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.82, 18), coneMat);
   cone.rotation.x = Math.PI;
   cone.castShadow = true;
-  cone.position.y = 2.5;
+  cone.position.y = 2.2;
   markerGroup.add(cone);
 
   const ringMat = new THREE.MeshBasicMaterial({
@@ -140,7 +140,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   const update = (dt: number, taxi: { x: number; z: number; speed: number }): FareUpdate => {
     bob += dt;
     pulseAge += dt;
-    cone.position.y = 2.5 + Math.sin(bob * 2.2) * 0.14;
+    cone.position.y = 2.2 + Math.sin(bob * 2.2) * 0.12;
     cone.rotation.y += dt * 1.6;
     ring.rotation.z += dt * 0.7;
     const cycle = (pulseAge % 1.6) / 1.6;

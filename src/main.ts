@@ -699,7 +699,11 @@ async function boot(): Promise<void> {
         camera.lookAt(freeCam.tx, freeCam.ty, freeCam.tz);
       } else if (mode === 'driving') {
         rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
-        if (prompt) prompt.classList.add('hidden');
+        // the fare line has to show while driving: that is when it matters
+        if (prompt) {
+          prompt.textContent = farePrompt;
+          prompt.classList.toggle('hidden', farePrompt === '');
+        }
       } else {
         const eye = hero.root.position.clone().add(new THREE.Vector3(0, 1.55, 0));
         if (insideHome()) {
