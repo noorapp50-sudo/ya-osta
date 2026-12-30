@@ -15,6 +15,7 @@ import { Hud, wireTouchControls } from './ui/hud';
 import { Minimap } from './ui/minimap';
 import { createHero } from './characters/hero';
 import { HeroController } from './characters/controller';
+import { HomeBuilding, HOME_BUILDING_FLOOR } from './world/home';
 import { runSelfTest } from './dev/selftest';
 
 const DEFAULT_START = { x: 0, y: 0.75, z: 0 };
@@ -143,15 +144,22 @@ async function boot(): Promise<void> {
 
   let start = { ...DEFAULT_START };
   let minimap: Minimap | null = null;
+  let home: HomeBuilding | null = null;
   if (worldName === 'track') {
     const track = new TestTrack(scene, world);
     void track;
   } else {
     const city = generateCity({ seed });
+    // keep the block around the hero's home clear so the building fits
+    const homePos = new THREE.Vector3(city.spawn.x + 16, 0, city.spawn.z + 16);
+    city.buildings = city.buildings.filter(
+      (b) => Math.hypot(b.x - homePos.x, b.z - homePos.z) > 24,
+    );
     const built = buildCity(city, world);
     scene.add(built.group);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
     minimap = new Minimap(city);
+    home = new HomeBuilding(scene, world, homePos);
     (window as unknown as { __CITY__: unknown }).__CITY__ = {
       seed: city.seed,
       buildings: city.buildings.length,
@@ -251,9 +259,62 @@ async function boot(): Promise<void> {
     doorTarget = 0;
   };
 
+  const heroPos = () => new THREE.Vector3(heroBody.position.x, heroBody.position.y, heroBody.position.z);
+
+  const nearCar = () =>
+    carPosition().distanceTo(new THREE.Vector3(heroBody.position.x, carPosition().y, heroBody.position.z)) < 4.2;
+
+  const insideHome = () => {
+    if (!home) return false;
+    const p = heroPos();
+    return Math.hypot(p.x - home.position.x, p.z - home.position.z) < 9 && p.y < 40;
+  };
+
+  const insideElevator = () => {
+    if (!home) return false;
+    const p = heroPos();
+    const c = home.carCentre();
+    return Math.hypot(p.x - c.x, p.z - c.z) < 1.5 && Math.abs(p.y - c.y) < 2.4;
+  };
+
+  const atHomeEntrance = () => {
+    if (!home) return false;
+    const p = heroPos();
+    return Math.hypot(p.x - home.position.x, p.z - (home.position.z + 7.5)) < 3.2 && p.y < 3;
+  };
+
+  const useElevator = () => {
+    if (!home) return;
+    if (insideElevator()) {
+      home.requestFloor(home.elevatorFloor >= HOME_BUILDING_FLOOR ? 0 : HOME_BUILDING_FLOOR);
+      return;
+    }
+    home.setDoors(true);
+    if (home.elevatorFloor !== 0) home.requestFloor(0);
+  };
+
+  const enterHome = () => {
+    if (!home) return;
+    const p = home.position;
+    heroBody.teleport(p.x, 1.05, p.z + 4.2);
+    heroHeading = Math.PI;
+  };
+
   const toggleVehicle = () => {
-    if (mode === 'driving') exitCar();
-    else enterCar();
+    if (mode === 'driving') {
+      exitCar();
+      return;
+    }
+    if (pendingMode) return;
+    if (atHomeEntrance()) {
+      enterHome();
+      return;
+    }
+    if (insideHome()) {
+      useElevator();
+      return;
+    }
+    if (nearCar()) enterCar();
   };
 
   rig.snapTo(new THREE.Vector3(start.x, start.y, start.z), new THREE.Quaternion());
@@ -340,6 +401,7 @@ async function boot(): Promise<void> {
         hero.root.rotation.y = heroHeading;
         hero.update(dt, Math.abs(forward) * 3.1, turn);
       }
+      home?.update(dt);
       world.step();
     },
     (_alpha, frameDt) => {
@@ -358,10 +420,14 @@ async function boot(): Promise<void> {
         if (prompt) prompt.classList.add('hidden');
       } else {
         rig.updateFoot(hero.root.position.clone(), heroHeading, frameDt);
-        const near = carPosition().distanceTo(new THREE.Vector3(heroBody.position.x, carPosition().y, heroBody.position.z)) < 4.2;
+        let hint = '';
+        if (insideElevator()) hint = home?.isMoving ? 'الأسانسير بيتحرك…' : 'اضغط F تروح الدور التاني';
+        else if (insideHome()) hint = 'اضغط F تنادي الأسانسير';
+        else if (atHomeEntrance()) hint = 'اضغط F تدخل العمارة';
+        else if (nearCar()) hint = 'اضغط F تركب التاكسي';
         if (prompt) {
-          prompt.textContent = near ? 'اضغط F تركب التاكسي' : '';
-          prompt.classList.toggle('hidden', !near);
+          prompt.textContent = hint;
+          prompt.classList.toggle('hidden', hint === '');
         }
       }
 
@@ -451,6 +517,14 @@ async function boot(): Promise<void> {
     rig,
     runSelfTest: doSelfTest,
     reset: doReset,
+    heroBody,
+    hero,
+    get home() {
+      return home;
+    },
+    get mode() {
+      return mode;
+    },
   };
 
   if (params.get('selftest') === '1') {
