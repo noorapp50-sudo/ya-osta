@@ -204,7 +204,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   // ---- ground and sea ---------------------------------------------------
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(city.size + 900, city.size + 900),
+    // the sand runs far past the fog range: its edge was visible as a hard
+    // horizon line above the rooftops
+    new THREE.PlaneGeometry(city.size + 7000, city.size + 7000),
     new THREE.MeshStandardMaterial({
       map: sandTexture(90),
       color: 0xbda37a,
