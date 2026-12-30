@@ -517,10 +517,10 @@ async function boot(): Promise<void> {
   sun.shadow.mapSize.set(coarse || SHOT ? 1024 : 2048, coarse || SHOT ? 1024 : 2048);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = SHOT ? 90 : 140;
-  sun.shadow.camera.left = -70;
-  sun.shadow.camera.right = 70;
-  sun.shadow.camera.top = 70;
-  sun.shadow.camera.bottom = -70;
+  sun.shadow.camera.left = -46;
+  sun.shadow.camera.right = 46;
+  sun.shadow.camera.top = 46;
+  sun.shadow.camera.bottom = -46;
   sun.shadow.bias = -0.0008;
   scene.add(sun);
   scene.add(sun.target);
