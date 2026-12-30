@@ -140,6 +140,17 @@ function microbus(): THREE.BufferGeometry {
   paint.push(roof);
   const glass = new THREE.BoxGeometry(1.97, 0.58, 3.60);
   glass.translate(0, 1.56, -0.25);
+  // window mullions and arches: one long window band and a bare white flank
+  // is what made a parked microbus read as a table from the pavement
+  const mullions = mergeGeometries(
+    [-1.5, -0.4, 0.7].map((z) => new THREE.BoxGeometry(2.0, 0.6, 0.07).translate(0, 1.56, z)),
+    false,
+  ) ?? new THREE.BoxGeometry(2.0, 0.6, 0.07);
+  paint.push(mullions);
+  paint.push(new THREE.BoxGeometry(2.0, 0.18, 0.95).translate(0, 0.7, 1.55));
+  paint.push(new THREE.BoxGeometry(2.0, 0.18, 0.95).translate(0, 0.7, -1.55));
+  // a painted livery stripe down the flank, as every microbus in Cairo has
+  paint.push(new THREE.BoxGeometry(1.98, 0.12, 4.6).translate(0, 1.12, -0.1));
   const windscreen = new THREE.BoxGeometry(1.80, 0.62, 0.10);
   windscreen.translate(0, 1.48, 2.42);
   const darkParts = mergeGeometries(
@@ -147,6 +158,10 @@ function microbus(): THREE.BufferGeometry {
       new THREE.BoxGeometry(1.92, 0.24, 4.80).translate(0, 0.50, 0),
       new THREE.BoxGeometry(1.97, 0.06, 4.10).translate(0, 0.96, 0),
       furniture(0.97, 1.44, 1.85, 1.06, [0.9, -0.6]),
+      new THREE.BoxGeometry(0.012, 0.9, 0.014).translate(-0.975, 1.0, 1.35),
+      new THREE.BoxGeometry(0.012, 0.9, 0.014).translate(0.975, 1.0, 1.35),
+      new THREE.BoxGeometry(0.012, 0.9, 0.014).translate(-0.975, 1.0, -1.9),
+      new THREE.BoxGeometry(0.012, 0.9, 0.014).translate(0.975, 1.0, -1.9),
     ],
     false,
   ) ?? new THREE.BoxGeometry(1.92, 0.24, 4.80);
