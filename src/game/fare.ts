@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { createHero, type HeroVisual } from '../characters/hero';
 import type { City } from '../world/city/generator';
 
-export type FareState = 'waiting' | 'onboard' | 'done';
+export type FareState = 'waiting' | 'boarding' | 'onboard' | 'done';
 
 export interface FareUpdate {
   prompt: string;
@@ -28,6 +28,8 @@ const DROP_RADIUS = 12;
 const STOP_SPEED = 4;
 const FARE_PER_KM = 4;
 const MIN_FARE = 8;
+const WAIT_PER_MIN = 2;
+const SAVE_KEY = 'yaosta.save.v1';
 
 const PICKUP_COLOUR = 0xffcf4d;
 const DROP_COLOUR = 0x54e08a;
@@ -128,6 +130,27 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   let state: FareState = 'waiting';
   let money = 0;
   let trips = 0;
+  let boardTimer = 0;
+  let waitingSeconds = 0;
+
+  // A shift has to survive a page reload, so the wallet lives in localStorage.
+  const save = () => {
+    try {
+      window.localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, money, trips }));
+    } catch {
+      // private mode or a full quota: the shift just does not persist
+    }
+  };
+  try {
+    const raw = window.localStorage.getItem(SAVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { money?: number; trips?: number };
+      if (typeof parsed.money === 'number' && parsed.money >= 0) money = Math.round(parsed.money);
+      if (typeof parsed.trips === 'number' && parsed.trips >= 0) trips = Math.round(parsed.trips);
+    }
+  } catch {
+    // corrupt or unreadable save: start the shift from zero
+  }
   let bob = 0;
   let pulseAge = 0;
   let tripMetres = 0;
@@ -172,13 +195,37 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
 
     if (state === 'waiting') {
       if (toHere < PICKUP_RADIUS && taxi.speed < STOP_SPEED) {
+        state = 'boarding';
+        boardTimer = 0;
+        markerGroup.visible = false;
+        passenger.setHail(false);
+        message = 'الراكب جاي…';
+        messageFor = 2;
+      }
+    } else if (state === 'boarding') {
+      // walk to the near side of the cab, then get in
+      boardTimer += dt;
+      const px = passenger.root.position.x;
+      const pz = passenger.root.position.z;
+      const dx = taxi.x - px;
+      const dz = taxi.z - pz;
+      const dist = Math.hypot(dx, dz) || 1;
+      const arrive = 1.7;
+      if (dist > arrive && boardTimer < 3.5) {
+        const step = Math.min(dist - arrive, 1.8 * dt);
+        passenger.root.position.x = px + (dx / dist) * step;
+        passenger.root.position.z = pz + (dz / dist) * step;
+        passenger.root.rotation.y = Math.atan2(dx, dz);
+        passenger.update(dt, 1.8, 0);
+      } else {
+        passenger.setVisible(false);
         state = 'onboard';
-        passenger.setVisible(false);
-        place(destination, DROP_COLOUR);
-        passenger.setVisible(false);
         tripMetres = 0;
+        waitingSeconds = 0;
         lastX = taxi.x;
         lastZ = taxi.z;
+        place(destination, DROP_COLOUR);
+        passenger.setVisible(false);
         message = 'الراكب ركب — ودّيه للعلامة الخضرا';
         messageFor = 4;
       }
@@ -188,12 +235,19 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
       if (step < 5) tripMetres += step;
       lastX = taxi.x;
       lastZ = taxi.z;
+      // standing still with the meter running costs the rider waiting time
+      if (taxi.speed < 1) waitingSeconds += dt;
       if (toDest < DROP_RADIUS && taxi.speed < STOP_SPEED) {
-        const fare = Math.max(MIN_FARE, Math.round(MIN_FARE + (tripMetres / 1000) * FARE_PER_KM));
-        money += fare;
+        const fare = Math.max(
+          MIN_FARE,
+          Math.round(MIN_FARE + (tripMetres / 1000) * FARE_PER_KM + (waitingSeconds / 60) * WAIT_PER_MIN),
+        );
+        const tip = Math.random() < 0.55 ? 1 + Math.floor(Math.random() * 3) : 0;
+        money += fare + tip;
         trips += 1;
+        save();
         state = 'done';
-        message = `وصلت — +${fare} جنيه`;
+        message = tip > 0 ? `وصلت — ${fare} جنيه + ${tip} بقشيش` : `وصلت — ${fare} جنيه`;
         messageFor = 5;
         markerGroup.visible = false;
       }
