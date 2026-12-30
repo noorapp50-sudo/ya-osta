@@ -251,6 +251,9 @@ async function boot(): Promise<void> {
   // ?lowres=1 renders at half resolution with no shadows: for a machine with no
   // GPU (a screenshot box, a weak phone) where a full frame takes too long
   const LOWRES = new URLSearchParams(window.location.search).get('lowres') === '1';
+  // ?shot=1 keeps the full resolution - deliverable screenshots have to be
+  // sharp - but makes the shadow map cheap enough that the page still answers
+  const SHOT = new URLSearchParams(window.location.search).get('shot') === '1';
   const renderer = new THREE.WebGLRenderer({ antialias: !LOWRES, powerPreference: 'high-performance' });
   const coarse = matchMedia('(pointer: coarse)').matches;
   renderer.setPixelRatio(LOWRES ? 0.5 : Math.min(window.devicePixelRatio, coarse ? 1.5 : 2));
@@ -487,9 +490,9 @@ async function boot(): Promise<void> {
   const sun = new THREE.DirectionalLight(0xffe9c2, 3.4);
   sun.position.set(80, 52, -58);
   sun.castShadow = !LOWRES;
-  sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
+  sun.shadow.mapSize.set(coarse || SHOT ? 1024 : 2048, coarse || SHOT ? 1024 : 2048);
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 320;
+  sun.shadow.camera.far = SHOT ? 90 : 140;
   sun.shadow.camera.left = -70;
   sun.shadow.camera.right = 70;
   sun.shadow.camera.top = 70;

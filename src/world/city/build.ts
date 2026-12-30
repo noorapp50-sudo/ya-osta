@@ -32,6 +32,54 @@ function plateTexture(): THREE.Texture {
   return tex;
 }
 
+// Egyptian street plaster: cream paint over render, with the bottom metre
+// scuffed dark by traffic and damp, patchy repaints, and rust streaks running
+// down from the roof. One flat colour per wall is what made the side walls
+// read as cardboard.
+function plasterTexture(): THREE.Texture {
+  const w = 128;
+  const h = 128;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  if (!g) return new THREE.Texture();
+  g.fillStyle = '#cfc2a6';
+  g.fillRect(0, 0, w, h);
+  // patchy repaint: lighter and darker rectangles, as if done by hand
+  for (let i = 0; i < 26; i++) {
+    const tone = Math.random() < 0.5 ? 255 : 0;
+    g.fillStyle = `rgba(${tone},${tone - 10},${tone - 30},${0.03 + Math.random() * 0.06})`;
+    g.fillRect(Math.random() * w, Math.random() * h * 0.9, 10 + Math.random() * 40, 8 + Math.random() * 30);
+  }
+  // rust and damp streaks from the top
+  for (let i = 0; i < 14; i++) {
+    const x = Math.random() * w;
+    g.fillStyle = `rgba(90,70,50,${0.05 + Math.random() * 0.09})`;
+    g.fillRect(x, 0, 1 + Math.random() * 3, h * (0.2 + Math.random() * 0.5));
+  }
+  // the dirty band along the bottom
+  const grad = g.createLinearGradient(0, h, 0, h * 0.62);
+  grad.addColorStop(0, 'rgba(48,42,34,0.55)');
+  grad.addColorStop(0.5, 'rgba(60,52,42,0.22)');
+  grad.addColorStop(1, 'rgba(60,52,42,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, h * 0.62, w, h * 0.38);
+  // splash marks where water runs off
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = `rgba(40,34,28,${0.04 + Math.random() * 0.1})`;
+    const r = 1 + Math.random() * 3;
+    g.beginPath();
+    g.arc(Math.random() * w, h * (0.75 + Math.random() * 0.24), r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
   const size = 256;
   const c = document.createElement('canvas');
@@ -1283,14 +1331,17 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         open: false,
       });
     }
-    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0xc8b79b, roughness: 0.93 }), (bw, mesh, i) => {
+    const plaster = plasterTexture();
+    plaster.repeat.set(2, 1);
+    const plasterMat = new THREE.MeshStandardMaterial({ map: plaster, color: 0xffffff, roughness: 0.95 });
+    chunked(backWalls, unit, plasterMat, (bw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
       pos.set(bw.x, 1.8, bw.z);
       scale.set(bw.w, 3.6, 0.24);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
-    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0xc8b79b, roughness: 0.92 }), (sw, mesh, i) => {
+    chunked(sideWalls, unit, plasterMat, (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 1.8, sw.z);
       scale.set(0.2, 3.6, sw.w);
@@ -1359,13 +1410,17 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       group.add(mesh);
     };
 
+    // the door sits back in its reveal, under a proud surround, with a stone
+    // step out front: a door painted onto the wall reads as a sticker
     const doorGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.1, 2.3, 1.44).translate(0, 1.18, 0),
-        new THREE.BoxGeometry(0.16, 2.52, 1.74).translate(-0.05, 1.26, 0),
-        new THREE.BoxGeometry(0.44, 0.13, 1.9).translate(0.1, 0.06, 0),
-        new THREE.BoxGeometry(0.14, 0.18, 1.94).translate(-0.01, 2.6, 0),
-        new THREE.BoxGeometry(0.06, 0.22, 0.05).translate(0.09, 1.15, 0.5),
+        new THREE.BoxGeometry(0.08, 2.28, 1.4).translate(-0.14, 1.17, 0),
+        new THREE.BoxGeometry(0.14, 0.2, 1.9).translate(0.02, 2.56, 0),
+        new THREE.BoxGeometry(0.14, 2.44, 0.22).translate(0.02, 1.22, -0.84),
+        new THREE.BoxGeometry(0.14, 2.44, 0.22).translate(0.02, 1.22, 0.84),
+        new THREE.BoxGeometry(0.5, 0.16, 1.98).translate(0.14, 0.08, 0),
+        new THREE.BoxGeometry(0.06, 0.2, 0.05).translate(-0.06, 1.1, 0.48),
+        new THREE.BoxGeometry(0.02, 2.2, 1.32).translate(-0.19, 1.17, 0),
       ],
       false,
     ) ?? new THREE.BoxGeometry(0.1, 2.3, 1.44);
@@ -1376,32 +1431,51 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     for (const wd of wallDetail) {
       const lx = Math.sin(wd.yaw);
       const lz = Math.cos(wd.yaw);
-      const doors = Math.max(1, Math.floor((wd.w - 3) / 13));
+      const doors = Math.max(1, Math.floor((wd.w - 3) / 10));
       for (let k = 0; k < doors; k++) {
-        const t = (k - (doors - 1) / 2) * 13;
+        const t = (k - (doors - 1) / 2) * 10;
         const dx = wd.x + lx * t + wd.nx * 0.06;
         const dz = wd.z + lz * t + wd.nz * 0.06;
         doorBits.push({ x: dx, y: 0, z: dz, yaw: wd.yaw });
         plaqueBits.push({ x: wd.x + lx * (t + 1.12) + wd.nx * 0.12, y: 1.9, z: wd.z + lz * (t + 1.12) + wd.nz * 0.12, yaw: wd.yaw });
       }
-      const pipes = Math.max(1, Math.floor(wd.w / 11));
+      const pipes = Math.max(1, Math.floor(wd.w / 7));
       for (let k = 0; k < pipes; k++) {
-        const t = (k - (pipes - 1) / 2) * 11 + 5.5;
+        const t = (k - (pipes - 1) / 2) * 7 + 3.5;
         pipeBits.push({ x: wd.x + lx * t + wd.nx * 0.16, y: 0, z: wd.z + lz * t + wd.nz * 0.16, yaw: wd.yaw });
       }
-      const units = Math.max(1, Math.floor(wd.w / 9));
+      const units = Math.max(1, Math.floor(wd.w / 6));
       for (let k = 0; k < units; k++) {
-        const t = (k - (units - 1) / 2) * 9 + 3.5;
+        const t = (k - (units - 1) / 2) * 6 + 2.5;
         unitBits.push({ x: wd.x + lx * t + wd.nx * 0.3, y: 2.55, z: wd.z + lz * t + wd.nz * 0.3, yaw: wd.yaw });
       }
     }
+    // electricity boxes, meters and a crate or two by the door: the small
+    // clutter that stops a wall reading as a painted surface
+    const boxBits: Array<{ x: number; y: number; z: number; yaw: number }> = [];
+    const meterBits: Array<{ x: number; y: number; z: number; yaw: number }> = [];
+    for (const wd of wallDetail) {
+      const lx = Math.sin(wd.yaw);
+      const lz = Math.cos(wd.yaw);
+      const n = Math.max(1, Math.floor(wd.w / 9));
+      for (let k = 0; k < n; k++) {
+        const t = (k - (n - 1) / 2) * 9 + 2.2;
+        const bx = wd.x + lx * t + wd.nx * 0.22;
+        const bz = wd.z + lz * t + wd.nz * 0.22;
+        if (k % 2 === 0) boxBits.push({ x: bx, y: 1.35, z: bz, yaw: wd.yaw });
+        else meterBits.push({ x: bx, y: 1.6, z: bz, yaw: wd.yaw });
+      }
+    }
+    bit(boxBits, new THREE.BoxGeometry(0.34, 0.5, 0.42), new THREE.MeshStandardMaterial({ color: 0x9aa0a2, roughness: 0.7, metalness: 0.2 }), () => new THREE.Color(0xffffff));
+    bit(meterBits, new THREE.BoxGeometry(0.22, 0.3, 0.26), new THREE.MeshStandardMaterial({ color: 0x5c6164, roughness: 0.6, metalness: 0.3 }), () => new THREE.Color(0xffffff));
+
     bit(doorBits, doorGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), (i, mesh) => {
       const paints = [0x4a3524, 0x3c2c1e, 0x5d6b70, 0x6a6f72, 0x402a1c];
       void mesh;
       return new THREE.Color(paints[i % paints.length]);
     });
     bit(plaqueBits, new THREE.PlaneGeometry(0.42, 0.28).rotateY(Math.PI / 2).translate(0.13, 0, 0), new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.7 }), () => new THREE.Color(0xffffff));
-    bit(pipeBits, new THREE.CylinderGeometry(0.07, 0.07, 3.4, 6).translate(0, 1.7, 0), new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.85 }), () => new THREE.Color(0xffffff));
+    bit(pipeBits, new THREE.CylinderGeometry(0.11, 0.11, 3.4, 6).translate(0, 1.7, 0), new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.85 }), () => new THREE.Color(0xffffff));
     bit(unitBits, new THREE.BoxGeometry(0.42, 0.52, 0.78), new THREE.MeshStandardMaterial({ color: 0xd8d6cf, roughness: 0.6 }), () => new THREE.Color(0xffffff));
 
     chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8d8069, roughness: 0.95 }), (sw, mesh, i) => {
