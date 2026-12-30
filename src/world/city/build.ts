@@ -521,6 +521,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     { texture: facadeTexture(5, 5, '#96999b', '#ffe6b8'), base: 0x96999b, windows: 5, floors: 5 },
   ];
 
+  // debug hook: lot positions, so a capture can stand clear of a facade
+  (window as unknown as { __BUILDINGS__?: unknown }).__BUILDINGS__ = city.buildings;
+
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   boxGeo.translate(0, 0.5, 0); // pivot at the base so scaling grows upward
   const styleMeshes: Record<number, THREE.InstancedMesh> = {};
