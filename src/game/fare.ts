@@ -24,6 +24,10 @@ export interface FareUpdate {
   trips: number;
   metres: number;
   card: TripCard | null;
+  /** the meter as it stands during the trip: what the rider owes right now */
+  running: number;
+  /** 0..1: how much patience the rider has left, drained by waiting */
+  patience: number;
 }
 
 export interface FareSystem {
@@ -383,7 +387,9 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     else if (state === 'waiting' && toHere < 30) prompt = 'فيه راكب مستني — اقف جنبه';
     else if (state === 'onboard') prompt = 'خد الراكب للعلامة الخضرا';
 
-    return { prompt, money, state, trips, metres: Math.round(tripMetres), card };
+    const running = Math.round(MIN_FARE + (tripMetres / 1000) * FARE_PER_KM + (waitingSeconds / 60) * WAIT_PER_MIN);
+    const patience = state === 'onboard' ? Math.max(0, 1 - waitingSeconds / 90) : 1;
+    return { prompt, money, state, trips, metres: Math.round(tripMetres), card, running, patience };
   };
 
   return {

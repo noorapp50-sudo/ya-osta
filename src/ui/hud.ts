@@ -14,6 +14,11 @@ export interface HudState {
   trips?: number;
   /** 0..1 */
   fuel?: number;
+  /** the live meter: shown only while a rider is in the cab */
+  running?: number;
+  metres?: number;
+  patience?: number;
+  fareState?: string;
 }
 
 function el(id: string): HTMLElement {
@@ -35,6 +40,11 @@ export class Hud {
   private fuelText = el('hud-fuel-text');
   private cash = document.querySelector('.cash') as HTMLElement | null;
   private shownMoney = 0;
+  private meter = document.getElementById('meter');
+  private meterFare = document.getElementById('meter-fare');
+  private meterMetres = document.getElementById('meter-metres');
+  private meterState = document.getElementById('meter-state');
+  private meterPatience = document.getElementById('meter-patience');
   private devPanel = el('dev-panel');
   private devBody = el('dev-body');
   private lastUpdate = 0;
@@ -73,6 +83,19 @@ export class Hud {
       this.cash?.classList.add('bump');
     }
     if (state.trips !== undefined) this.trips.textContent = `${state.trips} مشوار`;
+    if (this.meter) {
+      const live = state.fareState === 'onboard' || state.fareState === 'boarding';
+      this.meter.classList.toggle('hidden', !live);
+      if (live) {
+        if (this.meterFare) this.meterFare.textContent = (state.running ?? 0).toString();
+        if (this.meterMetres) {
+          const m = state.metres ?? 0;
+          this.meterMetres.textContent = m >= 1000 ? `${(m / 1000).toFixed(1)} كم` : `${m} متر`;
+        }
+        if (this.meterState) this.meterState.textContent = state.fareState === 'onboard' ? 'في المشوار' : 'بيركب';
+        if (this.meterPatience) this.meterPatience.style.width = `${Math.round((state.patience ?? 1) * 100)}%`;
+      }
+    }
     if (state.fuel !== undefined) {
       const pct = Math.max(0, Math.min(1, state.fuel));
       this.fuelFill.style.width = `${(pct * 100).toFixed(1)}%`;

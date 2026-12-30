@@ -509,3 +509,74 @@ body {
   from { opacity: 0; transform: translateY(10px) scale(0.96); }
   to { opacity: 1; transform: none; }
 }
+
+/* the meter: only on screen while a rider is in the cab */
+.meter {
+  position: absolute;
+  left: 22px;
+  bottom: 150px;
+  min-width: 168px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(18, 20, 24, 0.62);
+  border: 1px solid rgba(255, 214, 140, 0.22);
+  color: #f3ead8;
+  font-family: inherit;
+  backdrop-filter: blur(6px);
+}
+.meter-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  justify-content: space-between;
+}
+.meter-row b { font-size: 22px; color: #ffd98a; }
+.meter-unit { font-size: 12px; opacity: 0.8; }
+.meter-label { font-size: 12px; opacity: 0.75; }
+.meter-row.small { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+.patience-track {
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.patience-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #e0b24a, #7fc08a);
+  transition: width 0.25s linear;
+}
+
+/* the first-ride tutorial: one line at a time, always skippable */
+#tutorial {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(720px, 90vw);
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: rgba(16, 18, 22, 0.72);
+  border: 1px solid rgba(255, 214, 140, 0.3);
+  color: #f6eeda;
+  font-size: 15px;
+  backdrop-filter: blur(8px);
+  z-index: 30;
+}
+#tutorial-step { color: #ffd98a; font-size: 12px; opacity: 0.9; white-space: nowrap; }
+#tutorial-text { flex: 1; }
+#tutorial-skip {
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: transparent;
+  color: #f6eeda;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  font-family: inherit;
+}
+#tutorial-skip:hover { background: rgba(255, 255, 255, 0.12); }

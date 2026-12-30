@@ -898,6 +898,47 @@ async function boot(): Promise<void> {
   const rig = new CameraRig(camera);
   const audio = new EngineAudio();
   let stepPhase = 0;
+
+  // ---- first-ride tutorial -------------------------------------------
+  // Four steps, one line each, in Egyptian Arabic. It never blocks play: the
+  // skip button and the saved flag both retire it for good.
+  const TUTORIAL_KEY = 'yaosta.tutorial.v1';
+  const tutorialEl = document.getElementById('tutorial');
+  const tutorialText = document.getElementById('tutorial-text');
+  const tutorialStepEl = document.getElementById('tutorial-step');
+  const tutorialSkip = document.getElementById('tutorial-skip');
+  let tutorialStep = (() => {
+    try {
+      return localStorage.getItem(TUTORIAL_KEY) === 'done' ? 4 : 0;
+    } catch {
+      return 0;
+    }
+  })();
+  const tutorialLines = [
+    'اركب التاكسي: دوس F',
+    'امشي ناحية الراكب اللي مستني — العلامة الصفرا',
+    'الراكب ركب. وصّله للعلامة التانية',
+    'اتدفعت! كده المشوار خلص — كمّل براحتك',
+  ];
+  let tutorialShownAt = 0;
+  const setTutorial = (step: number): void => {
+    tutorialStep = step;
+    tutorialShownAt = performance.now();
+    if (!tutorialEl || !tutorialText || !tutorialStepEl) return;
+    if (step >= tutorialLines.length) {
+      tutorialEl.classList.add('hidden');
+      try {
+        localStorage.setItem(TUTORIAL_KEY, 'done');
+      } catch {
+        /* private mode: the tutorial simply shows again next time */
+      }
+      return;
+    }
+    tutorialText.textContent = tutorialLines[step];
+    tutorialStepEl.textContent = `${step + 1} / ${tutorialLines.length}`;
+    tutorialEl.classList.remove('hidden');
+  };
+  tutorialSkip?.addEventListener('click', () => setTutorial(tutorialLines.length));
   const input = new InputManager();
   const hud = new Hud();
   wireTouchControls(input);
@@ -1240,6 +1281,10 @@ async function boot(): Promise<void> {
       lastPos.x = t.x;
       lastPos.z = t.z;
       const fareState = fare ? fare.update(frameDt, { x: t.x, z: t.z, speed: planarSpeed, harsh: harshCount }) : null;
+      if (tutorialStep === 0 && mode === 'driving') setTutorial(1);
+      else if (tutorialStep === 1 && fareState && (fareState.state === 'onboard' || fareState.state === 'boarding')) setTutorial(2);
+      else if (tutorialStep === 2 && fareState && fareState.card) setTutorial(3);
+      else if (tutorialStep === 3 && tutorialShownAt > 0 && performance.now() - tutorialShownAt > 6000) setTutorial(4);
       farePrompt = fareState && fareState.prompt ? fareState.prompt : '';
       if (fareState && fareState.card && fareState.card.id !== shownCard && tripCard) {
         shownCard = fareState.card.id;
@@ -1420,6 +1465,10 @@ async function boot(): Promise<void> {
           money: fareState?.money ?? 0,
           trips: fareState?.trips ?? 0,
           fuel: fuel?.ratio ?? 1,
+          running: fareState?.running ?? 0,
+          metres: fareState?.metres ?? 0,
+          patience: fareState?.patience ?? 1,
+          fareState: fareState?.state,
         },
         performance.now(),
       );
@@ -1469,6 +1518,7 @@ async function boot(): Promise<void> {
 
   startButton?.addEventListener('click', () => {
     begin();
+    setTutorial(tutorialStep);
   });
 
   // The scene renders behind the menu so the start screen shows the live track.
