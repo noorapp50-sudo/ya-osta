@@ -965,7 +965,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const sz = dir.x;
       for (let j = 0; j < count; j++) {
         const off = -frontage / 2 + w * (j + 0.5);
-        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.72 });
+        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.58 });
       }
       for (let j = 0; j <= count; j++) {
         const off = -frontage / 2 + w * j;
@@ -1312,6 +1312,98 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
+    // A side wall is not a plinth with a row of little windows: it carries the
+    // building's own front door, its plaque, its drain pipe and its split unit.
+    // Without these the ground floor reads as the building cut off at the knees.
+    const wallDetail: Array<{ x: number; z: number; yaw: number; w: number; nx: number; nz: number }> = [];
+    for (const b of streetBuildings) {
+      const dir = dirTo(b);
+      const yaw = Math.atan2(dir.x, dir.z);
+      const along = Math.abs(dir.x) > 0.5 ? b.depth : b.width;
+      const runDepth = Math.abs(dir.x) * b.width + Math.abs(dir.z) * b.depth;
+      const sx = -dir.z;
+      const sz = dir.x;
+      for (const sgn of [-1, 1]) {
+        wallDetail.push({
+          x: b.x + sx * sgn * (along / 2 - 0.1),
+          z: b.z + sz * sgn * (along / 2 - 0.1),
+          yaw,
+          w: runDepth,
+          nx: sx * sgn,
+          nz: sz * sgn,
+        });
+      }
+    }
+    const bit = (
+      items: Array<{ x: number; y: number; z: number; yaw: number }>,
+      geo: THREE.BufferGeometry,
+      mat: THREE.Material,
+      tint?: (i: number, mesh: THREE.InstancedMesh) => THREE.Color,
+    ): void => {
+      if (!items.length) return;
+      const mesh = new THREE.InstancedMesh(geo, mat, items.length);
+      const qq = new THREE.Quaternion();
+      const up = new THREE.Vector3(0, 1, 0);
+      items.forEach((it, i) => {
+        qq.setFromAxisAngle(up, it.yaw);
+        pos.set(it.x, it.y, it.z);
+        scale.set(1, 1, 1);
+        m.compose(pos, qq, scale);
+        mesh.setMatrixAt(i, m);
+        if (tint) mesh.setColorAt(i, tint(i, mesh));
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+
+    const doorGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(0.1, 2.3, 1.44).translate(0, 1.18, 0),
+        new THREE.BoxGeometry(0.16, 2.52, 1.74).translate(-0.05, 1.26, 0),
+        new THREE.BoxGeometry(0.44, 0.13, 1.9).translate(0.1, 0.06, 0),
+        new THREE.BoxGeometry(0.14, 0.18, 1.94).translate(-0.01, 2.6, 0),
+        new THREE.BoxGeometry(0.06, 0.22, 0.05).translate(0.09, 1.15, 0.5),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(0.1, 2.3, 1.44);
+    const doorBits: Array<{ x: number; y: number; z: number; yaw: number }> = [];
+    const plaqueBits: Array<{ x: number; y: number; z: number; yaw: number }> = [];
+    const pipeBits: Array<{ x: number; y: number; z: number; yaw: number }> = [];
+    const unitBits: Array<{ x: number; y: number; z: number; yaw: number }> = [];
+    for (const wd of wallDetail) {
+      const lx = Math.sin(wd.yaw);
+      const lz = Math.cos(wd.yaw);
+      const doors = Math.max(1, Math.floor((wd.w - 3) / 13));
+      for (let k = 0; k < doors; k++) {
+        const t = (k - (doors - 1) / 2) * 13;
+        const dx = wd.x + lx * t + wd.nx * 0.06;
+        const dz = wd.z + lz * t + wd.nz * 0.06;
+        doorBits.push({ x: dx, y: 0, z: dz, yaw: wd.yaw });
+        plaqueBits.push({ x: wd.x + lx * (t + 1.12) + wd.nx * 0.12, y: 1.9, z: wd.z + lz * (t + 1.12) + wd.nz * 0.12, yaw: wd.yaw });
+      }
+      const pipes = Math.max(1, Math.floor(wd.w / 11));
+      for (let k = 0; k < pipes; k++) {
+        const t = (k - (pipes - 1) / 2) * 11 + 5.5;
+        pipeBits.push({ x: wd.x + lx * t + wd.nx * 0.16, y: 0, z: wd.z + lz * t + wd.nz * 0.16, yaw: wd.yaw });
+      }
+      const units = Math.max(1, Math.floor(wd.w / 9));
+      for (let k = 0; k < units; k++) {
+        const t = (k - (units - 1) / 2) * 9 + 3.5;
+        unitBits.push({ x: wd.x + lx * t + wd.nx * 0.3, y: 2.55, z: wd.z + lz * t + wd.nz * 0.3, yaw: wd.yaw });
+      }
+    }
+    bit(doorBits, doorGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), (i, mesh) => {
+      const paints = [0x4a3524, 0x3c2c1e, 0x5d6b70, 0x6a6f72, 0x402a1c];
+      void mesh;
+      return new THREE.Color(paints[i % paints.length]);
+    });
+    bit(plaqueBits, new THREE.PlaneGeometry(0.42, 0.28).rotateY(Math.PI / 2).translate(0.13, 0, 0), new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.7 }), () => new THREE.Color(0xffffff));
+    bit(pipeBits, new THREE.CylinderGeometry(0.07, 0.07, 3.4, 6).translate(0, 1.7, 0), new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.85 }), () => new THREE.Color(0xffffff));
+    bit(unitBits, new THREE.BoxGeometry(0.42, 0.52, 0.78), new THREE.MeshStandardMaterial({ color: 0xd8d6cf, roughness: 0.6 }), () => new THREE.Color(0xffffff));
+
     chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8d8069, roughness: 0.95 }), (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 2.95, sw.z);
