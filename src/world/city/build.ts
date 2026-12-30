@@ -504,6 +504,37 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   });
   pavements.receiveShadow = true;
   group.add(pavements);
+
+  // The four corners of every junction. Pavements stop short of a crossing so
+  // they never bury the zebra, which left a bare grey apron at each corner -
+  // the widest, emptiest surface in the street view. Pave the corner instead.
+  const corners = new THREE.InstancedMesh(kerbGeo, paveMat, city.intersections.length * 4);
+  let cornerIndex = 0;
+  city.intersections.forEach((node) => {
+    let half = 0;
+    for (const road of city.roads) {
+      const a = city.intersections[road.a];
+      const b = city.intersections[road.b];
+      if ((a === node || b === node) && road.width / 2 > half) half = road.width / 2;
+    }
+    const span = 11;
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        pos.set(node.x + sx * (half + span / 2), 0.03, node.z + sz * (half + span / 2));
+        e.set(0, 0, 0);
+        q.setFromEuler(e);
+        scale.set(span, 0.12, span);
+        m.compose(pos, q, scale);
+        corners.setMatrixAt(cornerIndex++, m);
+      }
+    }
+  });
+  for (let i = cornerIndex; i < corners.count; i++) {
+    m.makeScale(0, 0, 0);
+    corners.setMatrixAt(i, m);
+  }
+  corners.receiveShadow = true;
+  group.add(corners);
   dashes.receiveShadow = true;
   group.add(dashes);
 

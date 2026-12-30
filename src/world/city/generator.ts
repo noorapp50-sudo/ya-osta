@@ -260,7 +260,7 @@ export function generateCity(params: CityParams): City {
       // regular run, a bin and a bench every so often, and the odd kiosk. Four
       // props at one corner left the other 500 m of kerb completely bare.
       const edge = (x: number, z: number, alongX: boolean) => {
-        for (let d = 6; d < (alongX ? blockW : blockD) - 6; d += 17 + rng() * 9) {
+        for (let d = 8; d < (alongX ? blockW : blockD) - 8; d += 25 + rng() * 15) {
           const px = alongX ? blockMinX + d : x;
           const pz = alongX ? z : blockMinZ + d;
           const roll = rng();
@@ -268,10 +268,8 @@ export function generateCity(params: CityParams): City {
             props.push({ x: px, z: pz, rotation: alongX ? Math.PI / 2 : 0, kind: 'pole' });
           } else if (roll < 0.66) {
             props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'bin' });
-          } else if (roll < 0.78) {
+          } else if (roll < 0.8) {
             props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'bench' });
-          } else if (roll < 0.84) {
-            props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'kiosk' });
           }
         }
       };
