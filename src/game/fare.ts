@@ -58,6 +58,16 @@ const COOL_LINES = [
   'ماشي، شكرًا. الطريق كان تعبان شوية',
 ];
 
+// what the rider says while the meter runs
+const CHATTER = [
+  'الله يكرمك، أنا رايح مشوار مهم',
+  'الطريق من هنا أسرع',
+  'حاسب من المطبات',
+  'الجو حرّ النهاردة',
+  'ربنا يسترها معاك',
+  'لو في بنزينة قريبة قوللي',
+];
+
 const PICKUP_COLOUR = 0xffcf4d;
 const DROP_COLOUR = 0x54e08a;
 
@@ -194,6 +204,10 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   let lastZ = 0;
   let message = '';
   let messageFor = 0;
+  // rider chatter: a rider who talks makes the cab feel alive
+  let lastHarsh = 0;
+  let nearSaid = false;
+  let chatterIn = 9;
   let here = kerbPoint(city, spawn, 40, 90);
   let destination = kerbPoint(city, spawn, 180, 380);
 
@@ -262,6 +276,9 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
         waitingSeconds = 0;
         tripStartMs = performance.now();
         harshAtStart = taxi.harsh ?? 0;
+        lastHarsh = taxi.harsh ?? 0;
+        nearSaid = false;
+        chatterIn = 10;
         lastX = taxi.x;
         lastZ = taxi.z;
         place(destination, DROP_COLOUR);
@@ -277,6 +294,25 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
       lastZ = taxi.z;
       // standing still with the meter running costs the rider waiting time
       if (taxi.speed < 1) waitingSeconds += dt;
+      // the rider reacts to the driving: a slam, a long wait, the last corner
+      const harshNow = taxi.harsh ?? 0;
+      if (harshNow > lastHarsh) {
+        lastHarsh = harshNow;
+        message = 'براحة يا أسطى!';
+        messageFor = 2.5;
+        chatterIn = 12;
+      } else if (toDest < 32 && !nearSaid) {
+        nearSaid = true;
+        message = 'على اليمين هنا يكفي';
+        messageFor = 3;
+      } else if (messageFor <= 0) {
+        chatterIn -= dt;
+        if (chatterIn <= 0) {
+          chatterIn = 14 + Math.random() * 10;
+          message = taxi.speed < 1 ? 'معلش، أنا مستعجل شوية' : CHATTER[Math.floor(Math.random() * CHATTER.length)];
+          messageFor = 3;
+        }
+      }
       if (toDest < DROP_RADIUS && taxi.speed < STOP_SPEED) {
         const fare = Math.max(
           MIN_FARE,
