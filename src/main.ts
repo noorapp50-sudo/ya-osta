@@ -221,11 +221,14 @@ async function boot(): Promise<void> {
   const canvasHost = document.getElementById('app');
   if (!canvasHost) throw new Error('missing #app');
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // ?lowres=1 renders at half resolution with no shadows: for a machine with no
+  // GPU (a screenshot box, a weak phone) where a full frame takes too long
+  const LOWRES = new URLSearchParams(window.location.search).get('lowres') === '1';
+  const renderer = new THREE.WebGLRenderer({ antialias: !LOWRES, powerPreference: 'high-performance' });
   const coarse = matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.5 : 2));
+  renderer.setPixelRatio(LOWRES ? 0.5 : Math.min(window.devicePixelRatio, coarse ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !LOWRES;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.92;
@@ -376,7 +379,7 @@ async function boot(): Promise<void> {
 
   const sun = new THREE.DirectionalLight(0xffe9c2, 3.4);
   sun.position.set(80, 52, -58);
-  sun.castShadow = true;
+  sun.castShadow = !LOWRES;
   sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 320;
