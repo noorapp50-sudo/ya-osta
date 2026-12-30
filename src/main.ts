@@ -8,6 +8,9 @@ import { generateCity } from './world/city/generator';
 import { createPedestrians } from './world/city/pedestrians';
 import { createTraffic } from './world/city/traffic';
 import { createFuel } from './game/fuel';
+import { createDamage, repairCost } from './game/damage';
+import { createGarage } from './world/garage';
+import { createCheckpoint } from './world/checkpoint';
 import { createStation } from './world/station';
 import { createSignals } from './world/city/lights';
 import { createFareSystem } from './game/fare';
@@ -251,6 +254,12 @@ async function boot(): Promise<void> {
   let traffic: import('./world/city/traffic').TrafficField | null = null;
   let fuel: ReturnType<typeof createFuel> | null = null;
   let station: ReturnType<typeof createStation> | null = null;
+  const damage = createDamage();
+  let garage: ReturnType<typeof createGarage> | null = null;
+  let checkpoint: ReturnType<typeof createCheckpoint> | null = null;
+  let radarCooldown = 0;
+  let healthFillEl: HTMLElement | null = null;
+  let healthTextEl: HTMLElement | null = null;
   let flashFor = 0;
   let flashText = '';
   let signals: import('./world/city/lights').SignalField | null = null;
@@ -288,6 +297,27 @@ async function boot(): Promise<void> {
     station = createStation(stationPos.x, stationPos.z, Math.PI / 2);
     scene.add(station.group);
     fuel = createFuel();
+    // the workshop sits on the opposite corner of the same block
+    const garagePos = { x: city.spawn.x - 46, z: city.spawn.z + 22 };
+    city.buildings = city.buildings.filter(
+      (b) => Math.hypot(b.x - garagePos.x, b.z - garagePos.z) > 16,
+    );
+    garage = createGarage(garagePos.x, garagePos.z, -Math.PI / 2);
+    scene.add(garage.group);
+    // a police checkpoint on the avenue a couple of blocks from home
+    if (city.intersections.length > 0) {
+      const want = { x: city.spawn.x + city.cell * 1.1, z: city.spawn.z + city.cell * 2.2 };
+      let best = city.intersections[0];
+      for (const it of city.intersections) {
+        if (Math.hypot(it.x - want.x, it.z - want.z) < Math.hypot(best.x - want.x, best.z - want.z)) {
+          best = it;
+        }
+      }
+      checkpoint = createCheckpoint(best.x, best.z, 0);
+      scene.add(checkpoint.group);
+    }
+    healthFillEl = document.getElementById('hud-health-fill');
+    healthTextEl = document.getElementById('hud-health-text');
     const built = buildCity(city, world);
     cityVisual = built;
     scene.add(built.group);
@@ -678,6 +708,29 @@ async function boot(): Promise<void> {
     return true;
   };
 
+  /** repair the cab at the workshop: F there takes the money and resets the body */
+  const tryRepair = (): boolean => {
+    if (!garage || mode !== 'driving') return false;
+    const t = vehicle.body.translation();
+    if (Math.hypot(t.x - garage.x, t.z - garage.z) > garage.radius) return false;
+    if (vehicle.speedKmh > 6) return false;
+    if (damage.health > 99.5) {
+      flashText = 'العربية سليمة';
+      flashFor = 2;
+      return true;
+    }
+    const cost = repairCost(damage.health);
+    if (!fare || !fare.spend(cost)) {
+      flashText = `مش معاك ${cost} جنيه`;
+      flashFor = 2.6;
+      return true;
+    }
+    damage.repair();
+    flashText = `اتصلّحت — ${cost} جنيه`;
+    flashFor = 2.6;
+    return true;
+  };
+
   input.onAction((action) => {
     switch (action) {
       case 'camera':
@@ -701,7 +754,7 @@ async function boot(): Promise<void> {
         audio.setMuted(muted);
         break;
       case 'interact':
-        if (!tryRefuel()) toggleVehicle();
+        if (!tryRepair() && !tryRefuel()) toggleVehicle();
         break;
     }
   });
@@ -723,7 +776,10 @@ async function boot(): Promise<void> {
       } else if (mode === 'driving') {
         fuel?.update(dt, vehicle.speedKmh, controls.throttle);
         // a dry tank cannot pull: the cab coasts to a stop
-        vehicle.update(dt, fuel?.empty ? { ...controls, throttle: 0 } : controls);
+        vehicle.update(dt, {
+          ...controls,
+          throttle: fuel?.empty ? 0 : controls.throttle * damage.powerScale,
+        });
       } else {
         // parked car: hold the brakes so it cannot creep
         vehicle.update(dt, { throttle: 0, brake: 0.4, steer: 0, handbrake: true });
@@ -760,7 +816,16 @@ async function boot(): Promise<void> {
       const v = vehicle.body.linvel();
       // a harsh stop is a drop of speed faster than 9 m/s²: the rider feels it
       const planarSpeed = Math.hypot(v.x, v.z);
-      if (planarSpeed > 5 && (lastPlanarSpeed - planarSpeed) / Math.max(frameDt, 1e-3) > 9) harshCount += 1;
+      const decel = (lastPlanarSpeed - planarSpeed) / Math.max(frameDt, 1e-3);
+      if (planarSpeed > 5 && decel > 9) harshCount += 1;
+      // a knock hard enough to bend the body: the faster it was, the worse
+      if (mode === 'driving' && lastPlanarSpeed > 6 && decel > 18) {
+        damage.hit(lastPlanarSpeed - 2);
+        flashText = damage.wrecked
+          ? `خبطة جامدة! العربية بايظة`
+          : `خبطة! حالة العربية ${Math.round(damage.health)}%`;
+        flashFor = 2.4;
+      }
       lastPlanarSpeed = planarSpeed;
       const fareState = fare ? fare.update(frameDt, { x: t.x, z: t.z, speed: planarSpeed, harsh: harshCount }) : null;
       farePrompt = fareState && fareState.prompt ? fareState.prompt : '';
@@ -849,7 +914,39 @@ async function boot(): Promise<void> {
           : false;
         const stationPrompt = nearStation && vehicle.speedKmh < 6 ? 'اضغط F وعبّي بنزين' : '';
         const dryPrompt = fuel?.empty ? 'خلص البنزين — لف على محطة' : '';
-        const line = flashFor > 0 ? flashText : stationPrompt || dryPrompt || farePrompt;
+        const nearGarage = garage
+          ? Math.hypot(t.x - garage.x, t.z - garage.z) < garage.radius
+          : false;
+        const repairPrompt =
+          nearGarage && vehicle.speedKmh < 6 && damage.health < 99.5
+            ? `اضغط F تصلّح — ${repairCost(damage.health)} جنيه`
+            : '';
+        const wreckPrompt = damage.wrecked ? 'العربية بايظة — ودّيها الورشة' : '';
+        // the radar at the checkpoint reads the cab as it goes through
+        radarCooldown = Math.max(0, radarCooldown - frameDt);
+        if (checkpoint && radarCooldown === 0 && fare) {
+          const near = Math.hypot(t.x - checkpoint.x, t.z - checkpoint.z) < checkpoint.radius;
+          if (near && vehicle.speedKmh > checkpoint.limitKmh) {
+            radarCooldown = 20;
+            if (fare.spend(checkpoint.fine)) {
+              flashText = `رادار! غرامة ${checkpoint.fine} جنيه`;
+            } else {
+              flashText = `رادار! غرامة ${checkpoint.fine} جنيه — مش معاك`;
+            }
+            flashFor = 2.8;
+          }
+        }
+        if (healthFillEl) {
+          healthFillEl.style.width = `${Math.max(0, Math.round(damage.ratio * 100))}%`;
+          healthFillEl.style.background =
+            damage.ratio > 0.6 ? '#5fd07a' : damage.ratio > 0.3 ? '#e0b13c' : '#d64545';
+        }
+        if (healthTextEl) {
+          healthTextEl.textContent = damage.wrecked ? 'بايظة' : `حالة ${Math.round(damage.health)}%`;
+        }
+        const line = flashFor > 0
+          ? flashText
+          : repairPrompt || stationPrompt || wreckPrompt || dryPrompt || farePrompt;
         if (prompt) {
           prompt.textContent = line;
           prompt.classList.toggle('hidden', line === '');
@@ -988,6 +1085,15 @@ async function boot(): Promise<void> {
     },
     get station() {
       return station;
+    },
+    get damage() {
+      return damage;
+    },
+    get garage() {
+      return garage;
+    },
+    get checkpoint() {
+      return checkpoint;
     },
   };
 
