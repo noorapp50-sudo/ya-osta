@@ -302,7 +302,13 @@ export function createPedestrians(city: City): PedestrianField {
     }
   };
 
+  // Nobody walks through anybody: each walker claims a slot on its pavement
+  // and a walker who would come within 1.6 m of an already-placed one holds
+  // where he is instead of stepping into him.
+  const occupancy = new Map<number, Array<{ t: number; side: number }>>();
+
   const update = (dt: number, focus: THREE.Vector3): void => {
+    occupancy.clear();
     for (let i = 0; i < walkers.length; i++) {
       const w = walkers[i];
       let road = city.roads[w.road];
@@ -318,7 +324,20 @@ export function createPedestrians(city: City): PedestrianField {
       const dz = b.z - a.z;
       const len = Math.hypot(dx, dz) || 1;
       const step = w.stand ? 0 : (w.speed * dt) / len;
+      const prevT = w.t;
       w.t += step * w.dir;
+      const slot = occupancy.get(w.road) ?? [];
+      const minGap = 1.6 / len;
+      let blocked = false;
+      for (const other of slot) {
+        if (other.side === w.side && Math.abs(other.t - w.t) < minGap) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) w.t = prevT;
+      else slot.push({ t: w.t, side: w.side });
+      occupancy.set(w.road, slot);
       // keep off the junction: a pavement walker who reaches t = 0.06 on a
       // 150 m road is standing in the middle of the crossing
       const edge = Math.min(0.4, 15 / len);
