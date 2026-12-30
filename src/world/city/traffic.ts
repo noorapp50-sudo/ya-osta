@@ -26,9 +26,9 @@ export interface TrafficField {
 }
 
 const FLEET: Array<{ kind: Kind; count: number; paints: number[] }> = [
-  { kind: 'saloon', count: 14, paints: [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f3a46] },
-  { kind: 'microbus', count: 7, paints: [0xe8e4dc, 0xdfe7ee, 0xd9cbb2, 0xc9d8e4] },
-  { kind: 'truck', count: 5, paints: [0xd8d2c4, 0x9fb7c9, 0xbfc6c2] },
+  { kind: 'saloon', count: 46, paints: [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f3a46] },
+  { kind: 'microbus', count: 22, paints: [0xe8e4dc, 0xdfe7ee, 0xd9cbb2, 0xc9d8e4] },
+  { kind: 'truck', count: 14, paints: [0xd8d2c4, 0x9fb7c9, 0xbfc6c2] },
 ];
 const RANGE = 150;
 

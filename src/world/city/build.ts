@@ -126,6 +126,72 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   paving.receiveShadow = true;
   group.add(paving);
 
+  // ---- parked cars along the kerb ---------------------------------------
+  // An empty street is the fastest way to make a city look dead: these are
+  // static bodies in the parking lane, so every street has a few cars in it
+  // whether or not traffic happens to be passing.
+  const parkSpots: { x: number; z: number; ry: number; tint: number }[] = [];
+  const parkPaints = [0x9fb7c9, 0xd8d2c4, 0x8c9a7b, 0xb8b0a4, 0x6f7c8a, 0xc9a98f, 0x2f3a46, 0xdcd6c8, 0x7a4a3c, 0x4a5a66];
+  city.roads.forEach((road) => {
+    const a = city.intersections[road.a];
+    const b = city.intersections[road.b];
+    const horizontal = Math.abs(a.z - b.z) < 0.01;
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const midX = (a.x + b.x) / 2;
+    const midZ = (a.z + b.z) / 2;
+    const off = road.width / 2 - 1.25;
+    for (const side of [-1, 1]) {
+      let t = -length / 2 + 9 + Math.random() * 8;
+      while (t < length / 2 - 9) {
+        if (Math.random() < 0.42) {
+          parkSpots.push({
+            x: midX + (horizontal ? t : side * off),
+            z: midZ + (horizontal ? side * off : t),
+            ry: (horizontal ? Math.PI / 2 : 0) + (Math.random() < 0.5 ? 0 : Math.PI),
+            tint: Math.floor(Math.random() * parkPaints.length),
+          });
+        }
+        t += 7 + Math.random() * 18;
+      }
+    }
+  });
+  if (parkSpots.length) {
+    const bodyGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(1.78, 0.6, 4.2).translate(0, 0.62, 0),
+        new THREE.BoxGeometry(1.62, 0.54, 2.2).translate(0, 1.12, -0.12),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1.78, 1.2, 4.2).translate(0, 0.7, 0);
+    const darkGeo = mergeGeometries(
+      [
+        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.86, 0.31, -1.35),
+        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(0.86, 0.31, -1.35),
+        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.86, 0.31, 1.35),
+        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(0.86, 0.31, 1.35),
+        new THREE.BoxGeometry(1.66, 0.42, 2.26).translate(0, 1.14, -0.12),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1.7, 0.4, 2.2);
+    const parkBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), parkSpots.length);
+    const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
+    parkSpots.forEach((sp, i) => {
+      e.set(0, sp.ry, 0);
+      q.setFromEuler(e);
+      pos.set(sp.x, 0.05, sp.z);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      parkBodies.setMatrixAt(i, m);
+      parkDark.setMatrixAt(i, m);
+      parkBodies.setColorAt(i, new THREE.Color(parkPaints[sp.tint]));
+    });
+    parkBodies.instanceMatrix.needsUpdate = true;
+    parkDark.instanceMatrix.needsUpdate = true;
+    if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
+    parkBodies.castShadow = true;
+    group.add(parkBodies, parkDark);
+  }
+
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(700, city.size + 900),
     new THREE.MeshStandardMaterial({ color: 0x2f7186, roughness: 0.12, metalness: 0.55 }),
