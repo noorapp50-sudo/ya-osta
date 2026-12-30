@@ -27,8 +27,8 @@ export class HomeBuilding {
     this.position = position;
     scene.add(this.group);
 
-    const concrete = new THREE.MeshStandardMaterial({ color: 0xd6cbb4, roughness: 0.92 });
-    const darkConcrete = new THREE.MeshStandardMaterial({ color: 0x8d8577, roughness: 0.95 });
+    const concrete = new THREE.MeshStandardMaterial({ color: 0xd8c8a8, roughness: 0.92 });
+    const darkConcrete = new THREE.MeshStandardMaterial({ color: 0xb09a78, roughness: 0.95 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x6f7a80, roughness: 0.45, metalness: 0.7 });
     const brass = new THREE.MeshStandardMaterial({ color: 0xb08d3f, roughness: 0.35, metalness: 0.8 });
 
@@ -115,7 +115,8 @@ export class HomeBuilding {
     placeInstanced(sillGeo, frameMat, sills);
 
     // ---- entrance --------------------------------------------------------
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 2.2), darkConcrete);
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x5d7f78, roughness: 0.92 });
+    const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.16, 2.2), canopyMat);
     canopy.position.set(0, 3.3, 8);
     canopy.castShadow = true;
     this.group.add(canopy);
@@ -201,6 +202,32 @@ export class HomeBuilding {
     shrub.scale.set(1, 1.15, 1);
     shrub.position.set(-1.95, 0.72, 7.15);
     this.group.add(shrub);
+
+    // what an Egyptian ground floor actually carries along the wall: a drain
+    // pipe, the electricity box, a notice board, and a lip on the door canopy
+    const pipeMat = new THREE.MeshStandardMaterial({ color: 0xb3b0a4, roughness: 0.8 });
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, height - 0.4, 10), pipeMat);
+    pipe.position.set(-8.55, (height - 0.4) / 2, 7.34);
+    this.group.add(pipe);
+    for (let k = 1; k < 6; k++) {
+      const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.1), pipeMat);
+      clamp.position.set(-8.55, k * 3.2 - 0.4, 7.32);
+      this.group.add(clamp);
+    }
+    const elec = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.82, 0.22), new THREE.MeshStandardMaterial({ color: 0x9aa09a, roughness: 0.6, metalness: 0.3 }));
+    elec.position.set(-5.1, 1.7, 7.32);
+    this.group.add(elec);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.3, 0.08), new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.85 }));
+    board.position.set(-3.15, 1.75, 7.3);
+    this.group.add(board);
+    for (let k = 0; k < 3; k++) {
+      const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.36), new THREE.MeshStandardMaterial({ color: 0xf2efe4, roughness: 0.95 }));
+      paper.position.set(-3.4 + (k % 2) * 0.34, 2.05 - Math.floor(k / 2) * 0.45, 7.35);
+      this.group.add(paper);
+    }
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.34, 0.08), canopyMat);
+    lip.position.set(0, 3.15, 9.05);
+    this.group.add(lip);
 
     // the bawwab standing by the entrance, in a galabeya
     const doorman = figure();

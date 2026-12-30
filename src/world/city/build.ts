@@ -799,7 +799,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       false,
     ) ?? new THREE.BoxGeometry(1, 0.09, 1.3);
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
-    const awningCols = [0xb03a2e, 0x1f6f8b, 0x2e6f4f, 0xc9a227, 0x7d3f98, 0x8c4a2f];
+    // dusty canvas, sun-faded: a saturated flat panel reads as a painted board
+    const awningCols = [0x8a4a3c, 0x3f6b74, 0x4a6b4a, 0x9c8a4a, 0x6a4a62, 0x7a5a44];
     chunked(shops, awnGeo, awningMat, (sp, mesh, i) => {
       place(mesh, i, sp, 0.66, 0, 3.2, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.22);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
