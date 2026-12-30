@@ -863,21 +863,35 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         open: false,
       });
     }
-    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ map: styles[0].texture, roughness: 0.93 }), (bw, mesh, i) => {
+    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0xc8b79b, roughness: 0.93 }), (bw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
       pos.set(bw.x, 1.8, bw.z);
       scale.set(bw.w, 3.6, 0.24);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
-    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ map: styles[0].texture, roughness: 0.92 }), (sw, mesh, i) => {
+    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0xc8b79b, roughness: 0.92 }), (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 1.8, sw.z);
       scale.set(0.2, 3.6, sw.w);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
-    // a floor band on the side walls so they are not one blank face
+    // a painted dado along the bottom, so a ground-floor wall reads as a wall
+    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x6f7d72, roughness: 0.95 }), (sw, mesh, i) => {
+      const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
+      pos.set(sw.x, 0.55, sw.z);
+      scale.set(0.26, 1.1, sw.w);
+      m.compose(pos, qq, scale);
+      mesh.setMatrixAt(i, m);
+    }, false);
+    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0x6f7d72, roughness: 0.95 }), (bw, mesh, i) => {
+      const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
+      pos.set(bw.x, 0.55, bw.z);
+      scale.set(bw.w, 1.1, 0.3);
+      m.compose(pos, qq, scale);
+      mesh.setMatrixAt(i, m);
+    }, false);
     chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8d8069, roughness: 0.95 }), (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 2.95, sw.z);
@@ -1069,9 +1083,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       { geo: new THREE.BoxGeometry(0.05, 0.26, 1.34).rotateX(-0.14).translate(-1.0, 2.3, 0), mat: fabric },
       { geo: new THREE.BoxGeometry(0.05, 0.26, 1.34).rotateX(-0.14).translate(1.0, 2.3, 0), mat: fabric },
       // pots of fuul and ta'meya on the counter
-      { geo: new THREE.CylinderGeometry(0.24, 0.21, 0.44, 14).translate(-0.46, 1.36, 0.16), mat: brass },
-      { geo: new THREE.CylinderGeometry(0.21, 0.18, 0.38, 14).translate(0.0, 1.33, 0.2), mat: brass },
-      { geo: new THREE.CylinderGeometry(0.18, 0.15, 0.32, 14).translate(0.46, 1.3, 0.14), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.22, 0.19, 0.44, 14).translate(-0.56, 1.36, 0.22), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.2, 0.17, 0.38, 14).translate(0.0, 1.33, 0.26), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.18, 0.15, 0.32, 14).translate(0.56, 1.3, 0.22), mat: brass },
       // the bulb over the counter
       { geo: new THREE.SphereGeometry(0.09, 10, 8).translate(0, 2.12, 0.1), mat: new THREE.MeshStandardMaterial({ color: 0xfff3d0, emissive: 0xffd489, emissiveIntensity: 1.6, roughness: 0.4 }) },
       { geo: new THREE.CylinderGeometry(0.008, 0.008, 0.28, 4).translate(0, 2.26, 0.1), mat: steel },
