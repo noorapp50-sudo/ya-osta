@@ -253,6 +253,7 @@ async function boot(): Promise<void> {
   let lastPlanarSpeed = 0;
   let harshCount = 0;
   let boardShot = 0;
+  let boardShotAt: { x: number; z: number } | null = null;
   // debug: ?boardcut=8 stretches the boarding shot so a throttled test tab can
   // actually catch it in a screenshot
   const BOARD_CUT = Number(params.get('boardcut') ?? '') || 1.6;
@@ -726,18 +727,23 @@ async function boot(): Promise<void> {
       const freeCam = (window as unknown as { __FREECAM__?: { x: number; y: number; z: number; tx: number; ty: number; tz: number } }).__FREECAM__;
       // a short cut on the passenger getting in, then straight back to the cab
       const boarding = fareState?.state === 'boarding' ? fare?.passengerAt() : null;
-      if (boarding && boardShot <= 0 && !freeCam) boardShot = BOARD_CUT;
+      // latch the spot: the passenger is inside the cab within ~1.5 s, and the
+      // cut should still play out instead of snapping back mid-walk
+      if (boarding && !freeCam) {
+        boardShotAt = { x: boarding.x, z: boarding.z };
+        boardShot = Math.max(boardShot, BOARD_CUT);
+      }
       boardShot = Math.max(0, boardShot - frameDt);
-      if (boardShot > 0 && boarding) {
-        const dx = boarding.x - t.x;
-        const dz = boarding.z - t.z;
+      if (boardShot > 0 && boardShotAt) {
+        const dx = boardShotAt.x - t.x;
+        const dz = boardShotAt.z - t.z;
         const len = Math.hypot(dx, dz) || 1;
         const ux = dx / len;
         const uz = dz / len;
         // side-on view: the passenger and the cab have to share the frame, so
         // stand off the passenger-to-car axis and look at the midpoint
-        const midX = (boarding.x + t.x) * 0.5;
-        const midZ = (boarding.z + t.z) * 0.5;
+        const midX = (boardShotAt.x + t.x) * 0.5;
+        const midZ = (boardShotAt.z + t.z) * 0.5;
         const want = Math.max(5.2, len * 1.5);
         const sides = [
           { x: -uz, z: ux },
