@@ -5,6 +5,7 @@ import { CLASSIC_TAXI } from './physics/spec';
 import { RaycastVehicle } from './physics/vehicle';
 import { TestTrack } from './world/track';
 import { generateCity } from './world/city/generator';
+import { createPedestrians } from './world/city/pedestrians';
 import { buildCity, type CityVisual } from './world/city/build';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { createTaxi, type TaxiVisual } from './vehicles/taxi';
@@ -241,6 +242,7 @@ async function boot(): Promise<void> {
   let minimap: Minimap | null = null;
   let home: HomeBuilding | null = null;
   let cityVisual: CityVisual | null = null;
+  let pedestrians: import('./world/city/pedestrians').PedestrianField | null = null;
   let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
   let cityCell = 150;
   let citySize = 0;
@@ -260,6 +262,8 @@ async function boot(): Promise<void> {
     const built = buildCity(city, world);
     cityVisual = built;
     scene.add(built.group);
+    pedestrians = createPedestrians(city);
+    scene.add(pedestrians.group);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
     minimap = new Minimap(city);
     home = new HomeBuilding(scene, world, homePos);
@@ -660,6 +664,7 @@ async function boot(): Promise<void> {
     },
     (_alpha, frameDt) => {
       buildingLod?.(frameDt);
+      pedestrians?.update(frameDt, camera.position);
       doorAmount += (doorTarget - doorAmount) * Math.min(1, frameDt * 7);
       taxi.setDoor(0, doorAmount);
       syncTaxi(taxi, vehicle);
