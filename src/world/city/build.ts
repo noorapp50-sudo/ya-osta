@@ -273,6 +273,239 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(inst);
   }
 
+  // ---- rooftops ----------------------------------------------------------
+  // The roof is what makes a Cairo block read as Cairo: black and white water
+  // tanks, satellite dishes, a stair room, washing on a line, and air-con boxes
+  // stuck on the facade. Without them every block is a stack of slabs.
+  const roadDir = (b: { x: number; z: number }) => {
+    let best = { d: Infinity, x: 0, z: 1 };
+    for (const road of city.roads) {
+      const a = city.intersections[road.a];
+      const bb = city.intersections[road.b];
+      const dx = bb.x - a.x;
+      const dz = bb.z - a.z;
+      const len2 = dx * dx + dz * dz || 1;
+      let t = ((b.x - a.x) * dx + (b.z - a.z) * dz) / len2;
+      t = Math.max(0, Math.min(1, t));
+      const px = a.x + dx * t;
+      const pz = a.z + dz * t;
+      const d = Math.hypot(b.x - px, b.z - pz);
+      if (d < best.d) best = { d, x: px, z: pz };
+    }
+    const inv = best.d > 0.001 ? 1 / best.d : 0;
+    return { x: (best.x - b.x) * inv, z: (best.z - b.z) * inv };
+  };
+
+  type Spot = { x: number; y: number; z: number; ry: number };
+  const tanks: Array<Spot & { dark: boolean; s: number }> = [];
+  const dishes: Spot[] = [];
+  const stairs: Spot[] = [];
+  const lines: Spot[] = [];
+  const cloths: Array<Spot & { tint: number }> = [];
+  const acs: Spot[] = [];
+
+  for (const b of city.buildings) {
+    if (b.style === 4) continue; // port sheds: flat tin roofs, no kit
+    const top = b.height;
+    const halfW = Math.max(1.4, b.width / 2 - 1.5);
+    const halfD = Math.max(1.4, b.depth / 2 - 1.5);
+    const dir = roadDir(b);
+    const ry = Math.atan2(dir.x, dir.z);
+
+    // a stair room tucked into one corner of most roofs
+    if (Math.random() < 0.55 && b.width > 9 && b.depth > 9) {
+      stairs.push({
+        x: b.x + (Math.random() < 0.5 ? -1 : 1) * halfW * 0.55,
+        y: top,
+        z: b.z + (Math.random() < 0.5 ? -1 : 1) * halfD * 0.55,
+        ry,
+      });
+    }
+
+    // water tanks: black plastic or a white fibreglass one, one to three per roof
+    const n = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      tanks.push({
+        x: b.x + (Math.random() * 2 - 1) * halfW,
+        y: top,
+        z: b.z + (Math.random() * 2 - 1) * halfD,
+        ry: Math.random() * Math.PI,
+        dark: Math.random() < 0.55,
+        s: 0.85 + Math.random() * 0.35,
+      });
+    }
+
+    // a satellite dish or two
+    const nd = Math.random() < 0.6 ? 1 + Math.floor(Math.random() * 2) : 0;
+    for (let i = 0; i < nd; i++) {
+      dishes.push({
+        x: b.x + (Math.random() * 2 - 1) * halfW,
+        y: top,
+        z: b.z + (Math.random() * 2 - 1) * halfD,
+        ry: ry + (Math.random() - 0.5) * 0.9,
+      });
+    }
+
+    // washing on a line, stretched across the roof
+    if (Math.random() < 0.3 && b.width > 10) {
+      const len = Math.min(6.5, b.width * 0.55);
+      const cx = b.x;
+      const cz = b.z + (Math.random() * 2 - 1) * halfD * 0.6;
+      lines.push({ x: cx, y: top + 1.75, z: cz, ry: Math.random() < 0.5 ? 0 : Math.PI / 2 });
+      const nc = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < nc; i++) {
+        cloths.push({
+          x: cx + (i - (nc - 1) / 2) * (len / nc),
+          y: top + 1.35,
+          z: cz,
+          ry: 0,
+          tint: Math.floor(Math.random() * 6),
+        });
+      }
+    }
+
+    // air-con boxes on the street face, one every couple of floors
+    const floors = Math.max(2, Math.round((b.height - (b.style === 3 ? 2 : 0)) / 3.1));
+    const nAc = Math.max(1, Math.floor(floors / 2));
+    for (let i = 0; i < nAc; i++) {
+      const f = 1 + Math.floor(Math.random() * (floors - 1));
+      const along = (Math.random() * 2 - 1) * Math.max(0.5, halfW * 0.8);
+      const outX = -dir.z; // along the facade
+      const outZ = dir.x;
+      acs.push({
+        x: b.x + outX * along + dir.x * (b.width / 2 * 0 + 0),
+        y: f * 3.1 + 0.9,
+        z: b.z + outZ * along,
+        ry,
+      });
+    }
+  }
+
+  if (tanks.length) {
+    const bodyGeo = new THREE.CylinderGeometry(0.56, 0.6, 1.35, 12).translate(0, 0.68, 0);
+    const lidGeo = new THREE.CylinderGeometry(0.3, 0.42, 0.24, 10).translate(0, 1.47, 0);
+    const dark = new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.75 });
+    const pale = new THREE.MeshStandardMaterial({ color: 0xd7d3c6, roughness: 0.8 });
+    const lidMat = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.8 });
+    const darkList = tanks.filter((t) => t.dark);
+    const paleList = tanks.filter((t) => !t.dark);
+    const place = (list: Array<Spot & { s: number }>, mesh: THREE.InstancedMesh) => {
+      list.forEach((t, i) => {
+        pos.set(t.x, t.y, t.z);
+        e.set(0, t.ry, 0);
+        q.setFromEuler(e);
+        scale.set(t.s, t.s, t.s);
+        m.compose(pos, q, scale);
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    };
+    if (darkList.length) place(darkList, new THREE.InstancedMesh(bodyGeo, dark, darkList.length));
+    if (paleList.length) place(paleList, new THREE.InstancedMesh(bodyGeo, pale, paleList.length));
+    const lidMesh = new THREE.InstancedMesh(lidGeo, lidMat, tanks.length);
+    tanks.forEach((t, i) => {
+      pos.set(t.x, t.y, t.z);
+      e.set(0, t.ry, 0);
+      q.setFromEuler(e);
+      scale.set(t.s, t.s, t.s);
+      m.compose(pos, q, scale);
+      lidMesh.setMatrixAt(i, m);
+    });
+    group.add(lidMesh);
+  }
+
+  if (stairs.length) {
+    const geo = new THREE.BoxGeometry(2.7, 2.9, 3.1).translate(0, 1.45, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xcdbd9e, roughness: 0.9 });
+    const inst = new THREE.InstancedMesh(geo, mat, stairs.length);
+    stairs.forEach((t, i) => {
+      pos.set(t.x, t.y, t.z);
+      e.set(0, t.ry, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      inst.setMatrixAt(i, m);
+    });
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    group.add(inst);
+  }
+
+  if (dishes.length) {
+    const dish = new THREE.ConeGeometry(0.52, 0.26, 12, 1, true).translate(0, 0, 0);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xb9b7ae, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide });
+    const inst = new THREE.InstancedMesh(dish, mat, dishes.length);
+    dishes.forEach((t, i) => {
+      pos.set(t.x, t.y + 1.15, t.z);
+      e.set(-1.05, t.ry, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      inst.setMatrixAt(i, m);
+    });
+    inst.castShadow = true;
+    group.add(inst);
+  }
+
+  if (lines.length) {
+    const post = new THREE.CylinderGeometry(0.05, 0.05, 1.8, 5).translate(0, 0.9, 0);
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x6d6a62, roughness: 0.9 });
+    const posts = new THREE.InstancedMesh(post, postMat, lines.length * 2);
+    lines.forEach((l, i) => {
+      const len = Math.min(6.5, 6);
+      const dx = Math.cos(l.ry) * len / 2;
+      const dz = -Math.sin(l.ry) * len / 2;
+      [1, -1].forEach((sgn, k) => {
+        pos.set(l.x + dx * sgn, l.y - 1.8, l.z + dz * sgn);
+        e.set(0, 0, 0);
+        q.setFromEuler(e);
+        scale.set(1, 1, 1);
+        m.compose(pos, q, scale);
+        posts.setMatrixAt(i * 2 + k, m);
+      });
+    });
+    group.add(posts);
+
+    const clothGeo = new THREE.BoxGeometry(0.66, 0.86, 0.03).translate(0, -0.43, 0);
+    const clothMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, side: THREE.DoubleSide });
+    const clothMesh = new THREE.InstancedMesh(clothGeo, clothMat, cloths.length);
+    const tints = [0xf2ede0, 0xe8d6c3, 0xdfe7ee, 0xf0c9c0, 0xcfe0cd, 0xf5e2a8];
+    cloths.forEach((c, i) => {
+      pos.set(c.x, c.y, c.z);
+      e.set(0, 0, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      clothMesh.setMatrixAt(i, m);
+      clothMesh.setColorAt(i, new THREE.Color(tints[c.tint % tints.length]));
+    });
+    if (clothMesh.instanceColor) clothMesh.instanceColor.needsUpdate = true;
+    clothMesh.castShadow = true;
+    group.add(clothMesh);
+  }
+
+  if (acs.length) {
+    // the box itself, a grille on its face and a bracket underneath
+    const body = new THREE.BoxGeometry(0.86, 0.58, 0.54);
+    const grille = new THREE.BoxGeometry(0.74, 0.44, 0.04).translate(0, 0, 0.28);
+    const geo = mergeGeometries([body, grille], false) ?? body;
+    const mat = new THREE.MeshStandardMaterial({ color: 0xd8d5cb, roughness: 0.7 });
+    const inst = new THREE.InstancedMesh(geo, mat, acs.length);
+    acs.forEach((a, i) => {
+      const dir = { x: Math.sin(a.ry), z: Math.cos(a.ry) };
+      pos.set(a.x + dir.x * 0.3, a.y, a.z + dir.z * 0.3);
+      e.set(0, a.ry, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      inst.setMatrixAt(i, m);
+    });
+    inst.castShadow = true;
+    group.add(inst);
+  }
+
   // ---- street level ------------------------------------------------------
   // A wall of windows from the pavement up reads as a barracks. Every building
   // that fronts a street gets a shop on its ground floor: a dark shop band, a
@@ -421,9 +654,6 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(signs, doors);
   }
 
-  // Rooftop water tanks are off until the roofs get real detail: at city
-  // distance a tank standing above the parapet reads as a box floating in the
-  // sky. Tracked in KNOWN-ISSUES.
 
   // ---- props ------------------------------------------------------------
   const palms = city.props.filter((p) => p.kind === 'palm');

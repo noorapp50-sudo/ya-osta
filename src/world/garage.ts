@@ -79,7 +79,7 @@ export function createGarage(x: number, z: number, rotation = 0, apron = 0): Gar
   bayLight.position.set(-1.6, 3.6, 0.6);
   group.add(bayLight);
   // sign over the bay
-  add(new THREE.BoxGeometry(5.6, 1.5, 0.2), sign, -1.6, 3.85, 2.75);
+  add(new THREE.BoxGeometry(4.2, 1.05, 0.18), sign, -1.4, 3.95, 2.72);
   // lamp over the door
   add(new THREE.BoxGeometry(1.2, 0.16, 0.4), lamp, -1.6, 3.0, 2.9);
   // tyres: round rings with a hub, stacked with a small offset so the tread
