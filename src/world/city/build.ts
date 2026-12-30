@@ -175,7 +175,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
             tint: Math.floor(Math.random() * parkPaints.length),
           });
         }
-        t += 7 + Math.random() * 18;
+        t += 9 + Math.random() * 26;
       }
     }
   });
