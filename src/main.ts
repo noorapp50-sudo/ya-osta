@@ -324,6 +324,7 @@ async function boot(): Promise<void> {
   let minimap: Minimap | null = null;
   let home: HomeBuilding | null = null;
   let cityVisual: CityVisual | null = null;
+  let cityVisualDetail: import('./world/city/build').DetailMesh[] = [];
   let pedestrians: import('./world/city/pedestrians').PedestrianField | null = null;
   let traffic: import('./world/city/traffic').TrafficField | null = null;
   let fuel: ReturnType<typeof createFuel> | null = null;
@@ -437,6 +438,7 @@ async function boot(): Promise<void> {
     healthTextEl = document.getElementById('hud-health-text');
     const built = buildCity(city, world);
     cityVisual = built;
+    cityVisualDetail = built.detail;
     scene.add(built.group);
     pedestrians = createPedestrians(city);
     scene.add(pedestrians.group);
@@ -1183,6 +1185,16 @@ async function boot(): Promise<void> {
     },
     (_alpha, frameDt) => {
       updateDayNight(frameDt, camera.position);
+      // distance detail: small street furniture only draws when it can be seen
+      const focusX = camera.position.x;
+      const focusZ = camera.position.z;
+      for (let i = 0; i < cityVisualDetail.length; i++) {
+        const d = cityVisualDetail[i];
+        const dx = d.x - focusX;
+        const dz = d.z - focusZ;
+        const on = dx * dx + dz * dz < d.dist * d.dist;
+        if (d.mesh.visible !== on) d.mesh.visible = on;
+      }
       buildingLod?.(frameDt);
       pedestrians?.update(frameDt, camera.position);
       signals?.update(frameDt);

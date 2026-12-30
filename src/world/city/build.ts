@@ -180,10 +180,19 @@ function facadeTexture(windows: number, floors: number, base: string, lit: strin
   return tex;
 }
 
+export interface DetailMesh {
+  mesh: THREE.Object3D;
+  x: number;
+  z: number;
+  dist: number;
+}
+
 export interface CityVisual {
   group: THREE.Group;
   colliders: RAPIER.Collider[];
   triangleCount: number;
+  /** meshes that only matter close up: switched off by distance each frame */
+  detail: DetailMesh[];
   /** One instanced mesh per building style, so an imported model can replace a style. */
   styleMeshes: Record<number, THREE.InstancedMesh>;
 }
@@ -191,6 +200,7 @@ export interface CityVisual {
 export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const group = new THREE.Group();
   const colliders: RAPIER.Collider[] = [];
+  const detail: DetailMesh[] = [];
 
   // ---- ground and sea ---------------------------------------------------
   const ground = new THREE.Mesh(
@@ -1034,6 +1044,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       mat: THREE.Material | THREE.Material[],
       fill: (item: Shop, mesh: THREE.InstancedMesh, i: number) => void,
       shadow = true,
+      detailDist = Infinity,
     ): THREE.InstancedMesh[] => {
       const buckets = new Map<string, Shop[]>();
       for (const item of items) {
@@ -1043,9 +1054,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         else buckets.set(key, [item]);
       }
       const out: THREE.InstancedMesh[] = [];
-      for (const arr of buckets.values()) {
+      for (const [key, arr] of buckets) {
         const mesh = new THREE.InstancedMesh(geo, mat, arr.length);
         arr.forEach((item, i) => fill(item, mesh, i));
+        if (detailDist < Infinity) {
+          // the chunk key is the cell, so its centre is the distance anchor
+          const [kx, kz] = key.split(':').map(Number);
+          detail.push({ mesh, x: (kx + 0.5) * CHUNK, z: (kz + 0.5) * CHUNK, dist: detailDist });
+        }
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
         mesh.castShadow = shadow;
         mesh.receiveShadow = true;
@@ -1122,13 +1138,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1, 0.06, 0.34);
     chunked(openShops, stockGeo, new THREE.MeshStandardMaterial({ color: 0x7d5a35, roughness: 0.88 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0, 0, 0, sp.w * 0.72, 1, 1);
-    }, false);
+    }, false, 110);
     // boxes and tins on the shelves, so the stock reads as goods
     const goodsCols = [0xc0392b, 0x2e7d4f, 0xd4a017, 0x2f6f8a, 0xb03a2e, 0x8e6bb0];
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.48, 0, 1.44, sp.w * 0.6, 0.24, 0.26);
       mesh.setColorAt(i, new THREE.Color(goodsCols[sp.k % goodsCols.length]));
-    }, false);
+    }, false, 90);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.8 }), (sp, mesh, i) => {
       place(mesh, i, sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5);
     });
@@ -1392,29 +1408,44 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         });
       }
     }
+    // Wall detail is small: it is split into cells and switched off by distance,
+    // so a street 200 m away does not pay for its door handles.
+    const BIT_CELL = 180;
     const bit = (
       items: Array<{ x: number; y: number; z: number; yaw: number }>,
       geo: THREE.BufferGeometry,
       mat: THREE.Material,
       tint?: (i: number, mesh: THREE.InstancedMesh) => THREE.Color,
+      detailDist = 95,
     ): void => {
       if (!items.length) return;
-      const mesh = new THREE.InstancedMesh(geo, mat, items.length);
-      const qq = new THREE.Quaternion();
-      const up = new THREE.Vector3(0, 1, 0);
-      items.forEach((it, i) => {
-        qq.setFromAxisAngle(up, it.yaw);
-        pos.set(it.x, it.y, it.z);
-        scale.set(1, 1, 1);
-        m.compose(pos, qq, scale);
-        mesh.setMatrixAt(i, m);
-        if (tint) mesh.setColorAt(i, tint(i, mesh));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.castShadow = false;
-      mesh.receiveShadow = true;
-      group.add(mesh);
+      const buckets = new Map<string, Array<{ x: number; y: number; z: number; yaw: number }>>();
+      for (const it of items) {
+        const key = `${Math.floor(it.x / BIT_CELL)}:${Math.floor(it.z / BIT_CELL)}`;
+        const arr = buckets.get(key);
+        if (arr) arr.push(it);
+        else buckets.set(key, [it]);
+      }
+      for (const [key, arr] of buckets) {
+        const mesh = new THREE.InstancedMesh(geo, mat, arr.length);
+        const qq = new THREE.Quaternion();
+        const up = new THREE.Vector3(0, 1, 0);
+        arr.forEach((it, i) => {
+          qq.setFromAxisAngle(up, it.yaw);
+          pos.set(it.x, it.y, it.z);
+          scale.set(1, 1, 1);
+          m.compose(pos, qq, scale);
+          mesh.setMatrixAt(i, m);
+          if (tint) mesh.setColorAt(i, tint(i, mesh));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+        const [kx, kz] = key.split(':').map(Number);
+        detail.push({ mesh, x: (kx + 0.5) * BIT_CELL, z: (kz + 0.5) * BIT_CELL, dist: detailDist });
+      }
     };
 
     // the door sits back in its reveal, under a proud surround, with a stone
@@ -1732,5 +1763,5 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const triangles =
     city.roads.length * 2 + city.buildings.length * 12 + palms.length * 24 + kiosks.length * 12;
 
-  return { group, colliders, triangleCount: triangles, styleMeshes };
+  return { group, colliders, triangleCount: triangles, styleMeshes, detail };
 }
