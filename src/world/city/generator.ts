@@ -258,6 +258,35 @@ export function generateCity(params: CityParams): City {
     }
   }
 
+  // A ring of blocks around the edge: without it the city stops at a bare
+  // line and the last street looks out over empty ground.
+  const half = size / 2;
+  for (let side = 0; side < 4; side++) {
+    const along = size + 130;
+    const count = Math.round(along / 23);
+    for (let i = 0; i < count; i++) {
+      const t = -along / 2 + (i + 0.5) * (along / count);
+      const floors = 4 + Math.floor(rng() * 5);
+      const w = 18 + rng() * 6;
+      const d = 26 + rng() * 12;
+      const offset = half + d / 2 - 2;
+      const x = side < 2 ? t : (side === 2 ? -offset : offset);
+      const z = side < 2 ? (side === 0 ? -offset : offset) : t;
+      buildings.push({
+        x,
+        z,
+        width: side < 2 ? w : d,
+        depth: side < 2 ? d : w,
+        height: floors * 3.1,
+        rotation: 0,
+        district: 'popular',
+        style: 0,
+        colour: PALETTES.popular[0],
+        hasShop: false,
+      });
+    }
+  }
+
   const spawnX = -size / 2 + cell * 2;
   const spawnZ = -size / 2 + cell * 2;
 

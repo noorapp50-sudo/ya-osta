@@ -243,7 +243,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const inset = road.width / 2 - 0.42;
     for (const sgn of [-1, 1]) {
       pos.set(midX + (horizontal ? 0 : sgn * inset), 0.062, midZ + (horizontal ? sgn * inset : 0));
-      e.set(0, 0, 0);
+      // the strip is long in z, so a road running along x needs it turned
+      e.set(0, horizontal ? Math.PI / 2 : 0, 0);
       q.setFromEuler(e);
       scale.set(1, 1, Math.max(4, length - 16));
       m.compose(pos, q, scale);
@@ -251,13 +252,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
     // a zebra crossing just inside each junction: seven equal bars, kerb to
     // kerb, with a gap the same width as a bar between them
-    for (const t of [0.06, 0.94]) {
+    const setBack = (3.2 + 3.2) / Math.max(1, length);
+    for (const t of [setBack, 1 - setBack]) {
       const cx = a.x + (b.x - a.x) * t;
       const cz = a.z + (b.z - a.z) * t;
       const span = road.width * 0.9;
-      const bar = 0.62;
-      const gap = 0.62;
-      const bars = 7;
+      const bar = 0.42;
+      const gap = 0.8;
+      const bars = 6;
       const total = bars * bar + (bars - 1) * gap;
       for (let i = 0; i < bars; i++) {
         const off = -total / 2 + i * (bar + gap) + bar / 2;
@@ -1029,10 +1031,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       { geo: new THREE.BoxGeometry(1.62, 0.85, 1.0).translate(0, 0.63, 0), mat: new THREE.MeshStandardMaterial({ color: 0x1f5f6b, roughness: 0.72 }) },
       { geo: new THREE.BoxGeometry(1.72, 0.09, 1.06).translate(0, 1.09, 0), mat: wood },
       { geo: new THREE.BoxGeometry(1.46, 0.06, 0.9).translate(0, 0.26, 0), mat: wood },
-      { geo: new THREE.CylinderGeometry(0.34, 0.34, 0.11, 16).rotateZ(Math.PI / 2).translate(-0.9, 0.34, 0.05), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
-      { geo: new THREE.CylinderGeometry(0.34, 0.34, 0.11, 16).rotateZ(Math.PI / 2).translate(0.9, 0.34, 0.05), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
-      { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.12, 10).rotateZ(Math.PI / 2).translate(-0.9, 0.34, 0.05), mat: steel },
-      { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.12, 10).rotateZ(Math.PI / 2).translate(0.9, 0.34, 0.05), mat: steel },
+      { geo: new THREE.CylinderGeometry(0.26, 0.26, 0.1, 16).rotateZ(Math.PI / 2).translate(-0.8, 0.26, 0.05), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
+      { geo: new THREE.CylinderGeometry(0.26, 0.26, 0.1, 16).rotateZ(Math.PI / 2).translate(0.8, 0.26, 0.05), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
+      { geo: new THREE.CylinderGeometry(0.07, 0.07, 0.11, 10).rotateZ(Math.PI / 2).translate(-0.8, 0.26, 0.05), mat: steel },
+      { geo: new THREE.CylinderGeometry(0.07, 0.07, 0.11, 10).rotateZ(Math.PI / 2).translate(0.8, 0.26, 0.05), mat: steel },
       { geo: new THREE.BoxGeometry(0.05, 1.32, 0.05).translate(-0.86, 1.78, -0.5), mat: steel },
       { geo: new THREE.BoxGeometry(0.05, 1.32, 0.05).translate(0.86, 1.78, -0.5), mat: steel },
       { geo: new THREE.BoxGeometry(0.05, 1.32, 0.05).translate(-0.86, 1.78, 0.5), mat: steel },
@@ -1044,9 +1046,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       { geo: new THREE.BoxGeometry(0.05, 0.26, 1.34).rotateX(-0.14).translate(-1.0, 2.3, 0), mat: fabric },
       { geo: new THREE.BoxGeometry(0.05, 0.26, 1.34).rotateX(-0.14).translate(1.0, 2.3, 0), mat: fabric },
       // pots of fuul and ta'meya on the counter
-      { geo: new THREE.CylinderGeometry(0.26, 0.23, 0.42, 14).translate(-0.42, 1.35, 0.05), mat: brass },
-      { geo: new THREE.CylinderGeometry(0.2, 0.17, 0.34, 14).translate(0.06, 1.31, 0.08), mat: brass },
-      { geo: new THREE.CylinderGeometry(0.16, 0.14, 0.28, 14).translate(0.48, 1.28, 0.02), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.24, 0.21, 0.44, 14).translate(-0.46, 1.36, 0.16), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.21, 0.18, 0.38, 14).translate(0.0, 1.33, 0.2), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.18, 0.15, 0.32, 14).translate(0.46, 1.3, 0.14), mat: brass },
       // the bulb over the counter
       { geo: new THREE.SphereGeometry(0.09, 10, 8).translate(0, 2.12, 0.1), mat: new THREE.MeshStandardMaterial({ color: 0xfff3d0, emissive: 0xffd489, emissiveIntensity: 1.6, roughness: 0.4 }) },
       { geo: new THREE.CylinderGeometry(0.008, 0.008, 0.28, 4).translate(0, 2.26, 0.1), mat: steel },
