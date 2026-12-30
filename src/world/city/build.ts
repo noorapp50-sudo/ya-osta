@@ -226,12 +226,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   group.add(dashes);
 
   // ---- buildings --------------------------------------------------------
+  // one family for the whole city: sand, cream and pale ochre with small
+  // windows. A white modern tower next to a beige walk-up reads as two cities.
   const styles: Array<{ texture: THREE.Texture; base: number; windows: number; floors: number }> = [
-    { texture: facadeTexture(4, 3, '#d9b48a', '#ffd89a'), base: 0xd9b48a, windows: 4, floors: 3 },
-    { texture: facadeTexture(5, 6, '#e6dccb', '#ffe7b0'), base: 0xe6dccb, windows: 5, floors: 6 },
-    { texture: facadeTexture(6, 12, '#cfd6da', '#ffeec0'), base: 0xcfd6da, windows: 6, floors: 12 },
-    { texture: facadeTexture(4, 2, '#f3ece0', '#ffe9b8'), base: 0xf3ece0, windows: 4, floors: 2 },
-    { texture: facadeTexture(3, 1, '#9aa3a6', '#e8e2c8'), base: 0x9aa3a6, windows: 3, floors: 1 },
+    { texture: facadeTexture(5, 4, '#d8b48a', '#3b3630'), base: 0xd8b48a, windows: 5, floors: 4 },
+    { texture: facadeTexture(6, 6, '#e2d3b6', '#3a352e'), base: 0xe2d3b6, windows: 6, floors: 6 },
+    { texture: facadeTexture(7, 10, '#dcc39b', '#39342d'), base: 0xdcc39b, windows: 7, floors: 10 },
+    { texture: facadeTexture(4, 2, '#e9dcc2', '#3b362f'), base: 0xe9dcc2, windows: 4, floors: 2 },
+    { texture: facadeTexture(3, 1, '#c9b593', '#3a352d'), base: 0xc9b593, windows: 3, floors: 1 },
   ];
 
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
