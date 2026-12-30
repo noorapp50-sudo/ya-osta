@@ -1038,7 +1038,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       }
       for (let j = 0; j <= count; j++) {
         const off = -frontage / 2 + w * j;
-        piers.push({ x: fx + sx * off, z: fz + sz * off, yaw, w: 0.52, k: 0, open: false });
+        piers.push({ x: fx + sx * off, z: fz + sz * off, yaw, w: 0.62, k: 0, open: false });
       }
     }
 
@@ -1135,6 +1135,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       geo: THREE.BufferGeometry,
       colour: number | ((sp: Shop) => number),
       transform: (sp: Shop, out: THREE.Matrix4) => void,
+      group = 'plain',
     ): void => {
       if (!batchGeos.has(key)) {
         const clean = geo.clone();
@@ -1143,7 +1144,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       }
       for (const sp of items) {
         transform(sp, batchMatrix);
-        const cell = `${Math.floor(sp.x / BATCH_CELL)}:${Math.floor(sp.z / BATCH_CELL)}`;
+        const cell = `${group}|${Math.floor(sp.x / BATCH_CELL)}:${Math.floor(sp.z / BATCH_CELL)}`;
         let list = batchCells.get(cell);
         if (!list) {
           list = [];
@@ -1157,8 +1158,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         });
       }
     };
-    const buildBatches = (mat: THREE.Material): void => {
+    const buildBatches = (mat: THREE.Material, matGroup = 'plain'): void => {
       for (const [cell, pieces] of batchCells) {
+        if (!cell.startsWith(`${matGroup}|`)) continue;
         const uniques = new Map<string, THREE.BufferGeometry>();
         let verts = 0;
         let indices = 0;
@@ -1182,10 +1184,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         mesh.castShadow = false;
         mesh.receiveShadow = true;
         group.add(mesh);
-        const [kx, kz] = cell.split(':').map(Number);
+        const [kx, kz] = cell.slice(matGroup.length + 1).split(':').map(Number);
         detail.push({ mesh, x: (kx + 0.5) * BATCH_CELL, z: (kz + 0.5) * BATCH_CELL, dist: 120 });
       }
     };
+
+    const plaster = plasterTexture();
+    plaster.repeat.set(2, 1);
+    const plasterMat = new THREE.MeshStandardMaterial({ map: plaster, color: 0xffffff, roughness: 0.95 });
 
     const openShops = shops.filter((sp) => sp.open);
     const closedShops = shops.filter((sp) => !sp.open);
@@ -1199,7 +1205,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     for (const sgn of [-1, 1]) {
       batchAdd(openShops, 'recessSide', unit, 0x4a423a, (sp, out) => out.copy(placeM(sp, -1.22, sgn * (sp.w / 2 - 0.07), 1.65, 0.14, 3.3, 2.5)));
     }
-    batchAdd(openShops, 'recessCeil', unit, 0x4a423a, (sp, out) => out.copy(placeM(sp, -1.22, 0, 3.24, sp.w, 0.14, 2.5)));
+    batchAdd(openShops, 'recessCeil', unit, 0x6f6656, (sp, out) => out.copy(placeM(sp, -1.22, 0, 3.24, sp.w, 0.14, 2.5)));
+    batchAdd(openShops, 'recessSoffit', unit, 0xbdb4a2, (sp, out) => out.copy(placeM(sp, -0.1, 0, 3.32, sp.w, 0.12, 0.5)));
     batchAdd(openShops, 'recessFloor', unit, 0x4c4640, (sp, out) => out.copy(placeM(sp, -1.22, 0, 0.05, sp.w * 0.96, 0.1, 2.5)));
     // a warm strip light on the ceiling of the recess
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 3.6, roughness: 0.6 }), (sp, mesh, i) => {
@@ -1213,11 +1220,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     batchAdd(openShops, 'stock', stockGeo, 0x7d5a35, (sp, out) => out.copy(placeM(sp, 0, 0, 0, sp.w * 0.72, 1, 1)));
     // boxes and tins on the shelves, so the stock reads as goods
     const goodsCols = [0xc0392b, 0x2e7d4f, 0xd4a017, 0x2f6f8a, 0xb03a2e, 0x8e6bb0];
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[sp.k % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.48, 0, 1.44, sp.w * 0.6, 0.24, 0.26)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[sp.k % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.48, 0, 1.5, sp.w * 0.6, 0.34, 0.34)));
     batchAdd(openShops, 'counter', unit, 0x8a6a44, (sp, out) => out.copy(placeM(sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5)));
     // two more rows of goods so a shelf is stocked, not decorated
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.48, -sp.w * 0.22, 1.02, sp.w * 0.26, 0.2, 0.24)));
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 4) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.48, sp.w * 0.22, 1.72, sp.w * 0.26, 0.22, 0.24)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.45, -sp.w * 0.22, 1.08, sp.w * 0.2, 0.3, 0.3)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 4) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.45, sp.w * 0.22, 1.76, sp.w * 0.2, 0.28, 0.3)));
     // crates stacked just inside the opening: what you actually see from the
     // street, since the back wall is two metres in and in its own shadow
     batchAdd(openShops, 'crate', unit, (sp) => goodsCols[(sp.k + 1) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -0.55, -sp.w * 0.33, 0.35, 0.5, 0.62, 0.5)));
@@ -1228,8 +1235,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       false,
     ) ?? new THREE.BoxGeometry(0.32, 0.07, 1);
     batchAdd(openShops, 'sideShelf', sideShelf, 0x8a6a44, (sp, out) => out.copy(placeM(sp, 0, -sp.w * 0.3, 0, 1, 1, sp.w * 0.5)));
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 5) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.9, -sp.w * 0.3, 1.82, 0.3, 0.22, sp.w * 0.4)));
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.9, -sp.w * 0.3, 1.22, 0.3, 0.2, sp.w * 0.4)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 5) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.86, -sp.w * 0.3, 1.86, 0.34, 0.3, sp.w * 0.34)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.86, -sp.w * 0.3, 1.26, 0.34, 0.3, sp.w * 0.34)));
 
     // a glass-front fridge against one side wall
     const fridgeGeo = mergeGeometries(
@@ -1305,8 +1312,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       }, true, 150);
     }
 
-    batchAdd(piers, 'pier', unit, 0xe3dac6, (pr, out) => out.copy(placeM(pr, 0.14, 0, 1.75, pr.w, 3.5, 0.36)));
-    buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }));
+    batchAdd(piers, 'pier', unit, 0xe3dac6, (pr, out) => out.copy(placeM(pr, 0.12, 0, 1.75, pr.w, 3.5, 0.5)));
+    buildBatches(plasterMat, 'plaster');
+    buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), 'plain');
 
     // the lifted building needs its own ground-floor side walls, or you can see
     // straight through the block between the shopfronts
@@ -1391,41 +1399,25 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         open: false,
       });
     }
-    const plaster = plasterTexture();
-    plaster.repeat.set(2, 1);
-    const plasterMat = new THREE.MeshStandardMaterial({ map: plaster, color: 0xffffff, roughness: 0.95 });
-    chunked(backWalls, unit, plasterMat, (bw, mesh, i) => {
+    batchAdd(backWalls, 'backWall', unit, 0xffffff, (bw, out) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
-      pos.set(bw.x, 1.8, bw.z);
-      scale.set(bw.w, 3.6, 0.24);
-      m.compose(pos, qq, scale);
-      mesh.setMatrixAt(i, m);
-    }, false);
+      out.compose(pos.set(bw.x, 1.8, bw.z), qq, scale.set(bw.w, 3.6, 0.24));
+    }, 'plaster');
     // every wall in a street was painted at a different time: tint each one
     const wallTints = [0xffffff, 0xf2e8d4, 0xe6dcc8, 0xdfe0d4, 0xf0e2c8, 0xdcd6c6];
-    chunked(sideWalls, unit, plasterMat, (sw, mesh, i) => {
+    batchAdd(sideWalls, 'sideWall', unit, (sw) => wallTints[sw.k % wallTints.length], (sw, out) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
-      pos.set(sw.x, 1.8, sw.z);
-      scale.set(0.2, 3.6, sw.w);
-      m.compose(pos, qq, scale);
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, new THREE.Color(wallTints[i % wallTints.length]));
-    }, false);
+      out.compose(pos.set(sw.x, 1.8, sw.z), qq, scale.set(0.2, 3.6, sw.w));
+    }, 'plaster');
     // a painted dado along the bottom, so a ground-floor wall reads as a wall
-    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8f8a7d, roughness: 0.95 }), (sw, mesh, i) => {
+    batchAdd(sideWalls, 'dado', unit, 0x8f8a7d, (sw, out) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
-      pos.set(sw.x, 0.45, sw.z);
-      scale.set(0.26, 0.9, sw.w);
-      m.compose(pos, qq, scale);
-      mesh.setMatrixAt(i, m);
-    }, false);
-    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8f8a7d, roughness: 0.95 }), (bw, mesh, i) => {
+      out.compose(pos.set(sw.x, 0.45, sw.z), qq, scale.set(0.26, 0.9, sw.w));
+    });
+    batchAdd(backWalls, 'backDado', unit, 0x8f8a7d, (bw, out) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
-      pos.set(bw.x, 0.45, bw.z);
-      scale.set(bw.w, 0.9, 0.3);
-      m.compose(pos, qq, scale);
-      mesh.setMatrixAt(i, m);
-    }, false);
+      out.compose(pos.set(bw.x, 0.45, bw.z), qq, scale.set(bw.w, 0.9, 0.3));
+    });
     // A side wall is not a plinth with a row of little windows: it carries the
     // building's own front door, its plaque, its drain pipe and its split unit.
     // Without these the ground floor reads as the building cut off at the knees.
@@ -1450,46 +1442,25 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
     // Wall detail is small: it is split into cells and switched off by distance,
     // so a street 200 m away does not pay for its door handles.
-    const BIT_CELL = 180;
     const bit = (
       items: Array<{ x: number; y: number; z: number; yaw: number }>,
+      key: string,
       geo: THREE.BufferGeometry,
-      mat: THREE.Material,
-      tint?: (i: number, mesh: THREE.InstancedMesh) => THREE.Color,
-      detailDist = 62,
+      colour: number | ((it: { x: number; y: number; z: number }) => number),
     ): void => {
-      if (!items.length) return;
-      const buckets = new Map<string, Array<{ x: number; y: number; z: number; yaw: number }>>();
-      for (const it of items) {
-        const key = `${Math.floor(it.x / BIT_CELL)}:${Math.floor(it.z / BIT_CELL)}`;
-        const arr = buckets.get(key);
-        if (arr) arr.push(it);
-        else buckets.set(key, [it]);
-      }
-      for (const [key, arr] of buckets) {
-        const mesh = new THREE.InstancedMesh(geo, mat, arr.length);
-        const qq = new THREE.Quaternion();
-        const up = new THREE.Vector3(0, 1, 0);
-        arr.forEach((it, i) => {
-          qq.setFromAxisAngle(up, it.yaw);
-          pos.set(it.x, it.y, it.z);
-          scale.set(1, 1, 1);
-          m.compose(pos, qq, scale);
-          mesh.setMatrixAt(i, m);
-          if (tint) mesh.setColorAt(i, tint(i, mesh));
-        });
-        mesh.instanceMatrix.needsUpdate = true;
-        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-        mesh.castShadow = false;
-        mesh.receiveShadow = true;
-        group.add(mesh);
-        const [kx, kz] = key.split(':').map(Number);
-        detail.push({ mesh, x: (kx + 0.5) * BIT_CELL, z: (kz + 0.5) * BIT_CELL, dist: detailDist });
-      }
+      batchAdd(
+        items as unknown as Shop[],
+        key,
+        geo,
+        typeof colour === 'number' ? colour : (it: Shop) => colour(it as unknown as { x: number; y: number; z: number }),
+        (it, out) => {
+          const bitItem = it as unknown as { x: number; y: number; z: number; yaw: number };
+          const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bitItem.yaw);
+          out.compose(pos.set(bitItem.x, bitItem.y, bitItem.z), qq, scale.set(1, 1, 1));
+        },
+      );
     };
 
-    // the door sits back in its reveal, under a proud surround, with a stone
-    // step out front: a door painted onto the wall reads as a sticker
     const doorGeo = mergeGeometries(
       [
         new THREE.BoxGeometry(0.08, 2.28, 1.4).translate(-0.14, 1.17, 0),
@@ -1525,7 +1496,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const units = Math.min(2, Math.max(1, Math.floor(wd.w / 16)));
       for (let k = 0; k < units; k++) {
         const t = (k - (units - 1) / 2) * 9 + 3.0;
-        unitBits.push({ x: wd.x + lx * t + wd.nx * 0.3, y: 2.55, z: wd.z + lz * t + wd.nz * 0.3, yaw: wd.yaw });
+        unitBits.push({ x: wd.x + lx * t + wd.nx * 0.16, y: 2.35, z: wd.z + lz * t + wd.nz * 0.16, yaw: wd.yaw });
       }
     }
     // electricity boxes, meters and a crate or two by the door: the small
@@ -1544,25 +1515,19 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         else meterBits.push({ x: bx, y: 1.6, z: bz, yaw: wd.yaw });
       }
     }
-    bit(boxBits, new THREE.BoxGeometry(0.22, 0.34, 0.28), new THREE.MeshStandardMaterial({ color: 0x5f6466, roughness: 0.65, metalness: 0.35 }), () => new THREE.Color(0xffffff));
-    bit(meterBits, new THREE.BoxGeometry(0.18, 0.26, 0.22), new THREE.MeshStandardMaterial({ color: 0x474b4d, roughness: 0.55, metalness: 0.4 }), () => new THREE.Color(0xffffff));
+    bit(boxBits, 'elecBox', new THREE.BoxGeometry(0.22, 0.34, 0.28), 0x5f6466);
+    bit(meterBits, 'meter', new THREE.BoxGeometry(0.18, 0.26, 0.22), 0x474b4d);
 
-    bit(doorBits, doorGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), (i, mesh) => {
-      const paints = [0x4a3524, 0x3c2c1e, 0x5d6b70, 0x6a6f72, 0x402a1c];
-      void mesh;
-      return new THREE.Color(paints[i % paints.length]);
-    });
-    bit(plaqueBits, new THREE.PlaneGeometry(0.42, 0.28).rotateY(Math.PI / 2).translate(0.13, 0, 0), new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.7 }), () => new THREE.Color(0xffffff));
-    bit(pipeBits, new THREE.CylinderGeometry(0.11, 0.11, 3.4, 6).translate(0, 1.7, 0), new THREE.MeshStandardMaterial({ color: 0x9a958a, roughness: 0.85 }), () => new THREE.Color(0xffffff));
-    bit(unitBits, new THREE.BoxGeometry(0.42, 0.52, 0.78), new THREE.MeshStandardMaterial({ color: 0xd8d6cf, roughness: 0.6 }), () => new THREE.Color(0xffffff));
+    const doorPaints = [0x4a3524, 0x3c2c1e, 0x5d6b70, 0x6a6f72, 0x402a1c];
+    bit(doorBits, 'door', doorGeo, (it) => doorPaints[Math.abs(Math.round(it.x + it.z)) % doorPaints.length]);
+    bit(plaqueBits, 'plaque', new THREE.PlaneGeometry(0.42, 0.28).rotateY(Math.PI / 2).translate(0.13, 0, 0), 0xe8e2d2);
+    bit(pipeBits, 'pipe', new THREE.CylinderGeometry(0.11, 0.11, 3.4, 6).translate(0, 1.7, 0), 0x9a958a);
+    bit(unitBits, 'splitUnit', new THREE.BoxGeometry(0.42, 0.52, 0.78), 0xd8d6cf);
 
-    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0x8d8069, roughness: 0.95 }), (sw, mesh, i) => {
+    batchAdd(sideWalls, 'band', unit, 0x8d8069, (sw, out) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
-      pos.set(sw.x, 2.95, sw.z);
-      scale.set(0.24, 0.18, sw.w);
-      m.compose(pos, qq, scale);
-      mesh.setMatrixAt(i, m);
-    }, false);
+      out.compose(pos.set(sw.x, 2.95, sw.z), qq, scale.set(0.24, 0.18, sw.w));
+    });
   }
 
   // ---- props ------------------------------------------------------------
