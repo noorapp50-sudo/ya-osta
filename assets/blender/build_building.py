@@ -31,9 +31,9 @@ def material(name, colour, roughness=0.85, metallic=0.0, emission=None, alpha=1.
     return mat
 
 
-plaster = material('plaster', (0.66, 0.60, 0.49), 0.95)
-plaster_dark = material('plaster_dark', (0.52, 0.47, 0.38), 0.92)
-concrete = material('concrete', (0.50, 0.48, 0.44), 0.95)
+plaster = material('plaster', (0.52, 0.47, 0.38), 1.0)
+plaster_dark = material('plaster_dark', (0.40, 0.36, 0.29), 0.95)
+concrete = material('concrete', (0.40, 0.38, 0.35), 0.97)
 glass = material('glass', (0.30, 0.38, 0.44), 0.10, 0.25)
 glass_lit = material('glass_lit', (0.95, 0.80, 0.52), 0.2, 0.0, (1.0, 0.78, 0.45))
 metal = material('metal', (0.52, 0.55, 0.58), 0.35, 0.85)

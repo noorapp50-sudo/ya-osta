@@ -195,7 +195,7 @@ async function boot(): Promise<void> {
   if (cityVisual) {
     const loader = new GLTFLoader();
     loader.load(
-      `${import.meta.env.BASE_URL}assets/buildings/residential.glb?v=3`,
+      `${import.meta.env.BASE_URL}assets/buildings/residential.glb?v=4`,
       (gltf) => {
         // Bake each part's node transform into its geometry: instancing uses the
         // geometry alone, so a dropped node offset would leave parts at the origin.
@@ -234,6 +234,8 @@ async function boot(): Promise<void> {
         const pos = new THREE.Vector3();
         const scale = new THREE.Vector3();
         const up = new THREE.Vector3(0, 1, 0);
+        // gentle per-building tints: sand, cream, pale ochre, faded pink, grey
+        const tints = [0xf3e6cf, 0xe8dcc4, 0xdfc9a8, 0xe6d3c9, 0xdcdcd6].map((c) => new THREE.Color(c));
         const picked: typeof specs = [];
         let acc = 1;
         buildingLod = (dt: number) => {
@@ -260,11 +262,16 @@ async function boot(): Promise<void> {
             const vert = Math.min(1.35, Math.max(0.85, spec.height / 18));
             scale.set(spec.width / 14, vert, spec.depth / 12);
             m.compose(pos, q, scale);
-            for (const inst of insts) inst.setMatrixAt(i, m);
+            const tint = tints[Math.abs(Math.round(spec.x * 3 + spec.z * 7)) % tints.length];
+            for (const inst of insts) {
+              inst.setMatrixAt(i, m);
+              inst.setColorAt(i, tint);
+            }
           }
           for (const inst of insts) {
             inst.count = n;
             inst.instanceMatrix.needsUpdate = true;
+            if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
           }
           if (boxMesh) {
             let far = 0;
