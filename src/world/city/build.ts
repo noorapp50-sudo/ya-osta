@@ -221,7 +221,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
     const parkBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), parkSpots.length);
     const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
-    const parkFrontMesh = new THREE.InstancedMesh(parkFront, new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b0, emissiveIntensity: 0.5, roughness: 0.25 }), parkSpots.length);
+    const parkFrontMesh = new THREE.InstancedMesh(parkFront, new THREE.MeshStandardMaterial({ color: 0xf4f7ff, emissive: 0xd6e4ff, emissiveIntensity: 0.45, roughness: 0.22 }), parkSpots.length);
     const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 }), parkSpots.length);
     parkSpots.forEach((sp, i) => {
       e.set(0, sp.ry, 0);

@@ -219,7 +219,7 @@ export function createTraffic(city: City, models?: Partial<Record<Kind, THREE.Ob
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x20272c, roughness: 0.25, metalness: 0.1 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.85 });
   const rubberMat = new THREE.MeshStandardMaterial({ color: 0x121314, roughness: 0.95 });
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b0, emissiveIntensity: 0.55, roughness: 0.25 });
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xf4f7ff, emissive: 0xd6e4ff, emissiveIntensity: 0.45, roughness: 0.22 });
   const tailMat = new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 });
 
   for (const spec of FLEET) {
