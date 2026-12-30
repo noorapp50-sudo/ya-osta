@@ -871,7 +871,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       for (const sgn of [-1, 1]) {
         const cx = b.x + sx * sgn * (along / 2 - 0.1);
         const cz = b.z + sz * sgn * (along / 2 - 0.1);
-        const n = Math.max(1, Math.floor((runDepth - 2) / 3.4));
+        const n = Math.max(1, Math.min(6, Math.floor((runDepth - 2) / 3.4)));
         for (let k = 0; k < n; k++) {
           const t = (k - (n - 1) / 2) * 3.4;
           wallWins.push({
