@@ -351,7 +351,8 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     /** dev only (?pose=board): stand a rider next to the cab so the boarding
      * cut can be photographed without driving a full pickup */
     debugPlaceAt(x: number, z: number) {
-      place({ x, z, facing: Math.PI }, PICKUP_COLOUR);
+      here = { x, z, facing: Math.PI };
+      place(here, PICKUP_COLOUR);
     },
   };
 }
