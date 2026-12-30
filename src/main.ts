@@ -106,6 +106,92 @@ function syncTaxi(taxi: TaxiVisual, vehicle: RaycastVehicle): void {
   taxi.setBraking(braking);
 }
 
+
+// The taxi is a real modelled asset (assets/blender/build_taxi.py). The primitive
+// taxi still owns physics, cockpit and door logic, so the modelled shell simply
+// replaces the visible geometry: body panels and wheels are swapped in, and the
+// light materials are re-bound so braking and indicators still work.
+function loadTaxiModel(taxi: TaxiVisual): void {
+  const loader = new GLTFLoader();
+  loader.load(
+    `${import.meta.env.BASE_URL}assets/vehicles/taxi.glb?v=1`,
+    (gltf) => {
+      const model = gltf.scene;
+      model.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const m of mats) {
+            const std = m as THREE.MeshStandardMaterial;
+            if (std.name === 'glass') {
+              std.transparent = true;
+              std.opacity = 0.42;
+              std.depthWrite = false;
+            }
+            if (std.name === 'body_cream') {
+              std.metalness = 0.15;
+              std.roughness = 0.32;
+            }
+          }
+        }
+      });
+
+      // Wheels: main.ts drives them by absolute position inside taxi.root.
+      const wheelOrder = ['wheel_fr', 'wheel_fl', 'wheel_rr', 'wheel_rl'];
+      const wheels = wheelOrder.map((n) => model.getObjectByName(n)).filter(Boolean) as THREE.Object3D[];
+      for (const w of wheels) {
+        w.removeFromParent();
+        taxi.root.add(w);
+      }
+      if (wheels.length === 4) taxi.wheels.splice(0, taxi.wheels.length, ...(wheels as THREE.Group[]));
+
+      // Doors: hinge objects, front edge, panel extends toward -Z.
+      const doorOrder = ['door_fr', 'door_fl', 'door_rr', 'door_rl'];
+      const doors = doorOrder.map((n) => model.getObjectByName(n)).filter(Boolean) as THREE.Group[];
+      if (doors.length === 4) {
+        for (const d of doors) taxi.shell.add(d);
+        taxi.doors.splice(0, taxi.doors.length, ...doors);
+      }
+
+      const steer = model.getObjectByName('steering_wheel');
+      if (steer) taxi.steeringWheel = steer;
+
+      // Hide the primitive shell (its interior parts too - the model has its own).
+      for (const child of [...taxi.shell.children]) {
+        if (!doors.includes(child as THREE.Group)) child.visible = false;
+      }
+
+      const tailMats = new Set<THREE.MeshStandardMaterial>();
+      const amberMats = new Set<THREE.MeshStandardMaterial>();
+      model.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const m = mesh.material as THREE.MeshStandardMaterial;
+        if (!m) return;
+        if (m.name === 'taillight') tailMats.add(m);
+        if (m.name === 'amber') amberMats.add(m);
+      });
+      if (tailMats.size) {
+        taxi.setBraking = (braking: boolean) => {
+          for (const m of tailMats) m.emissiveIntensity = braking ? 2.6 : 0.6;
+        };
+      }
+      if (amberMats.size) {
+        taxi.setIndicators = (side: 'none' | 'left' | 'right') => {
+          for (const m of amberMats) m.emissiveIntensity = side === 'none' ? 0.35 : 2.0;
+        };
+      }
+
+      taxi.shell.add(model);
+      (window as unknown as { __TAXIMODEL__: unknown }).__TAXIMODEL__ = model;
+    },
+    undefined,
+    (err) => console.warn('taxi model failed to load', err),
+  );
+}
+
 async function boot(): Promise<void> {
   setProgress(8, 'تجهيز محرك الفيزياء…');
   await RAPIER.init();
@@ -330,6 +416,7 @@ async function boot(): Promise<void> {
   const vehicle = new RaycastVehicle(world, CLASSIC_TAXI, start, 0);
   const taxi = createTaxi();
   scene.add(taxi.root);
+  loadTaxiModel(taxi);
 
   setProgress(66, 'تجهيز الكاميرات والصوت…');
   const rig = new CameraRig(camera);
