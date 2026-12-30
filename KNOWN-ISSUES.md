@@ -1,7 +1,19 @@
 # Known issues
 
+## Milestone 1 (current build)
+
+- **FPS not yet measured on real hardware.** The only browser used so far is a software-rendered cloud browser (4 FPS there). Draw calls are 223 and 14.7k triangles on the test track, which should be comfortable on a GPU, but the 60 FPS acceptance is still unproven.
+- Body roll measured from physics is ~1.4° in a 0.5 g corner; the visual lean on top of it brings it to ~4°, still to be judged on screen.
+- Hood and bumper cameras show part of the bonnet at the bottom of the frame.
+- The horizon line between the sand plane and the sky is still visible at the far end of the straight.
+- Taxi model is a first procedural pass: correct proportions and parts, but the surfacing is flat white and needs the art pass (paint, chrome, dirt).
+- No damage, no doors opening yet, no pedestrians, no city: those are milestones 3+.
 - WebGPU renderer not used yet (see TECH.md, deviations).
-- No city yet: milestone 1 is a test track only.
-- Pedestrians, traffic, taxi gameplay, saves, weather are not implemented yet (milestones 2–9).
-- Mobile performance is measured on a mid-range Android profile only; low-end devices still untested.
-- Rain/wipers, mirrors that truly reflect, and damage deformation arrive later in the roadmap.
+- Audio was not audible in the headless browser test; it needs one manual listen on a real device.
+
+## Fixed during milestone 1
+
+- Start screen was hidden behind the loading overlay (the button could not be clicked).
+- `await audio.start()` could hang forever in a browser without audio output and blocked the game from starting.
+- Ground collider was small enough that a long full-throttle run could leave the world; it is now 8 km across.
+- Palms were ~320 separate meshes; they are now two instanced meshes.
