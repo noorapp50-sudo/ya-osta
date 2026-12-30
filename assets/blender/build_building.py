@@ -34,7 +34,7 @@ def material(name, colour, roughness=0.85, metallic=0.0, emission=None, alpha=1.
 plaster = material('plaster', (0.86, 0.80, 0.68), 0.92)
 plaster_dark = material('plaster_dark', (0.70, 0.63, 0.51), 0.9)
 concrete = material('concrete', (0.62, 0.60, 0.57), 0.95)
-glass = material('glass', (0.42, 0.52, 0.60), 0.12, 0.15)
+glass = material('glass', (0.55, 0.66, 0.72), 0.10, 0.20)
 glass_lit = material('glass_lit', (0.95, 0.80, 0.52), 0.2, 0.0, (1.0, 0.78, 0.45))
 metal = material('metal', (0.52, 0.55, 0.58), 0.35, 0.85)
 wood = material('wood', (0.34, 0.22, 0.12), 0.7)
@@ -140,7 +140,9 @@ for f in range(1, FLOORS):
 # ---- ground floor: shops on the street face ---------------------------
 for s in range(2):
     x = -3.4 + s * 6.8
-    box(f'shop_interior_{s}', (5.4, 0.6, 2.5), (x, D / 2 - 0.22, 1.35), material('shop_dark', (0.09, 0.09, 0.1), 0.9))
+    lit = material('shop_lit', (0.55, 0.44, 0.30), 0.85, 0.0, (1.0, 0.80, 0.48))
+    box(f'shop_interior_{s}', (5.4, 0.6, 2.5), (x, D / 2 - 0.22, 1.35), lit)
+    box(f'shop_counter_{s}', (3.2, 0.5, 0.9), (x, D / 2 - 0.9, 0.45), wood)
     box(f'shop_glass_{s}', (5.0, 0.08, 2.0), (x, D / 2 + 0.05, 1.35), glass)
     box(f'shop_frame_l_{s}', (0.1, 0.12, 2.1), (x - 2.55, D / 2 + 0.08, 1.35), metal)
     box(f'shop_frame_r_{s}', (0.1, 0.12, 2.1), (x + 2.55, D / 2 + 0.08, 1.35), metal)
