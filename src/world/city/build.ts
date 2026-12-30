@@ -1,5 +1,6 @@
 // Turns the generated city data into meshes and colliders.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { City } from './generator';
 import { asphaltTexture, pavingTexture, sandTexture } from '../textures';
@@ -270,6 +271,97 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(inst);
   }
 
+  // ---- street level ------------------------------------------------------
+  // A wall of windows from the pavement up reads as a barracks. Every building
+  // that fronts a street gets a shop on its ground floor: a dark shop band, a
+  // steel shutter, a door, a lit sign and a 4-6 m awning.
+  const streetBuildings = city.buildings.filter((b) => b.hasShop);
+  if (streetBuildings.length) {
+    const dirTo = (b: { x: number; z: number }) => {
+      let best = { d: Infinity, x: 0, z: 1 };
+      for (const road of city.roads) {
+        const a = city.intersections[road.a];
+        const bb = city.intersections[road.b];
+        const dx = bb.x - a.x;
+        const dz = bb.z - a.z;
+        const len2 = dx * dx + dz * dz || 1;
+        let t = ((b.x - a.x) * dx + (b.z - a.z) * dz) / len2;
+        t = Math.max(0, Math.min(1, t));
+        const px = a.x + dx * t;
+        const pz = a.z + dz * t;
+        const d = Math.hypot(b.x - px, b.z - pz);
+        if (d < best.d) best = { d, x: px, z: pz };
+      }
+      const inv = best.d > 0.001 ? 1 / best.d : 0;
+      return { x: (best.x - b.x) * inv, z: (best.z - b.z) * inv };
+    };
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.7 });
+    const shutterMat = new THREE.MeshStandardMaterial({ color: 0x8f969c, roughness: 0.55, metalness: 0.45 });
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x161a1d, roughness: 0.6 });
+    const signMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.22 });
+    const awnMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+    const n = streetBuildings.length;
+    const bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bandMat, n);
+    const shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shutterMat, n);
+    const doors = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), doorMat, n);
+    const signs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), signMat, n);
+    const awnings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), awnMat, n);
+    const signCols = [0xffd98a, 0x9be7c4, 0xffb3a7, 0xa7d8ff, 0xffe08a, 0xe8c8ff];
+    const awnCols = [0xc0392b, 0x1f6f8b, 0x2e6f4f, 0xd4a017, 0x8e44ad, 0xb03a2e, 0x2f6f8a];
+    const tint = new THREE.Color();
+    const side = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const yawQ = new THREE.Quaternion();
+    const tiltQ = new THREE.Quaternion();
+    streetBuildings.forEach((b, i) => {
+      const dir = dirTo(b);
+      const yaw = Math.atan2(dir.x, dir.z);
+      yawQ.setFromAxisAngle(up, yaw);
+      side.set(-dir.z, 0, dir.x);
+      const faceX = b.x + dir.x * (b.depth / 2 + 0.09);
+      const faceZ = b.z + dir.z * (b.depth / 2 + 0.09);
+      const along = Math.min(b.width, 16);
+
+      pos.set(b.x + dir.x * (b.depth / 2 + 0.06), 1.7, b.z + dir.z * (b.depth / 2 + 0.06));
+      scale.set(along * 0.97, 3.4, 0.12);
+      m.compose(pos, yawQ, scale);
+      bands.setMatrixAt(i, m);
+
+      pos.set(faceX + side.x * -along * 0.22, 1.35, faceZ + side.z * -along * 0.22);
+      scale.set(Math.min(along * 0.45, 4.6), 2.7, 0.14);
+      m.compose(pos, yawQ, scale);
+      shutters.setMatrixAt(i, m);
+
+      pos.set(faceX + side.x * along * 0.33, 1.1, faceZ + side.z * along * 0.33);
+      scale.set(1.1, 2.2, 0.16);
+      m.compose(pos, yawQ, scale);
+      doors.setMatrixAt(i, m);
+
+      pos.set(faceX + side.x * -along * 0.22, 3.2, faceZ + side.z * -along * 0.22);
+      scale.set(Math.min(along * 0.5, 4.2), 0.62, 0.1);
+      m.compose(pos, yawQ, scale);
+      signs.setMatrixAt(i, m);
+      signs.setColorAt(i, tint.setHex(signCols[i % signCols.length]));
+
+      // the awning: 4 to 6 m wide, fixed to the facade at 3 m, tipping out
+      const aw = 4 + ((i * 7) % 5) * 0.5;
+      tiltQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.22);
+      yawQ.multiply(tiltQ);
+      pos.set(faceX + dir.x * 0.85, 3.0, faceZ + dir.z * 0.85);
+      scale.set(Math.min(aw, along * 0.8), 0.1, 1.9);
+      m.compose(pos, yawQ, scale);
+      awnings.setMatrixAt(i, m);
+      awnings.setColorAt(i, tint.setHex(awnCols[i % awnCols.length]));
+      yawQ.setFromAxisAngle(up, yaw);
+    });
+    for (const inst of [bands, shutters, doors, signs, awnings]) {
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      group.add(inst);
+    }
+  }
+
   // ---- ground-floor shops, awnings and rooftop tanks --------------------
   // Shopfronts, awnings and signs now come from the modelled building (every
   // style near the camera is the detailed model), so the flat dark shop band
@@ -339,8 +431,21 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 0.95 }),
       palms.length,
     );
+    // a palm reads by its fronds: eight tapered blades laid out and drooping,
+    // not a flat green disc on a pole
+    const fronds: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 8; i++) {
+      const f = new THREE.CylinderGeometry(0.035, 0.2, 3.1, 4, 1, false);
+      f.scale(1, 1, 0.28);
+      f.translate(0, 1.55, 0);
+      f.rotateX(1.15 + (i % 3) * 0.12);
+      f.rotateY((i / 8) * Math.PI * 2);
+      fronds.push(f);
+    }
+    const crownGeo = mergeGeometries(fronds, false) ?? new THREE.ConeGeometry(1.6, 0.5, 6);
+    fronds.forEach((f) => f.dispose());
     const crown = new THREE.InstancedMesh(
-      new THREE.ConeGeometry(2.1, 0.8, 6, 1, true),
+      crownGeo,
       new THREE.MeshStandardMaterial({ color: 0x2f6b34, roughness: 0.9, side: THREE.DoubleSide }),
       palms.length,
     );

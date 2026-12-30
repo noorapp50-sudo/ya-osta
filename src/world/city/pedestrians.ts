@@ -49,12 +49,6 @@ function sphere(r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz =
   return g;
 }
 
-function cyl(r: number, h: number, x: number, y: number, z: number): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(r, r, h, 10);
-  g.translate(x, y, z);
-  return g;
-}
-
 interface Figure {
   skin: THREE.BufferGeometry;
   shirt: THREE.BufferGeometry;
