@@ -223,7 +223,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     for (const side of [-1, 1]) {
       let t = -length / 2 + 9 + Math.random() * 8;
       while (t < length / 2 - 9) {
-        if (Math.random() < 0.30) {
+        if (Math.random() < 0.24) {
           parkSpots.push({
             x: midX + (horizontal ? t : side * off),
             z: midZ + (horizontal ? side * off : t),
@@ -481,7 +481,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xafaba2, roughness: 0.95 });
   const pavements = new THREE.InstancedMesh(kerbGeo, paveMat, city.roads.length * 2);
   let paveIndex = 0;
-  const paveW = 2.6;
+  const paveW = 2.0;
   city.roads.forEach((road) => {
     const a = city.intersections[road.a];
     const b = city.intersections[road.b];

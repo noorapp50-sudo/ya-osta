@@ -255,6 +255,30 @@ export function generateCity(params: CityParams): City {
       if (rng() < 0.22) {
         props.push({ x: blockMinX + blockW * 0.5 + 4.5, z: blockMinZ + 2.0, rotation: rng() * Math.PI, kind: 'cart' });
       }
+
+      // The pavement is only 2 m wide, so it has to earn its space: poles on a
+      // regular run, a bin and a bench every so often, and the odd kiosk. Four
+      // props at one corner left the other 500 m of kerb completely bare.
+      const edge = (x: number, z: number, alongX: boolean) => {
+        for (let d = 6; d < (alongX ? blockW : blockD) - 6; d += 17 + rng() * 9) {
+          const px = alongX ? blockMinX + d : x;
+          const pz = alongX ? z : blockMinZ + d;
+          const roll = rng();
+          if (roll < 0.52) {
+            props.push({ x: px, z: pz, rotation: alongX ? Math.PI / 2 : 0, kind: 'pole' });
+          } else if (roll < 0.66) {
+            props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'bin' });
+          } else if (roll < 0.78) {
+            props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'bench' });
+          } else if (roll < 0.84) {
+            props.push({ x: px, z: pz, rotation: rng() * Math.PI, kind: 'kiosk' });
+          }
+        }
+      };
+      edge(blockMinX + 1.3, blockMinZ + 1.3, true);
+      edge(blockMinX + 1.3, blockMinZ + blockD - 1.3, true);
+      edge(blockMinX + 1.3, blockMinZ + 1.3, false);
+      edge(blockMinX + blockW - 1.3, blockMinZ + 1.3, false);
     }
   }
 
