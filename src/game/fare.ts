@@ -33,6 +33,8 @@ export interface FareSystem {
   points(): { state: FareState; here: KerbPoint; destination: KerbPoint };
   /** where the waiting passenger is standing right now, for the boarding shot */
   passengerAt(): { x: number; z: number } | null;
+  /** dev only (?pose=board): stand a rider next to the cab for the boarding shot */
+  debugPlaceAt(x: number, z: number): void;
 }
 
 const PICKUP_RADIUS = 8;
