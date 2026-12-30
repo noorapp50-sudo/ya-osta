@@ -267,3 +267,33 @@ print('TAXI_TRIANGLES', tris)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_selection=False,
                           export_apply=True, export_yup=True, export_materials='EXPORT')
 print('TAXI_EXPORTED', OUT)
+
+# ---- optional preview renders (for eyeballing the model without the browser) --
+if '--render' in sys.argv:
+    import os
+    scene = bpy.context.scene
+    scene.render.engine = 'CYCLES'
+    scene.cycles.samples = 24
+    scene.cycles.device = 'CPU'
+    scene.render.resolution_x = 720
+    scene.render.resolution_y = 540
+    world = bpy.data.worlds.new('W')
+    world.use_nodes = True
+    world.node_tree.nodes['Background'].inputs[0].default_value = (0.45, 0.55, 0.7, 1)
+    world.node_tree.nodes['Background'].inputs[1].default_value = 1.2
+    scene.world = world
+    bpy.ops.object.light_add(type='SUN', location=(6, -8, 12))
+    sun = bpy.context.object
+    sun.data.energy = 3.5
+    sun.rotation_euler = (math.radians(50), 0, math.radians(35))
+    bpy.ops.object.camera_add(location=(0, -9, 2))
+    cam = bpy.context.object
+    scene.camera = cam
+    views = {'front34': (5.2, -6.4, 2.2), 'side': (9.0, 0.2, 1.6), 'rear34': (-5.0, 6.6, 2.2)}
+    for name, loc in views.items():
+        cam.location = Vector(loc)
+        d = Vector((0, 0, 0.75)) - Vector(loc)
+        cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+        scene.render.filepath = '/tmp/taxi_%s.png' % name
+        bpy.ops.render.render(write_still=True)
+        print('RENDERED', scene.render.filepath)
