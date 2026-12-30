@@ -408,6 +408,21 @@ async function boot(): Promise<void> {
       fleetLoader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/van.glb?v=1`).catch(() => null),
       fleetLoader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/truck.glb?v=1`).catch(() => null),
     ]);
+    // a car on the bay floor of the workshop, nose in, so the open shutter shows
+    // a workshop at work instead of an empty box
+    if (carGltf && garage) {
+      const parked = carGltf.scene.clone(true);
+      parked.position.set(-1.6, 0.16, 0.3);
+      parked.rotation.y = Math.PI / 2;
+      parked.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+      });
+      garage.group.add(parked);
+    }
     traffic = createTraffic(city, {
       saloon: carGltf?.scene ?? null,
       microbus: vanGltf?.scene ?? null,
@@ -510,7 +525,13 @@ async function boot(): Promise<void> {
           for (const spec of specs) {
             const dx = spec.x - cx;
             const dz = spec.z - cz;
-            if (dx * dx + dz * dz < NEAR * NEAR) picked.push(spec);
+            if (dx * dx + dz * dz >= NEAR * NEAR) continue;
+            // the detailed model's side walls are blank; next to a forecourt or
+            // a workshop that blank slab is the whole view, so those stay on the
+            // textured box tier, which carries windows on every face
+            if (Math.hypot(spec.x - stationPos.x, spec.z - stationPos.z) < 34) continue;
+            if (Math.hypot(spec.x - garagePos.x, spec.z - garagePos.z) < 34) continue;
+            picked.push(spec);
           }
           const near = new Set(picked);
           picked.sort((a, b) => (a.x - cx) ** 2 + (a.z - cz) ** 2 - ((b.x - cx) ** 2 + (b.z - cz) ** 2));
