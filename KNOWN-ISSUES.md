@@ -1,5 +1,13 @@
 # Known issues
 
+## Milestone 2 (current build)
+
+- Buildings are single boxes with a repeating facade texture: no balconies, shop fronts, signs, roofs or interiors yet.
+- City streets have no traffic, pedestrians, lights or parked cars yet.
+- No chunk streaming: the whole 2.5 km city is in memory at once. It is cheap now (~150 draw calls) but streaming arrives with more detail.
+- Minimap is a road graph only, no landmarks or route yet.
+- One building style has stretched windows on very tall towers.
+
 ## Milestone 1 (current build)
 
 - **FPS not yet measured on real hardware.** The only browser used so far is a software-rendered cloud browser (4 FPS there). Draw calls are 223 and 14.7k triangles on the test track, which should be comfortable on a GPU, but the 60 FPS acceptance is still unproven.
