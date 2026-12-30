@@ -133,6 +133,10 @@ cabin = loft('cabin', [
 ], GLASS)
 
 box('roof', 1.50, 1.06, 0.045, 0, 0.40, 1.455, CREAM, bevel=0.02)
+# dark cabin floor: without it the cream body top shows through the glass and the
+# whole greenhouse reads as a white box
+box('interior_floor', 1.46, 1.94, 0.03, 0, 0.37, 0.875, DARK, bevel=0.01)
+box('headliner', 1.44, 1.02, 0.025, 0, 0.40, 1.425, DARK, bevel=0.01)
 
 # slanted pillars (A and C), upright B
 A_ROT = Matrix.Rotation(math.radians(33), 3, 'X')
