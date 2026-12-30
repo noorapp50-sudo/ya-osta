@@ -143,11 +143,27 @@ export function createPedestrians(city: City): PedestrianField {
     const d = Math.hypot((a.x + b.x) / 2 - city.spawn.x, (a.z + b.z) / 2 - city.spawn.z);
     if (d < 160) nearSpawn.push(idx);
   });
+  // The pavement right around the player gets its own little crowd: people
+  // waiting, walking, standing by the kerb. Without this the first frame can
+  // show a street with nobody in it, because a random t along a 150 m road
+  // almost never lands inside the view.
+  let homeRoad = -1;
+  let homeBest = Infinity;
+  city.roads.forEach((r, idx) => {
+    const a = city.intersections[r.a];
+    const b = city.intersections[r.b];
+    const d = Math.hypot((a.x + b.x) / 2 - city.spawn.x, (a.z + b.z) / 2 - city.spawn.z);
+    if (d < homeBest) {
+      homeBest = d;
+      homeRoad = idx;
+    }
+  });
   for (let i = 0; i < COUNT; i++) {
     const useNear = nearSpawn.length > 0 && Math.random() < 0.75;
+    const crowd = i < 34 && homeRoad >= 0;
     walkers.push({
-      road: useNear ? pick(nearSpawn) : Math.floor(Math.random() * city.roads.length),
-      t: Math.random(),
+      road: crowd ? homeRoad : useNear ? pick(nearSpawn) : Math.floor(Math.random() * city.roads.length),
+      t: crowd ? 0.36 + (i / 34) * 0.28 + (Math.random() - 0.5) * 0.03 : Math.random(),
       speed: 0.9 + Math.random() * 0.9,
       side: Math.random() < 0.5 ? -1 : 1,
       dir: Math.random() < 0.5 ? -1 : 1,
@@ -224,7 +240,7 @@ export function createPedestrians(city: City): PedestrianField {
       // pavement, not the carriageway: the kerb is at width/2, the walk is
       // 1.6 m behind it
       // pavement centre, clear of the kerb where cars park
-      const offset = road.width / 2 + 3.1;
+      const offset = road.width / 2 + 1.5;
       pos.set(a.x + dx * w.t + nx * offset * w.side, 0.16, a.z + dz * w.t + nz * offset * w.side);
       const away = pos.distanceTo(focus) > VISIBLE_RANGE;
       const bob = Math.sin(w.phase + w.t * len * 2.2) * 0.018;

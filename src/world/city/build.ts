@@ -5,6 +5,33 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import type { City } from './generator';
 import { asphaltTexture, awningValanceTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture, windowTexture } from '../textures';
 
+// Egyptian rear plates: white field, dark border, two rows of digits either
+// side of a small centre band. Drawn once and shared by every parked car.
+function plateTexture(): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 40;
+  const g = c.getContext('2d');
+  if (!g) return new THREE.Texture();
+  g.fillStyle = '#f2f1ec';
+  g.fillRect(0, 0, 128, 40);
+  g.strokeStyle = '#2b2b2b';
+  g.lineWidth = 3;
+  g.strokeRect(1.5, 1.5, 125, 37);
+  g.fillStyle = '#20303f';
+  g.fillRect(58, 2, 12, 36);
+  g.fillStyle = '#1a1a1a';
+  g.font = 'bold 22px sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const digits = ['٤٢٨٦', '٧١٣٩', '٥٥٠٢', '٩٣٤٧'];
+  g.fillText(digits[0], 30, 21);
+  g.fillText(digits[1], 96, 21);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
   const size = 256;
   const c = document.createElement('canvas');
@@ -201,6 +228,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, 0.32),
         new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.86, -0.52),
         new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, -0.52),
+        // rear bumper: a dark bar across the tail, proud of the body
+        new THREE.BoxGeometry(1.80, 0.18, 0.12).translate(0, 0.50, -2.06),
+        new THREE.BoxGeometry(1.72, 0.10, 0.10).translate(0, 0.40, -2.04),
+        // plate recess
+        new THREE.BoxGeometry(0.52, 0.17, 0.04).translate(0, 0.66, -2.10),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.7, 0.4, 2.2);
@@ -211,10 +243,16 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.5, 0.14, 0.05);
+    // tail lamps: a wide lens with a rounded outer end, set into a dark
+    // housing, so from behind they read as lamps and not as two stickers
     const parkRear = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.22, 0.10, 0.05).translate(-0.62, 0.8, -2.11),
-        new THREE.BoxGeometry(0.22, 0.10, 0.05).translate(0.62, 0.8, -2.11),
+        new THREE.BoxGeometry(0.30, 0.17, 0.07).translate(-0.60, 0.82, -2.11),
+        new THREE.BoxGeometry(0.30, 0.17, 0.07).translate(0.60, 0.82, -2.11),
+        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 10).rotateX(Math.PI / 2).translate(-0.45, 0.82, -2.11),
+        new THREE.CylinderGeometry(0.085, 0.085, 0.07, 10).rotateX(Math.PI / 2).translate(0.45, 0.82, -2.11),
+        new THREE.BoxGeometry(0.09, 0.11, 0.06).translate(-0.22, 0.82, -2.10),
+        new THREE.BoxGeometry(0.09, 0.11, 0.06).translate(0.22, 0.82, -2.10),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
@@ -248,7 +286,21 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     parkFrontMesh.instanceMatrix.needsUpdate = true;
     parkRearMesh.instanceMatrix.needsUpdate = true;
     parkCapsMesh.instanceMatrix.needsUpdate = true;
-    group.add(parkFrontMesh, parkRearMesh, parkCapsMesh);
+    const parkPlate = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(0.46, 0.15).rotateY(Math.PI).translate(0, 0.66, -2.13),
+      new THREE.MeshStandardMaterial({ map: plateTexture(), roughness: 0.6 }),
+      parkSpots.length,
+    );
+    parkSpots.forEach((sp, i) => {
+      e.set(0, sp.ry, 0);
+      q.setFromEuler(e);
+      pos.set(sp.x, 0.05, sp.z);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      parkPlate.setMatrixAt(i, m);
+    });
+    parkPlate.instanceMatrix.needsUpdate = true;
+    group.add(parkFrontMesh, parkRearMesh, parkCapsMesh, parkPlate);
     parkBodies.instanceMatrix.needsUpdate = true;
     parkDark.instanceMatrix.needsUpdate = true;
     if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;

@@ -29,15 +29,28 @@ export function createSignals(city: City, focus: THREE.Vector3): SignalField {
     .filter((i) => Math.hypot(i.x - focus.x, i.z - focus.z) < 320)
     .slice(0, 12);
 
+  // How far from the junction centre the pole must stand so it sits on the
+  // pavement and not in a traffic lane: the widest road leaving this node.
+  const kerbOffset = (node: { x: number; z: number }): number => {
+    let half = 0;
+    for (const road of city.roads) {
+      const a = city.intersections[road.a];
+      const b = city.intersections[road.b];
+      if ((a === node || b === node) && road.width / 2 > half) half = road.width / 2;
+    }
+    return half + 1.3;
+  };
+
   for (const node of near) {
+    const off = kerbOffset(node);
     for (const [dx, dz, horizontal] of [[1, 0, true], [-1, 0, true], [0, 1, false], [0, -1, false]] as Array<[number, number, boolean]>) {
       const pole = new THREE.Mesh(poleGeo, poleMat);
-      pole.position.set(node.x + dx * 8.4, 2.1, node.z + dz * 8.4);
+      pole.position.set(node.x + dx * off, 2.1, node.z + dz * off);
       pole.castShadow = true;
       group.add(pole);
 
       const head = new THREE.Mesh(headGeo, headMat);
-      head.position.set(node.x + dx * 8.4, 4.0, node.z + dz * 8.4);
+      head.position.set(node.x + dx * off, 4.0, node.z + dz * off);
       group.add(head);
 
       const red = new THREE.MeshStandardMaterial({ color: 0x5a0d0d, emissive: 0xd21b1b, emissiveIntensity: 0.1, roughness: 0.4 });
@@ -46,7 +59,7 @@ export function createSignals(city: City, focus: THREE.Vector3): SignalField {
       [red, amber, green].forEach((mat, k) => {
         const lamp = new THREE.Mesh(lampGeo, mat);
         // sit the lamps proud of the head, on the face that looks at the road
-        lamp.position.set(node.x + dx * 8.4 - dx * 0.16, 4.34 - k * 0.3, node.z + dz * 8.4 - dz * 0.16);
+        lamp.position.set(node.x + dx * off - dx * 0.16, 4.34 - k * 0.3, node.z + dz * off - dz * 0.16);
         group.add(lamp);
       });
       lamps.push({ red, amber, green, horizontal });
