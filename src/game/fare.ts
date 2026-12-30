@@ -210,6 +210,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
   let lastHarsh = 0;
   let nearSaid = false;
   let chatterIn = 9;
+  let chatterOverride: number | null = null;
   let here = kerbPoint(city, spawn, 40, 90);
   let destination = kerbPoint(city, spawn, 180, 380);
 
@@ -280,7 +281,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
         harshAtStart = taxi.harsh ?? 0;
         lastHarsh = taxi.harsh ?? 0;
         nearSaid = false;
-        chatterIn = 10;
+        chatterIn = chatterOverride ?? 10;
         lastX = taxi.x;
         lastZ = taxi.z;
         place(destination, DROP_COLOUR);
@@ -393,6 +394,7 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
       place(here, PICKUP_COLOUR);
     },
     debugChatter(seconds: number) {
+      chatterOverride = seconds;
       chatterIn = seconds;
     },
   };
