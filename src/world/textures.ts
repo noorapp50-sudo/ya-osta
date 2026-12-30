@@ -88,9 +88,8 @@ export function pavingTexture(): THREE.Texture {
   for (let r = 0; r < rows; r++) {
     const offset = (r % 2) * (bw / 2);
     for (let x = -bw; x < size + bw; x += bw) {
-      const shade = 0.86 + Math.random() * 0.2;
-      const warm = Math.random() < 0.09;
-      const base = warm ? [132, 104, 92] : [146, 141, 132];
+      const shade = 0.9 + Math.random() * 0.12;
+      const base = Math.random() < 0.06 ? [138, 133, 124] : [150, 146, 137];
       ctx.fillStyle = `rgb(${Math.round(base[0] * shade)},${Math.round(base[1] * shade)},${Math.round(base[2] * shade)})`;
       ctx.fillRect(x + offset + 1, r * bh + 1, bw - 2, bh - 2);
     }
@@ -172,6 +171,51 @@ export function plateTexture(text: string): THREE.Texture {
   ctx.font = 'bold 44px monospace';
   ctx.fillText(text, w / 2, 88);
   const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function shopSignTexture(name: string, bg: string, fg: string): THREE.Texture {
+  const w = 512;
+  const h = 128;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D context unavailable');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  // a painted border, the way a hand-lettered shop sign is framed
+  ctx.strokeStyle = fg;
+  ctx.lineWidth = 6;
+  ctx.strokeRect(9, 9, w - 18, h - 18);
+  ctx.fillStyle = fg;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 66px "Noto Naskh Arabic", "Amiri", "Times New Roman", serif';
+  ctx.fillText(name, w / 2, h / 2 + 4);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function shutterTexture(): THREE.Texture {
+  const size = 128;
+  const [c, ctx] = canvas(size);
+  ctx.fillStyle = '#9aa1a6';
+  ctx.fillRect(0, 0, size, size);
+  // rolled steel slats with a shadow line between them
+  for (let y = 0; y < size; y += 10) {
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(0, y, size, 3);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fillRect(0, y + 7, size, 3);
+  }
+  noise(ctx, size, 10, 1);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 2);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

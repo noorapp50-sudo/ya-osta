@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { City } from './generator';
-import { asphaltTexture, pavingTexture, sandTexture } from '../textures';
+import { asphaltTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture } from '../textures';
 
 function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
   const size = 256;
@@ -115,7 +115,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const pavingTex = pavingTexture();
   pavingTex.wrapS = THREE.RepeatWrapping;
   pavingTex.wrapT = THREE.RepeatWrapping;
-  const tiles = city.size / 4;
+  const tiles = city.size / 2;
   pavingTex.repeat.set(tiles, tiles);
   const paving = new THREE.Mesh(
     new THREE.PlaneGeometry(city.size, city.size),
@@ -222,6 +222,33 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   kerbs.castShadow = false;
   kerbs.receiveShadow = true;
   group.add(kerbs);
+
+  // ---- pavement behind the kerb -----------------------------------------
+  // A 2.6 m pavement on each side of every road, then the asphalt. Without it
+  // the ground runs as one paved square right up to the kerb line.
+  const paveMat = new THREE.MeshStandardMaterial({ color: 0xc7bfae, roughness: 0.95 });
+  const pavements = new THREE.InstancedMesh(kerbGeo, paveMat, city.roads.length * 2);
+  let paveIndex = 0;
+  const paveW = 2.6;
+  city.roads.forEach((road) => {
+    const a = city.intersections[road.a];
+    const b = city.intersections[road.b];
+    const horizontal = Math.abs(a.z - b.z) < 0.01;
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    const midX = (a.x + b.x) / 2;
+    const midZ = (a.z + b.z) / 2;
+    const off = road.width / 2 + 1.1 + paveW / 2;
+    for (const sgn of [-1, 1]) {
+      pos.set(midX + (horizontal ? 0 : sgn * off), 0.0, midZ + (horizontal ? sgn * off : 0));
+      e.set(0, 0, 0);
+      q.setFromEuler(e);
+      scale.set(horizontal ? length : paveW, 0.1, horizontal ? paveW : length);
+      m.compose(pos, q, scale);
+      pavements.setMatrixAt(paveIndex++, m);
+    }
+  });
+  pavements.receiveShadow = true;
+  group.add(pavements);
   dashes.receiveShadow = true;
   group.add(dashes);
 
@@ -513,6 +540,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // A wall of windows from the pavement up reads as a barracks. Every building
   // that fronts a street gets a shop on its ground floor: a dark shop band, a
   // steel shutter, a door, a lit sign and a 4-6 m awning.
+  // ---- ground-floor shops ------------------------------------------------
+  // A flat dark box stuck on the facade is not a shop. Every building that
+  // fronts a street gets a framed opening cut into the wall, a ribbed steel
+  // shutter with a lit interior behind it, a glazed front, a thick fabric
+  // awning on its brackets, and a painted sign with a shop's name on it.
   const streetBuildings = city.buildings.filter((b) => b.hasShop);
   if (streetBuildings.length) {
     const dirTo = (b: { x: number; z: number }) => {
@@ -533,130 +565,110 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const inv = best.d > 0.001 ? 1 / best.d : 0;
       return { x: (best.x - b.x) * inv, z: (best.z - b.z) * inv };
     };
-    const bandMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.7 });
-    const shutterMat = new THREE.MeshStandardMaterial({ color: 0x8f969c, roughness: 0.55, metalness: 0.45 });
-    const doorMat = new THREE.MeshStandardMaterial({ color: 0x161a1d, roughness: 0.6 });
-    const signMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, emissive: 0xffffff, emissiveIntensity: 0.22 });
-    const awnMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 });
+
+    const names: Array<[string, string, string]> = [
+      ['بقالة الأمانة', '#123d2a', '#f3e2b0'],
+      ['صيدلية النور', '#0f2f52', '#eaf4ff'],
+      ['كشري التحرير', '#5a1c10', '#ffe1a8'],
+      ['موبايلات السلام', '#1b1b1f', '#9be7c4'],
+      ['حلاق الأسطى', '#3a1f4d', '#ffd9f0'],
+      ['مخبز أبو خالد', '#4a2c10', '#ffe8b8'],
+      ['سوبر ماركت المدينة', '#123a44', '#d9f4ff'],
+      ['قطع غيار السيد', '#2a2a2e', '#ffcf8a'],
+    ];
+
+    const unit = new THREE.BoxGeometry(1, 1, 1);
     const n = streetBuildings.length;
-    const bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bandMat, n);
-    const shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), shutterMat, n);
-    const doors = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), doorMat, n);
-    const signs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), signMat, n);
-    const awnings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), awnMat, n);
-    const signCols = [0xffd98a, 0x9be7c4, 0xffb3a7, 0xa7d8ff, 0xffe08a, 0xe8c8ff];
-    const awnCols = [0xc0392b, 0x1f6f8b, 0x2e6f4f, 0xd4a017, 0x8e44ad, 0xb03a2e, 0x2f6f8a];
+    const interior = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.9 }), n);
+    const glow = new THREE.InstancedMesh(
+      unit,
+      new THREE.MeshStandardMaterial({ color: 0x3a2f1e, emissive: 0xffcf8a, emissiveIntensity: 0.9, roughness: 0.8 }),
+      n,
+    );
+    const jambs = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.9 }), n * 3);
+    const shutters = new THREE.InstancedMesh(
+      unit,
+      new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }),
+      n,
+    );
+    const glass = new THREE.InstancedMesh(
+      unit,
+      new THREE.MeshStandardMaterial({ color: 0x1d2c33, roughness: 0.12, metalness: 0.55 }),
+      n,
+    );
+    const awnings = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), n);
+    const valances = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), n);
+    const signMeshes = names.map(([name, bg, fg]) => {
+      const tex = shopSignTexture(name, bg, fg);
+      return new THREE.InstancedMesh(
+        unit,
+        new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.6 }),
+        n,
+      );
+    });
+    const signCount = new Array(names.length).fill(0);
+    const awnCols = [0xb03a2e, 0x1f6f8b, 0x2e6f4f, 0xc9a227, 0x7d3f98, 0x8c4a2f];
     const tint = new THREE.Color();
     const side = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
     const yawQ = new THREE.Quaternion();
     const tiltQ = new THREE.Quaternion();
+    const awnQ = new THREE.Quaternion();
+
     streetBuildings.forEach((b, i) => {
       const dir = dirTo(b);
       const yaw = Math.atan2(dir.x, dir.z);
       yawQ.setFromAxisAngle(up, yaw);
       side.set(-dir.z, 0, dir.x);
-      const faceX = b.x + dir.x * (b.depth / 2 + 0.09);
-      const faceZ = b.z + dir.z * (b.depth / 2 + 0.09);
-      const along = Math.min(b.width, 16);
+      // the face the road looks at: width along x, depth along z, whichever
+      // way the building is turned
+      const faceDist = Math.abs(dir.x) * (b.width / 2) + Math.abs(dir.z) * (b.depth / 2);
+      const along = Math.min(Math.abs(dir.x) > 0.5 ? b.depth : b.width, 16);
+      const faceX = b.x + dir.x * faceDist;
+      const faceZ = b.z + dir.z * faceDist;
+      const at = (o: number, s2: number, y: number, w: number, h: number, d: number, qq: THREE.Quaternion, mesh: THREE.InstancedMesh, idx: number) => {
+        pos.set(faceX + dir.x * o + side.x * s2, y, faceZ + dir.z * o + side.z * s2);
+        scale.set(w, h, d);
+        m.compose(pos, qq, scale);
+        mesh.setMatrixAt(idx, m);
+      };
 
-      pos.set(b.x + dir.x * (b.depth / 2 + 0.06), 1.7, b.z + dir.z * (b.depth / 2 + 0.06));
-      scale.set(along * 0.97, 3.4, 0.12);
-      m.compose(pos, yawQ, scale);
-      bands.setMatrixAt(i, m);
+      // the opening: dark interior, a warm lit back wall, then a plaster reveal
+      at(0.01, 0, 1.5, along * 0.94, 3.0, 0.1, yawQ, interior, i);
+      at(-0.16, 0, 1.35, along * 0.86, 2.3, 0.06, yawQ, glow, i);
+      at(0.14, -along * 0.47, 1.5, 0.2, 3.0, 0.3, yawQ, jambs, i * 3);
+      at(0.14, along * 0.47, 1.5, 0.2, 3.0, 0.3, yawQ, jambs, i * 3 + 1);
+      at(0.14, 0, 3.02, along * 0.96, 0.26, 0.32, yawQ, jambs, i * 3 + 2);
 
-      pos.set(faceX + side.x * -along * 0.22, 1.35, faceZ + side.z * -along * 0.22);
-      scale.set(Math.min(along * 0.45, 4.6), 2.7, 0.14);
-      m.compose(pos, yawQ, scale);
-      shutters.setMatrixAt(i, m);
+      // half the frontage is a ribbed steel shutter, half a glazed shopfront
+      const halfW = along * 0.44;
+      at(0.16, -along * 0.23, 1.42, halfW, 2.6, 0.09, yawQ, shutters, i);
+      at(0.16, along * 0.24, 1.35, halfW, 2.35, 0.07, yawQ, glass, i);
 
-      pos.set(faceX + side.x * along * 0.33, 1.1, faceZ + side.z * along * 0.33);
-      scale.set(1.1, 2.2, 0.16);
-      m.compose(pos, yawQ, scale);
-      doors.setMatrixAt(i, m);
-
-      pos.set(faceX + side.x * -along * 0.22, 3.2, faceZ + side.z * -along * 0.22);
-      scale.set(Math.min(along * 0.5, 4.2), 0.62, 0.1);
-      m.compose(pos, yawQ, scale);
-      signs.setMatrixAt(i, m);
-      signs.setColorAt(i, tint.setHex(signCols[i % signCols.length]));
-
-      // the awning: 4 to 6 m wide, fixed to the facade at 3 m, tipping out
-      const aw = 4 + ((i * 7) % 5) * 0.5;
-      tiltQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.22);
-      yawQ.multiply(tiltQ);
-      pos.set(faceX + dir.x * 0.85, 3.0, faceZ + dir.z * 0.85);
-      scale.set(Math.min(aw, along * 0.8), 0.1, 1.9);
-      m.compose(pos, yawQ, scale);
-      awnings.setMatrixAt(i, m);
+      // a thick fabric awning, 1.2 m deep, on a slight fall, with a valance
+      const aw = Math.min(along * 0.9, 6);
+      tiltQ.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.16);
+      awnQ.copy(yawQ).multiply(tiltQ);
+      at(0.62, 0, 3.22, aw, 0.1, 1.35, awnQ, awnings, i);
       awnings.setColorAt(i, tint.setHex(awnCols[i % awnCols.length]));
-      yawQ.setFromAxisAngle(up, yaw);
+      at(1.26, 0, 3.0, aw, 0.34, 0.06, yawQ, valances, i);
+      valances.setColorAt(i, tint.setHex(awnCols[i % awnCols.length]).multiplyScalar(0.82));
+
+      // the sign sits above the awning, not on the wall behind it
+      const k = i % names.length;
+      at(0.2, 0, 3.72, Math.min(along * 0.62, 5), 0.78, 0.14, yawQ, signMeshes[k], signCount[k]++);
     });
-    for (const inst of [bands, shutters, doors, signs, awnings]) {
+
+    for (const inst of [interior, glow, jambs, shutters, glass, awnings, valances, ...signMeshes]) {
       inst.castShadow = true;
       inst.receiveShadow = true;
       if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
       group.add(inst);
     }
-  }
-
-  // ---- ground-floor shops, awnings and rooftop tanks --------------------
-  // Shopfronts, awnings and signs now come from the modelled building (every
-  // style near the camera is the detailed model), so the flat dark shop band
-  // that used to sit in front of every facade is switched off.
-  const shopBuildings = city.buildings.filter(() => false);
-  if (shopBuildings.length) {
-    const shopMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.6, metalness: 0.1 });
-    const shops = new THREE.InstancedMesh(boxGeo, shopMat, shopBuildings.length);
-    const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 });
-    const awnings = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), awningMat, shopBuildings.length);
-    const awningColours = [0xc0392b, 0x1f6f8b, 0x2e7d4f, 0xd4a017, 0x8e44ad, 0xb03a2e];
-    shopBuildings.forEach((spec, i) => {
-      pos.set(spec.x, 0, spec.z);
-      e.set(0, 0, 0);
-      q.setFromEuler(e);
-      scale.set(spec.width * 1.01, 3.4, spec.depth * 1.01);
-      m.compose(pos, q, scale);
-      shops.setMatrixAt(i, m);
-      shops.setColorAt(i, new THREE.Color(0x2b2b2f));
-
-      pos.set(spec.x, 3.5, spec.z - spec.depth / 2 - 0.7);
-      scale.set(spec.width * 0.85, 0.14, 1.6);
-      m.compose(pos, q, scale);
-      awnings.setMatrixAt(i, m);
-      awnings.setColorAt(i, new THREE.Color(awningColours[i % awningColours.length]));
+    signMeshes.forEach((mesh, k) => {
+      mesh.count = signCount[k];
     });
-    if (shops.instanceColor) shops.instanceColor.needsUpdate = true;
-    if (awnings.instanceColor) awnings.instanceColor.needsUpdate = true;
-    shops.receiveShadow = true;
-    awnings.castShadow = true;
-    group.add(shops, awnings);
   }
-
-  if (shopBuildings.length) {
-    const signMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.5 });
-    const signs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), signMat, shopBuildings.length);
-    const doorMat = new THREE.MeshStandardMaterial({ color: 0x101014, roughness: 0.5, metalness: 0.2 });
-    const doors = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), doorMat, shopBuildings.length);
-    const signColours = [0xffd98a, 0x9be7c4, 0xffb3a7, 0xa7d8ff, 0xffe08a];
-    shopBuildings.forEach((spec, i) => {
-      pos.set(spec.x, 3.05, spec.z - spec.depth / 2 - 0.06);
-      e.set(0, 0, 0);
-      q.setFromEuler(e);
-      scale.set(spec.width * 0.72, 0.7, 0.12);
-      m.compose(pos, q, scale);
-      signs.setMatrixAt(i, m);
-      signs.setColorAt(i, new THREE.Color(signColours[i % signColours.length]));
-
-      pos.set(spec.x, 1.1, spec.z - spec.depth / 2 - 0.05);
-      scale.set(Math.min(2.2, spec.width * 0.34), 2.2, 0.1);
-      m.compose(pos, q, scale);
-      doors.setMatrixAt(i, m);
-    });
-    if (signs.instanceColor) signs.instanceColor.needsUpdate = true;
-    group.add(signs, doors);
-  }
-
 
   // ---- props ------------------------------------------------------------
   const palms = city.props.filter((p) => p.kind === 'palm');
