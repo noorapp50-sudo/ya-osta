@@ -1,5 +1,16 @@
 # Changelog
 
+## Street level — 2026-12-30
+
+- The petrol station and the workshop sit on a street, not in the middle of a block: each is snapped to the kerb line of its nearest road, with an asphalt apron out to a dropped kerb, a raised pavement, and painted guide lines up the driveway. The station's price board is a textured face on the road side, so «٩٢ أوكتان — ١٢ جنيه / لتر» reads from the cab.
+- The brown sheet that filled the sky over the station was the building list being captured before the clearance filters, so the detailed tier still drew the buildings that had been cleared (`48c914c`), and then the building model's double-sided awning flaps, which scaled out 20 m over the road with the building's depth (`997d1d4`).
+- The station shop is a real room behind glass: counter, register, three shelves of goods, a drinks fridge, a ceiling light and a glazed front with mullions and a door.
+- The workshop has a real window beside the door, round tyres with hubs instead of a black block, the shutter rolled up and a lit bay with a car parked in it.
+- Every building that fronts a street has a shop on its ground floor: a dark band, a steel shutter, a door, a lit sign and a 4–6 m awning in one of seven colours, all instanced.
+- Pedestrians are built from parts: face, hair, neck, tapered chest, shoulders, upper arm and forearm, thigh and calf, shoes, in five skin tones, nine shirts, five trousers and four hair colours, on the pavement rather than in the road.
+- Palms have eight drooping fronds instead of a flat disc on a pole.
+- The fare marker over a waiting passenger is a hailing plaque that turns to face the cab, not a floating inverted cone.
+
 ## Milestone 6 — fuel, damage, repairs, checkpoint — 2026-12-30
 
 - The cab has a 40 L tank at 12 EGP a litre. The gauge sits under the speedo, the tank drains with throttle and speed (a full tank lasts about twenty minutes of driving) and a dry tank cuts the throttle so the cab coasts to a stop. Verified live: 4 L short, 63 EGP in the wallet, F at the pump took 48 EGP and the tank read full.
