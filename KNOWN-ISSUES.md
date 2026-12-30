@@ -7,7 +7,7 @@
 
 ## Milestone 5 (current build)
 
-- **Bare sand next to the city (fixed in code, needs a live check).** Seif saw the taxi parked on sand in the middle of a scene (2026-12-30). The paved ground is one plane covering `city.size`, and the fare system was picking kerb points up to 380 m from the player, which can land outside that square: the drop-off was 1.4 km from the centre on a 1.25 km city, i.e. on the sand outside the paving. `kerbPoint()` now rejects points outside `city.size/2 - 40`. It was not the training ground: `ميدان التدريب` is the separate milestone-1 track scene and does not exist inside the city.
+- **Bare sand inside the city (fixed).** Seif saw the taxi parked on sand in the middle of a scene (2026-12-30). Two separate causes, both fixed: (1) the sand backdrop plane and the paving plane were 12 mm apart, which is under the depth-buffer precision at 50–100 m, so the sand won the depth test over most of the city and the whole place read as a desert with roads laid on it; the sand now sits 12 cm lower with a polygon offset. (2) the fare system picked kerb points up to 380 m from the player, which can land outside the paved square; `kerbPoint()` now rejects points outside `city.size/2 - 40`. It was not the training ground: `ميدان التدريب` is the separate milestone-1 track scene and does not exist inside the city.
 - The passenger does not walk into the car with a door animation: they walk to the near side and disappear. No short camera move on boarding yet.
 - The rider's rating only reacts to waiting time; it does not react to collisions, hard braking or running lights.
 - Distance on the trip card is the odometer, so a trip that was teleported (debug) shows a short distance.

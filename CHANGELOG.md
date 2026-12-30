@@ -1,5 +1,10 @@
 # Changelog
 
+## Ground fix — 2026-12-30
+
+- The city was reading as a desert with roads laid on it: the sand backdrop plane sat 12 mm under the paving plane, which is below the depth-buffer precision at 50–100 m, so the sand won the depth test almost everywhere. The sand now sits 12 cm lower and carries a polygon offset; the paving shows across the whole built-up area.
+- Fare pickups and drop-offs are rejected outside `city.size/2 - 40`, so a rider can no longer be placed on the sand outside the paved square.
+
 ## Milestone 5 start — fares — 2026-12-30
 
 - The hero is rebuilt as a capsule humanoid with real joint pivots: thighs, shins, upper arms, forearms, hands, feet, chest taper, brow, eyes and nose. The walk cycle now folds knees and elbows instead of swinging whole boxes, and an idle sway plays when standing still.
