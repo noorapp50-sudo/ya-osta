@@ -213,10 +213,12 @@ async function boot(): Promise<void> {
         const specs = cityBuildings.filter((b) => b.style === 0);
         if (!specs.length) return;
         // Level of detail: the detailed model is instanced only for the buildings
-        // nearest the camera; the textured box version stays as the far tier.
+        // nearest the camera. Those same buildings are dropped from the textured
+        // box tier, so the two tiers never overlap and nothing is drawn twice.
         const CAP = 48;
-        const NEAR = 150;
-        const nearScale = 1.012;
+        const NEAR = 160;
+        const boxMesh = cityVisual?.styleMeshes[0];
+        const boxColour = new THREE.Color();
         const insts: THREE.InstancedMesh[] = [];
         for (const mesh of meshes) {
           const inst = new THREE.InstancedMesh(mesh.geometry, mesh.material, CAP);
@@ -246,19 +248,39 @@ async function boot(): Promise<void> {
             const dz = spec.z - cz;
             if (dx * dx + dz * dz < NEAR * NEAR) picked.push(spec);
           }
+          const near = new Set(picked);
           picked.sort((a, b) => (a.x - cx) ** 2 + (a.z - cz) ** 2 - ((b.x - cx) ** 2 + (b.z - cz) ** 2));
           const n = Math.min(picked.length, CAP);
           for (let i = 0; i < n; i++) {
             const spec = picked[i];
             pos.set(spec.x, 0, spec.z);
             q.setFromAxisAngle(up, spec.rotation);
-            scale.set((spec.width / 14) * nearScale, (spec.height / 18) * nearScale, (spec.depth / 12) * nearScale);
+            // horizontal scale follows the lot; vertical stays close to the
+            // model's own proportions so floors never get squashed or stretched
+            const vert = Math.min(1.35, Math.max(0.85, spec.height / 18));
+            scale.set(spec.width / 14, vert, spec.depth / 12);
             m.compose(pos, q, scale);
             for (const inst of insts) inst.setMatrixAt(i, m);
           }
           for (const inst of insts) {
             inst.count = n;
             inst.instanceMatrix.needsUpdate = true;
+          }
+          if (boxMesh) {
+            let far = 0;
+            for (const spec of specs) {
+              if (near.has(spec)) continue;
+              pos.set(spec.x, 0, spec.z);
+              q.setFromAxisAngle(up, spec.rotation);
+              scale.set(spec.width, spec.height, spec.depth);
+              m.compose(pos, q, scale);
+              boxMesh.setMatrixAt(far, m);
+              boxMesh.setColorAt(far, boxColour.set(spec.colour));
+              far++;
+            }
+            boxMesh.count = far;
+            boxMesh.instanceMatrix.needsUpdate = true;
+            if (boxMesh.instanceColor) boxMesh.instanceColor.needsUpdate = true;
           }
         };
         (window as unknown as { __ASSET__: unknown }).__ASSET__ = { model: 'residential.glb', meshes: meshes.length, cap: CAP, near: NEAR };
