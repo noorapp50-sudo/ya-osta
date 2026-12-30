@@ -26,7 +26,7 @@ def material(name, colour, roughness=0.9, metallic=0.0, emission=None, alpha=1.0
         key = 'Emission Color' if 'Emission Color' in bsdf.inputs else 'Emission'
         bsdf.inputs[key].default_value = (*emission, 1.0)
         if 'Emission Strength' in bsdf.inputs:
-            bsdf.inputs['Emission Strength'].default_value = 2.0
+            bsdf.inputs['Emission Strength'].default_value = 0.85
     if alpha < 1.0:
         bsdf.inputs['Alpha'].default_value = alpha
         mat.blend_method = 'BLEND'
@@ -44,7 +44,7 @@ shutter = material('shutter', (0.28, 0.30, 0.32), 0.55, 0.5)
 sign = material('sign', (0.08, 0.08, 0.09), 0.45, 0.0, (1.0, 0.72, 0.28))
 awning_a = material('awning_a', (0.62, 0.16, 0.13), 0.85)
 awning_b = material('awning_b', (0.14, 0.36, 0.45), 0.85)
-shop_lit = material('shop_lit', (0.50, 0.40, 0.27), 0.85, 0.0, (1.0, 0.78, 0.46))
+shop_lit = material('shop_lit', (0.34, 0.26, 0.17), 0.9, 0.0, (0.85, 0.60, 0.32))
 
 parts = []
 
@@ -146,6 +146,8 @@ for s in range(4):
     x = -10.5 + s * 7.0
     box(f'shop_interior_{s}', (6.0, 0.6, 2.5), (x, D / 2 - 0.22, 1.35), shop_lit)
     box(f'shop_counter_{s}', (3.4, 0.5, 0.9), (x, D / 2 - 0.9, 0.45), wood)
+    box(f'shop_shelf_a_{s}', (4.6, 0.35, 0.1), (x, D / 2 - 0.55, 1.35), wood)
+    box(f'shop_shelf_b_{s}', (4.6, 0.35, 0.1), (x, D / 2 - 0.55, 2.05), wood)
     box(f'shop_frame_l_{s}', (0.12, 0.14, 2.15), (x - 2.85, D / 2 + 0.08, 1.35), metal)
     box(f'shop_frame_r_{s}', (0.12, 0.14, 2.15), (x + 2.85, D / 2 + 0.08, 1.35), metal)
     box(f'shop_sign_{s}', (6.2, 0.32, 0.85), (x, D / 2 + 0.19, 3.05), sign)
