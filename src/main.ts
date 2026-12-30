@@ -86,15 +86,15 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
         // stars: a hashed grid of points above the horizon, fading in at dusk
         if (nightMix > 0.01) {
           vec3 cell = floor(dir * 240.0);
-          float s = step(0.9972, hash(cell));
+          float s = step(0.994, hash(cell));
           float twinkle = 0.55 + 0.45 * hash(cell + 3.7);
-          col += vec3(0.88, 0.92, 1.0) * s * twinkle * nightMix * smoothstep(0.0, 0.22, dir.y);
+          col += vec3(0.95, 0.97, 1.0) * s * twinkle * 1.9 * nightMix * smoothstep(0.0, 0.22, dir.y);
         }
         // the moon rides opposite the sun, with a pale halo
         float mang = acos(clamp(dot(dir, moonDirection), -1.0, 1.0));
-        float mdisc = smoothstep(0.028, 0.017, mang);
-        col = mix(col, vec3(0.94, 0.95, 1.0), mdisc * nightMix * 0.95);
-        col += vec3(0.55, 0.64, 0.88) * exp(-mang * 7.0) * 0.22 * nightMix;
+        float mdisc = smoothstep(0.042, 0.030, mang);
+        col = mix(col, vec3(1.0, 0.99, 0.94), mdisc * nightMix);
+        col += vec3(0.62, 0.70, 0.95) * exp(-mang * 6.0) * 0.30 * nightMix;
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -581,6 +581,39 @@ async function boot(): Promise<void> {
     clouds.push(mesh);
   }
 
+  // Street lighting: a handful of real point lights that follow the nearest
+  // lamp heads, so night has pools of light and shadow instead of a flat grey
+  // wash. Six is enough for the street you are on and costs little.
+  const lampField = (window as unknown as {
+    __LAMPS__?: { poles: Array<{ x: number; z: number; r: number }>; material: THREE.MeshStandardMaterial };
+  }).__LAMPS__;
+  const lampLights: THREE.PointLight[] = [];
+  for (let i = 0; i < 6; i++) {
+    const light = new THREE.PointLight(0xffcf92, 0, 26, 2);
+    light.castShadow = false;
+    scene.add(light);
+    lampLights.push(light);
+  }
+  const nearestLamps = (focus: THREE.Vector3, out: Array<{ x: number; z: number; r: number }>): void => {
+    out.length = 0;
+    if (!lampField) return;
+    const poles = lampField.poles;
+    for (let i = 0; i < poles.length; i++) {
+      const p = poles[i];
+      const d = (p.x - focus.x) * (p.x - focus.x) + (p.z - focus.z) * (p.z - focus.z);
+      if (d > 60 * 60) continue;
+      out.push(p);
+      if (out.length >= 48) break;
+    }
+    out.sort((a, b) => {
+      const da = (a.x - focus.x) ** 2 + (a.z - focus.z) ** 2;
+      const db = (b.x - focus.x) ** 2 + (b.z - focus.z) ** 2;
+      return da - db;
+    });
+    if (out.length > lampLights.length) out.length = lampLights.length;
+  };
+  const lampPick: Array<{ x: number; z: number; r: number }> = [];
+
   const skyUniforms = (sky.material as THREE.ShaderMaterial).uniforms;
   const sunDir = new THREE.Vector3(0.62, 0.34, -0.71).normalize();
   const moonDir = new THREE.Vector3();
@@ -604,39 +637,73 @@ async function boot(): Promise<void> {
     moonDir.copy(sunDir).negate();
     const elev = sunDir.y;
     // 0 deep night, 1 full day, with a warm band in between
-    const day = THREE.MathUtils.smoothstep(elev, -0.09, 0.24);
-    const dusk = Math.max(0, 1 - Math.abs(elev) / 0.3) * (1 - day * 0.35);
+    const day = THREE.MathUtils.smoothstep(elev, -0.06, 0.22);
+    // how close the sun is to the horizon: the golden hour and the afterglow
+    const dusk = Math.exp(-Math.pow((elev - 0.02) / 0.17, 2));
+    const golden = Math.exp(-Math.pow((elev - 0.18) / 0.14, 2));
     const night = 1 - day;
 
     skyUniforms.sunDirection.value.copy(sunDir);
     skyUniforms.moonDirection.value.copy(moonDir);
     skyUniforms.nightMix.value = night;
-    (skyUniforms.topColor.value as THREE.Color).copy(nightTop).lerp(dayTop, day);
+    // A real sunset is a band, not a wash: orange at the horizon, purple
+    // overhead, and the blue only comes back once the sun is well up.
+    (skyUniforms.topColor.value as THREE.Color)
+      .copy(nightTop)
+      .lerp(new THREE.Color(0x241f4a), dusk * 0.85)
+      .lerp(dayTop, day * 0.92);
     (skyUniforms.horizonColor.value as THREE.Color)
       .copy(nightHorizon)
       .lerp(dayHorizon, day)
-      .lerp(duskHorizon, dusk * 0.85);
-    (skyUniforms.sunColor.value as THREE.Color).copy(daySun).lerp(duskSun, dusk);
+      .lerp(duskHorizon, Math.min(1, dusk * 1.1));
+    (skyUniforms.sunColor.value as THREE.Color)
+      .copy(daySun)
+      .lerp(duskSun, Math.max(dusk, golden * 0.5));
 
     // the sun's light: warm and strong at noon, orange and low at dusk, a
     // cold rim from the moon at night
     const sunUp = Math.max(0, elev);
-    const lightColour = tmpColour.copy(daySun).lerp(duskSun, dusk);
+    // a low sun is orange and still strong: that is what makes long shadows
+    // and a warm wall in the morning
+    const lightColour = tmpColour
+      .setHex(0xff6a26)
+      .lerp(new THREE.Color(0xffb56b), Math.min(1, golden * 1.2))
+      .lerp(daySun, Math.max(0, Math.min(1, (sunUp - 0.2) / 0.45)));
     if (day > 0.02) {
       sun.color.copy(lightColour);
-      sun.intensity = 3.4 * day * (0.35 + 0.65 * sunUp);
+      sun.intensity = 3.6 * Math.pow(Math.max(0.05, sunUp), 0.45) * (0.55 + 0.45 * day);
       sun.position.set(focus.x + sunDir.x * 110, focus.y + sunDir.y * 110, focus.z + sunDir.z * 110);
     } else {
       sun.color.setHex(0x9fb4d8);
-      sun.intensity = 0.35 * night;
+      sun.intensity = 0.22 * night;
       sun.position.set(focus.x + moonDir.x * 110, focus.y + moonDir.y * 110, focus.z + moonDir.z * 110);
     }
     sun.target.position.copy(focus);
     sun.target.updateMatrixWorld();
 
-    hemi.intensity = 0.16 + day * 0.76;
-    (hemi.color as THREE.Color).copy(tmpColour2.setHex(0x2a3550)).lerp(new THREE.Color(0xbcd4ec), day);
-    (hemi.groundColor as THREE.Color).copy(new THREE.Color(0x1d2029)).lerp(new THREE.Color(0xcfc3ae), day);
+    // at night the ambient has to drop away, or the walls stay as bright as
+    // noon and the lamps have nothing to do
+    hemi.intensity = 0.06 + day * 0.62;
+    (hemi.color as THREE.Color).copy(tmpColour2.setHex(0x121a2e)).lerp(new THREE.Color(0xbcd4ec), day);
+    (hemi.groundColor as THREE.Color).copy(new THREE.Color(0x0d1016)).lerp(new THREE.Color(0xcfc3ae), day);
+
+    // the lamps come on as the sun goes down
+    const lampOn = Math.max(0, Math.min(1, (0.12 - elev) / 0.2));
+    if (lampField) lampField.material.emissiveIntensity = 0.05 + lampOn * 1.9;
+    if (lampOn > 0.01) {
+      nearestLamps(focus, lampPick);
+      for (let i = 0; i < lampLights.length; i++) {
+        const p = lampPick[i];
+        if (!p) {
+          lampLights[i].intensity = 0;
+          continue;
+        }
+        lampLights[i].position.set(p.x + Math.sin(p.r) * 1.45, 6.6, p.z + Math.cos(p.r) * 1.45);
+        lampLights[i].intensity = lampOn * 48;
+      }
+    } else {
+      for (const light of lampLights) light.intensity = 0;
+    }
 
     if (scene.fog instanceof THREE.FogExp2) {
       scene.fog.color.copy(nightHorizon).lerp(dayHorizon, day).lerp(duskHorizon, dusk * 0.6);

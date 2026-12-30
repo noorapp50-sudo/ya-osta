@@ -88,8 +88,8 @@ export function pavingTexture(): THREE.Texture {
   for (let r = 0; r < rows; r++) {
     const offset = (r % 2) * (bw / 2);
     for (let x = -bw; x < size + bw; x += bw) {
-      const shade = 0.9 + Math.random() * 0.12;
-      const base = Math.random() < 0.06 ? [138, 133, 124] : [150, 146, 137];
+      const shade = 0.96 + Math.random() * 0.06;
+      const base = Math.random() < 0.05 ? [144, 140, 132] : [150, 146, 137];
       ctx.fillStyle = `rgb(${Math.round(base[0] * shade)},${Math.round(base[1] * shade)},${Math.round(base[2] * shade)})`;
       ctx.fillRect(x + offset + 1, r * bh + 1, bw - 2, bh - 2);
     }

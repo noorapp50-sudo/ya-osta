@@ -525,7 +525,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // from the street, which is exactly what the junction corners looked like
   const paveTex = pavingTexture();
   paveTex.wrapS = paveTex.wrapT = THREE.RepeatWrapping;
-  paveTex.repeat.set(2, 44);
+  paveTex.repeat.set(3, 90);
   const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xafaba2, roughness: 0.95 });
   const pavements = new THREE.InstancedMesh(kerbGeo, paveMat, city.roads.length * 2);
   let paveIndex = 0;
@@ -556,7 +556,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // The four corners of every junction. Pavements stop short of a crossing so
   // they never bury the zebra, which left a bare grey apron at each corner -
   // the widest, emptiest surface in the street view. Pave the corner instead.
-  const corners = new THREE.InstancedMesh(kerbGeo, paveMat, city.intersections.length * 4);
+  const cornerTex = pavingTexture();
+  cornerTex.wrapS = cornerTex.wrapT = THREE.RepeatWrapping;
+  cornerTex.repeat.set(4, 4);
+  const cornerMat = new THREE.MeshStandardMaterial({ map: cornerTex, color: 0xafaba2, roughness: 0.95 });
+  const corners = new THREE.InstancedMesh(kerbGeo, cornerMat, city.intersections.length * 4);
   let cornerIndex = 0;
   city.intersections.forEach((node) => {
     let half = 0;
@@ -1299,7 +1303,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       // a plane per window, not a box with a frame: the city has thousands of
       // these walls, and two box instances each cost a million extra triangles
       const gw = new THREE.InstancedMesh(
-        new THREE.PlaneGeometry(1.05, 1.15),
+        new THREE.PlaneGeometry(0.85, 1.0),
         new THREE.MeshStandardMaterial({ map: windowTexture(), roughness: 0.4, metalness: 0.1 }),
         wallWins.length,
       );
@@ -1469,8 +1473,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         else meterBits.push({ x: bx, y: 1.6, z: bz, yaw: wd.yaw });
       }
     }
-    bit(boxBits, new THREE.BoxGeometry(0.24, 0.36, 0.3), new THREE.MeshStandardMaterial({ color: 0x8b9092, roughness: 0.7, metalness: 0.2 }), () => new THREE.Color(0xffffff));
-    bit(meterBits, new THREE.BoxGeometry(0.22, 0.3, 0.26), new THREE.MeshStandardMaterial({ color: 0x5c6164, roughness: 0.6, metalness: 0.3 }), () => new THREE.Color(0xffffff));
+    bit(boxBits, new THREE.BoxGeometry(0.22, 0.34, 0.28), new THREE.MeshStandardMaterial({ color: 0x5f6466, roughness: 0.65, metalness: 0.35 }), () => new THREE.Color(0xffffff));
+    bit(meterBits, new THREE.BoxGeometry(0.18, 0.26, 0.22), new THREE.MeshStandardMaterial({ color: 0x474b4d, roughness: 0.55, metalness: 0.4 }), () => new THREE.Color(0xffffff));
 
     bit(doorBits, doorGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), (i, mesh) => {
       const paints = [0x4a3524, 0x3c2c1e, 0x5d6b70, 0x6a6f72, 0x402a1c];
@@ -1594,9 +1598,32 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       new THREE.MeshStandardMaterial({ color: 0xd8d2c0, roughness: 0.7 }),
       poles.length * 3,
     );
+    // a lamp on every other pole: the street gets real pools of light at
+    // night instead of an evenly lit grey, and the heads are what the night
+    // lighting hangs from in main.ts
+    const lampMat = new THREE.MeshStandardMaterial({
+      color: 0xfff2d4,
+      emissive: 0xffcf8a,
+      emissiveIntensity: 0.05,
+      roughness: 0.5,
+    });
+    const lampArmGeo = new THREE.BoxGeometry(0.06, 0.06, 1.5).translate(0, 6.9, 0.75);
+    const lampArm = new THREE.InstancedMesh(lampArmGeo, concrete, poles.length);
+    const lampHeadGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(0.5, 0.16, 0.3),
+        new THREE.BoxGeometry(0.42, 0.1, 0.24).translate(0, -0.12, 0),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(0.5, 0.2, 0.3);
+    const lampHead = new THREE.InstancedMesh(lampHeadGeo, lampMat, poles.length);
     const wireGeo = new THREE.BoxGeometry(0.035, 0.035, 13).translate(0, 0, 6.5);
     const wireMat = new THREE.MeshStandardMaterial({ color: 0x1d1d20, roughness: 0.9 });
     const wires = new THREE.InstancedMesh(wireGeo, wireMat, poles.length * 3);
+    (window as unknown as { __LAMPS__?: unknown }).__LAMPS__ = {
+      poles: poles.map((p) => ({ x: p.x, z: p.z, r: p.rotation })),
+      material: lampMat,
+    };
     poles.forEach((p, i) => {
       pos.set(p.x, 0, p.z);
       e.set(0, p.rotation, 0);
@@ -1605,6 +1632,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       m.compose(pos, q, scale);
       shaft.setMatrixAt(i, m);
       arm.setMatrixAt(i, m);
+      lampArm.setMatrixAt(i, m);
+      pos.set(p.x + Math.sin(p.rotation) * 1.45, 6.78, p.z + Math.cos(p.rotation) * 1.45);
+      m.compose(pos, q, scale);
+      lampHead.setMatrixAt(i, m);
       for (let k = 0; k < 3; k++) {
         const off = (k - 1) * 0.6;
         pos.set(p.x + Math.cos(p.rotation) * off, 8.24, p.z - Math.sin(p.rotation) * off);
@@ -1619,6 +1650,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       inst.castShadow = true;
       group.add(inst);
     }
+    lampArm.castShadow = false;
+    lampHead.castShadow = false;
+    group.add(lampArm, lampHead);
   }
 
   const bins = city.props.filter((p) => p.kind === 'bin');
