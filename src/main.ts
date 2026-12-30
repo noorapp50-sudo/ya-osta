@@ -253,6 +253,9 @@ async function boot(): Promise<void> {
   let lastPlanarSpeed = 0;
   let harshCount = 0;
   let boardShot = 0;
+  // debug: ?boardcut=8 stretches the boarding shot so a throttled test tab can
+  // actually catch it in a screenshot
+  const BOARD_CUT = Number(params.get('boardcut') ?? '') || 1.6;
   let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
   let cityCell = 150;
   let citySize = 0;
@@ -723,7 +726,7 @@ async function boot(): Promise<void> {
       const freeCam = (window as unknown as { __FREECAM__?: { x: number; y: number; z: number; tx: number; ty: number; tz: number } }).__FREECAM__;
       // a short cut on the passenger getting in, then straight back to the cab
       const boarding = fareState?.state === 'boarding' ? fare?.passengerAt() : null;
-      if (boarding && boardShot <= 0 && !freeCam) boardShot = 1.6;
+      if (boarding && boardShot <= 0 && !freeCam) boardShot = BOARD_CUT;
       boardShot = Math.max(0, boardShot - frameDt);
       if (boardShot > 0 && boarding) {
         const dx = boarding.x - t.x;
