@@ -49,7 +49,7 @@ function sphere(r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz =
   return g;
 }
 
-interface Figure {
+export interface Figure {
   skin: THREE.BufferGeometry;
   shirt: THREE.BufferGeometry;
   trousers: THREE.BufferGeometry;
@@ -58,7 +58,7 @@ interface Figure {
 }
 
 /** A person, feet at y = 0, about 1.74 m tall. */
-function figure(): Figure {
+export function figure(): Figure {
   const cyl = (rt: number, rb: number, h: number, seg: number): THREE.BufferGeometry =>
     new THREE.CylinderGeometry(rt, rb, h, seg);
 

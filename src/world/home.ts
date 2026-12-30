@@ -2,7 +2,8 @@
 // doors and a metal gate, and a landing on the fifth floor.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { signTexture } from './textures';
+import { signTexture, windowTexture } from './textures';
+import { figure } from './city/pedestrians';
 
 const FLOOR_HEIGHT = 3.2;
 const HOME_FLOOR = 5;
@@ -54,49 +55,64 @@ export class HomeBuilding {
 
     // windows on every face, not just the street one: a blank plaster wall
     // next to the station filled a quarter of the frame
-    const windowMat = new THREE.MeshStandardMaterial({ color: 0x2b353b, roughness: 0.25, metalness: 0.1 });
+    const windowMat = new THREE.MeshStandardMaterial({ map: windowTexture(), roughness: 0.35, metalness: 0.12 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 });
     // the glass sits just proud of the wall face: buried inside the 0.5 m wall
-    // the whole facade read as blank plaster, which is what the player saw
+    // the whole facade read as blank plaster, which is what the player saw.
+    // Egyptian apartment windows: 1.4 m wide on a 2 m pitch, 1.5 m tall, so a
+    // floor of the street face carries nine of them, not five rooms-sized holes.
+    const winGeo = new THREE.PlaneGeometry(1.4, 1.5);
+    const sillGeo = new THREE.BoxGeometry(1.6, 0.09, 0.26);
+    const wins: { x: number; y: number; z: number; ry: number }[] = [];
+    const sills: { x: number; y: number; z: number; ry: number }[] = [];
     const addWindow = (x: number, y: number, z: number, axis: 'x' | 'z', out: number) => {
-      const win = new THREE.Mesh(
-        axis === 'z' ? new THREE.BoxGeometry(1.6, 1.5, 0.12) : new THREE.BoxGeometry(0.12, 1.5, 1.6),
-        windowMat,
-      );
-      win.position.set(x, y, z);
-      this.group.add(win);
-      const frame = new THREE.Mesh(
-        axis === 'z' ? new THREE.BoxGeometry(1.85, 1.75, 0.1) : new THREE.BoxGeometry(0.1, 1.75, 1.85),
-        frameMat,
-      );
-      frame.position.set(x - (axis === 'x' ? out * 0.04 : 0), y, z - (axis === 'z' ? out * 0.04 : 0));
-      this.group.add(frame);
-      const sill = new THREE.Mesh(
-        axis === 'z' ? new THREE.BoxGeometry(1.95, 0.1, 0.24) : new THREE.BoxGeometry(0.24, 0.1, 1.95),
-        frameMat,
-      );
-      sill.position.set(x, y - 0.82, z);
-      this.group.add(sill);
+      const ry = axis === 'z' ? (out > 0 ? 0 : Math.PI) : out > 0 ? Math.PI / 2 : -Math.PI / 2;
+      wins.push({ x, y, z, ry });
+      sills.push({ x, y: y - 0.8, z, ry });
     };
     for (let floor = 1; floor < HOME_FLOOR + 4; floor++) {
       const wy = floor * FLOOR_HEIGHT + 1.5;
-      for (let i = -2; i <= 2; i++) {
-        addWindow(i * 3.1, wy, 7.32, 'z', 1);
-        addWindow(i * 3.1, wy, -7.32, 'z', -1);
+      for (let i = -4; i <= 4; i++) {
+        addWindow(i * 2.0, wy, 7.32, 'z', 1);
+        addWindow(i * 2.0, wy, -7.32, 'z', -1);
       }
-      for (const j of [-1.6, 0, 1.6]) {
-        addWindow(-9.06, wy, j * 3.4, 'x', -1);
-        addWindow(9.06, wy, j * 3.4, 'x', 1);
+      for (let j = -2; j <= 2; j++) {
+        addWindow(-9.06, wy, j * 2.4, 'x', -1);
+        addWindow(9.06, wy, j * 2.4, 'x', 1);
       }
-      // balcony slab across the street face, with a rail
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(17, 0.14, 1.1), darkConcrete);
-      slab.position.set(0, floor * FLOOR_HEIGHT - 0.1, 7.6);
+      // a thin balcony band: a 22 cm slab and a light balustrade, not the
+      // metre-deep grey stripe that read as a storey-high band
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(17, 0.22, 1.0), darkConcrete);
+      slab.position.set(0, floor * FLOOR_HEIGHT - 0.15, 7.6);
       slab.castShadow = true;
       this.group.add(slab);
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(17, 0.9, 0.08), steel);
-      rail.position.set(0, floor * FLOOR_HEIGHT + 0.4, 8.12);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(17, 0.92, 0.05), frameMat);
+      rail.position.set(0, floor * FLOOR_HEIGHT + 0.45, 8.06);
       this.group.add(rail);
+      const handrail = new THREE.Mesh(new THREE.BoxGeometry(17, 0.07, 0.09), steel);
+      handrail.position.set(0, floor * FLOOR_HEIGHT + 0.94, 8.06);
+      this.group.add(handrail);
     }
+    const placeInstanced = (geo: THREE.BufferGeometry, mat: THREE.Material, list: { x: number; y: number; z: number; ry: number }[]) => {
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      const mtx = new THREE.Matrix4();
+      const quat = new THREE.Quaternion();
+      const eul = new THREE.Euler();
+      const p = new THREE.Vector3();
+      const one = new THREE.Vector3(1, 1, 1);
+      list.forEach((w, i) => {
+        eul.set(0, w.ry, 0);
+        quat.setFromEuler(eul);
+        p.set(w.x, w.y, w.z);
+        mtx.compose(p, quat, one);
+        mesh.setMatrixAt(i, mtx);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      this.group.add(mesh);
+      return mesh;
+    };
+    placeInstanced(winGeo, windowMat, wins);
+    placeInstanced(sillGeo, frameMat, sills);
 
     // ---- entrance --------------------------------------------------------
     const canopy = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.25, 2.2), darkConcrete);
@@ -107,8 +123,66 @@ export class HomeBuilding {
       new THREE.PlaneGeometry(2.4, 0.6),
       new THREE.MeshStandardMaterial({ map: signTexture(['عمارة النور'], '#123c31', '#f5d67a'), roughness: 0.7 }),
     );
-    plaque.position.set(0, 3.1, 7.25);
+    // proud of the wall face, otherwise it z-fights with the plaster and vanishes
+    plaque.position.set(0, 3.62, 7.3);
     this.group.add(plaque);
+
+    // the door itself: two dark leaves with glass, brass handles and a threshold
+    const doorMat = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.75 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xb08d3f, roughness: 0.35, metalness: 0.8 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x2f3b41, roughness: 0.2, metalness: 0.25 });
+    for (const side of [-1, 1]) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.34, 2.75, 0.09), doorMat);
+      leaf.position.set(side * 0.7, 1.375, 7.0);
+      leaf.castShadow = true;
+      this.group.add(leaf);
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.0, 0.06), glassMat);
+      pane.position.set(side * 0.7, 1.95, 7.06);
+      this.group.add(pane);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), brassMat);
+      handle.position.set(side * 0.12, 1.15, 7.09);
+      this.group.add(handle);
+    }
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.3, 0.24), frameMat);
+    lintel.position.set(0, 2.9, 7.14);
+    this.group.add(lintel);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.16, 1.0), new THREE.MeshStandardMaterial({ color: 0xb0a898, roughness: 0.9 }));
+    step.position.set(0, 0.08, 7.75);
+    step.receiveShadow = true;
+    this.group.add(step);
+
+    // intercom with a bell and a row of name buttons, beside the door
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.5, 0.07), new THREE.MeshStandardMaterial({ color: 0x3b3f42, roughness: 0.5, metalness: 0.4 }));
+    panel.position.set(1.72, 1.5, 7.3);
+    this.group.add(panel);
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.03, 12), brassMat);
+    bell.rotation.x = Math.PI / 2;
+    bell.position.set(1.72, 1.68, 7.35);
+    this.group.add(bell);
+    for (let k = 0; k < 6; k++) {
+      const btn = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.02), brassMat);
+      btn.position.set(1.72, 1.56 - k * 0.06, 7.34);
+      this.group.add(btn);
+    }
+
+    // the bawwab standing by the entrance, in a galabeya
+    const doorman = figure();
+    const dMats: Record<keyof typeof doorman, THREE.MeshStandardMaterial> = {
+      skin: new THREE.MeshStandardMaterial({ color: 0xa9744f, roughness: 0.8 }),
+      shirt: new THREE.MeshStandardMaterial({ color: 0xe0dbcd, roughness: 0.9 }),
+      trousers: new THREE.MeshStandardMaterial({ color: 0x6b6152, roughness: 0.9 }),
+      shoes: new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.7 }),
+      hair: new THREE.MeshStandardMaterial({ color: 0x241c16, roughness: 0.9 }),
+    };
+    const bawwab = new THREE.Group();
+    for (const k of Object.keys(doorman) as (keyof typeof doorman)[]) {
+      const part = new THREE.Mesh(doorman[k], dMats[k]);
+      part.castShadow = true;
+      bawwab.add(part);
+    }
+    bawwab.position.set(-3.3, 0, 6.5);
+    bawwab.rotation.y = -0.35;
+    this.group.add(bawwab);
 
     // ---- lobby -----------------------------------------------------------
     const lobbyFloor = new THREE.Mesh(new THREE.BoxGeometry(10, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0xb9ab92, roughness: 0.8 }));

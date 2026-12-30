@@ -116,6 +116,47 @@ export function kerbTexture(): THREE.Texture {
   return tex;
 }
 
+// A window as it looks from the street: aluminium frame, two panes split by a
+// mullion and a transom, sky reflected in the top of the glass. Drawn once and
+// used on a plane, so a facade of windows costs one mesh each instead of three.
+export function windowTexture(): THREE.Texture {
+  const w = 128;
+  const h = 112;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D canvas context unavailable');
+  ctx.fillStyle = '#e9e4d6';
+  ctx.fillRect(0, 0, w, h);
+  const g = ctx.createLinearGradient(0, 8, 0, h - 8);
+  g.addColorStop(0, '#7d909a');
+  g.addColorStop(0.45, '#465a64');
+  g.addColorStop(1, '#243138');
+  ctx.fillStyle = g;
+  ctx.fillRect(7, 7, w - 14, h - 14);
+  // sky streak across the top panes
+  ctx.fillStyle = 'rgba(226,236,240,0.30)';
+  ctx.beginPath();
+  ctx.moveTo(7, 7);
+  ctx.lineTo(w * 0.55, 7);
+  ctx.lineTo(7, h * 0.55);
+  ctx.closePath();
+  ctx.fill();
+  // mullion and transom
+  ctx.fillStyle = '#e9e4d6';
+  ctx.fillRect(w / 2 - 3, 7, 6, h - 14);
+  ctx.fillRect(7, h * 0.42, w - 14, 5);
+  // inner shadow so the glass sits behind the frame
+  ctx.strokeStyle = 'rgba(30,34,38,0.35)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(8, 8, w - 16, h - 16);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export function signTexture(
   lines: string[],
   bg = '#0f3d2e',

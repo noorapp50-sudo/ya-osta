@@ -801,7 +801,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
     const awningCols = [0xb03a2e, 0x1f6f8b, 0x2e6f4f, 0xc9a227, 0x7d3f98, 0x8c4a2f];
     chunked(shops, awnGeo, awningMat, (sp, mesh, i) => {
-      place(mesh, i, sp, 0.66, 0, 3.2, sp.w * 0.94, 1, 1, -0.22);
+      place(mesh, i, sp, 0.66, 0, 3.2, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.22);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
     });
     // the hanging edge: woven fabric with a scalloped hem, not a straight board
@@ -816,7 +816,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     });
     const valGeo = new THREE.PlaneGeometry(1, 0.34);
     chunked(shops, valGeo, valMat, (sp, mesh, i) => {
-      place(mesh, i, sp, 1.24, 0, 3.0, sp.w * 0.94, 1, 1);
+      place(mesh, i, sp, 1.24, 0, 3.0, Math.min(sp.w * 0.94, 3.0), 1, 1);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]).multiplyScalar(0.86));
     }, false);
 
