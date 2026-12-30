@@ -199,7 +199,7 @@ async function boot(): Promise<void> {
   if (cityVisual) {
     const loader = new GLTFLoader();
     loader.load(
-      `${import.meta.env.BASE_URL}assets/buildings/residential.glb?v=7`,
+      `${import.meta.env.BASE_URL}assets/buildings/residential.glb?v=8`,
       (gltf) => {
         // Bake each part's node transform into its geometry: instancing uses the
         // geometry alone, so a dropped node offset would leave parts at the origin.

@@ -144,10 +144,14 @@ for f in range(1, FLOORS):
 # ---- ground floor: shops on the street face ---------------------------
 for s in range(4):
     x = -10.5 + s * 7.0
-    box(f'shop_interior_{s}', (6.0, 0.6, 2.5), (x, D / 2 - 0.22, 1.35), shop_lit)
+    # open shopfront: a lit back wall, a ceiling and shelves, so the opening
+    # reads as depth instead of a glowing panel
+    box(f'shop_back_{s}', (6.0, 0.25, 2.6), (x, D / 2 - 1.6, 1.35), shop_lit)
+    box(f'shop_ceiling_{s}', (6.0, 1.5, 0.12), (x, D / 2 - 0.85, 2.6), plaster_dark)
+    box(f'shop_floor_{s}', (6.0, 1.5, 0.1), (x, D / 2 - 0.85, 0.1), concrete)
     box(f'shop_counter_{s}', (3.4, 0.5, 0.9), (x, D / 2 - 0.9, 0.45), wood)
-    box(f'shop_shelf_a_{s}', (4.6, 0.35, 0.1), (x, D / 2 - 0.55, 1.35), wood)
-    box(f'shop_shelf_b_{s}', (4.6, 0.35, 0.1), (x, D / 2 - 0.55, 2.05), wood)
+    box(f'shop_shelf_a_{s}', (4.6, 0.4, 0.1), (x, D / 2 - 1.35, 1.5), wood)
+    box(f'shop_shelf_b_{s}', (4.6, 0.4, 0.1), (x, D / 2 - 1.35, 2.15), wood)
     box(f'shop_frame_l_{s}', (0.12, 0.14, 2.15), (x - 2.85, D / 2 + 0.08, 1.35), metal)
     box(f'shop_frame_r_{s}', (0.12, 0.14, 2.15), (x + 2.85, D / 2 + 0.08, 1.35), metal)
     box(f'shop_sign_{s}', (6.2, 0.32, 0.85), (x, D / 2 + 0.19, 3.05), sign)
