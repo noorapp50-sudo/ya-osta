@@ -66,9 +66,11 @@ export interface Figure {
   armRSkin: THREE.BufferGeometry;
   /** hips and belt: the part that does not swing */
   hips: THREE.BufferGeometry;
-  /** one geometry per leg, so a walker can actually take a step */
-  legL: THREE.BufferGeometry;
-  legR: THREE.BufferGeometry;
+  /** thigh and calf per leg, so the knee can bend */
+  thighL: THREE.BufferGeometry;
+  thighR: THREE.BufferGeometry;
+  calfL: THREE.BufferGeometry;
+  calfR: THREE.BufferGeometry;
   shoeL: THREE.BufferGeometry;
   shoeR: THREE.BufferGeometry;
   hair: THREE.BufferGeometry;
@@ -93,16 +95,21 @@ export function figure(): Figure {
   ];
   const shirtParts: THREE.BufferGeometry[] = [
     // chest wider than the waist, and not a slab: an eight-sided taper
-    cyl(0.196, 0.15, 0.46, 10).scale(1, 1, 0.62).translate(0, 1.3, 0),
+    // chest with depth: a flattened cylinder reads as a board from behind
+    cyl(0.196, 0.15, 0.46, 10).scale(1, 1, 0.78).translate(0, 1.3, 0),
     // shoulders
-    cyl(0.2, 0.17, 0.12, 10).scale(1, 1, 0.6).translate(0, 1.49, 0),
+    cyl(0.21, 0.17, 0.13, 10).scale(1, 1, 0.74).translate(0, 1.49, 0),
+    // a back panel, so the torso is not hollow when seen from behind
+    box(0.3, 0.4, 0.08, 0, 1.3, -0.09),
   ];
   const hipParts: THREE.BufferGeometry[] = [box(0.29, 0.16, 0.2, 0, 0.95, 0)];
   // thigh and calf, so the leg has a knee; each leg is its own geometry and
   // swings about the hip instead of sliding along with the whole body
-  const legParts = (sx: number): THREE.BufferGeometry[] => [
-    cyl(0.098, 0.072, 0.44, 8).translate(sx * 0.085, 0.72, 0),
-    cyl(0.07, 0.055, 0.4, 8).translate(sx * 0.085, 0.3, 0),
+  const thighParts = (sx: number): THREE.BufferGeometry[] => [
+    cyl(0.1, 0.078, 0.42, 8).translate(sx * 0.085, 0.72, 0),
+  ];
+  const calfParts = (sx: number): THREE.BufferGeometry[] => [
+    cyl(0.072, 0.056, 0.4, 8).translate(sx * 0.085, 0.32, 0),
   ];
   const hairParts: THREE.BufferGeometry[] = [
     sphere(0.104, 0, 1.664, -0.008, 1, 0.70, 1.0),
@@ -119,8 +126,10 @@ export function figure(): Figure {
     armLSkin: bucket(forearm(-1)),
     armRSkin: bucket(forearm(1)),
     hips: bucket(hipParts),
-    legL: bucket(legParts(-1)),
-    legR: bucket(legParts(1)),
+    thighL: bucket(thighParts(-1)),
+    thighR: bucket(thighParts(1)),
+    calfL: bucket(calfParts(-1)),
+    calfR: bucket(calfParts(1)),
     // an ankle and a sole, so the shoe joins the leg instead of floating
     shoeL: bucket([
       box(0.105, 0.13, 0.11, -0.085, 0.075, 0),
@@ -153,13 +162,14 @@ export function createPedestrians(city: City): PedestrianField {
   const armLSkinMesh = make(fig.armLSkin, 0.85);
   const armRSkinMesh = make(fig.armRSkin, 0.85);
   const hipMesh = make(fig.hips);
-  const legLMesh = make(fig.legL);
-  const legRMesh = make(fig.legR);
+  const thighLMesh = make(fig.thighL);
+  const thighRMesh = make(fig.thighR);
+  const calfLMesh = make(fig.calfL);
+  const calfRMesh = make(fig.calfR);
   const shoeLMesh = make(fig.shoeL, 0.6);
   const shoeRMesh = make(fig.shoeR, 0.6);
   const hairMesh = make(fig.hair, 0.8);
-  const parts = [skinMesh, shirtMesh, armLShirtMesh, armRShirtMesh, armLSkinMesh, armRSkinMesh, hipMesh, legLMesh, legRMesh, shoeLMesh, shoeRMesh, hairMesh];
-  const swingParts = [legLMesh, legRMesh, shoeLMesh, shoeRMesh, armLShirtMesh, armLSkinMesh, armRShirtMesh, armRSkinMesh];
+  const parts = [skinMesh, shirtMesh, armLShirtMesh, armRShirtMesh, armLSkinMesh, armRSkinMesh, hipMesh, thighLMesh, thighRMesh, calfLMesh, calfRMesh, shoeLMesh, shoeRMesh, hairMesh];
 
   const walkers: Walker[] = [];
   const c = new THREE.Color();
@@ -198,10 +208,10 @@ export function createPedestrians(city: City): PedestrianField {
       side: Math.random() < 0.5 ? -1 : 1,
       dir: Math.random() < 0.5 ? -1 : 1,
       phase: Math.random() * Math.PI * 2,
-      height: 0.9 + Math.random() * 0.2,
+      height: 0.86 + Math.random() * 0.28,
       stand: Math.random() < 0.3,
       yaw: (Math.random() - 0.5) * (Math.random() < 0.35 ? 2.4 : 0.7),
-      girth: 0.88 + Math.random() * 0.3,
+      girth: 0.82 + Math.random() * 0.42,
     });
     const skinCol = pick(SKIN);
     const shirtCol = pick(SHIRTS);
@@ -213,8 +223,10 @@ export function createPedestrians(city: City): PedestrianField {
     armRShirtMesh.setColorAt(i, c.setHex(shirtCol));
     const trouser = pick(TROUSERS);
     hipMesh.setColorAt(i, c.setHex(trouser));
-    legLMesh.setColorAt(i, c.setHex(trouser));
-    legRMesh.setColorAt(i, c.setHex(trouser));
+    thighLMesh.setColorAt(i, c.setHex(trouser));
+    thighRMesh.setColorAt(i, c.setHex(trouser));
+    calfLMesh.setColorAt(i, c.setHex(trouser));
+    calfRMesh.setColorAt(i, c.setHex(trouser));
     const shoe = pick([0x1a1a1a, 0x2a2118, 0x3a3a3a]);
     shoeLMesh.setColorAt(i, c.setHex(shoe));
     shoeRMesh.setColorAt(i, c.setHex(shoe));
@@ -326,17 +338,30 @@ export function createPedestrians(city: City): PedestrianField {
       // a walker standing still keeps both feet planted
       const gait = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.34;
       const lift = 0.9;
-      // legL, legR, shoeL, shoeR: each shoe swings with its own leg, or the
-      // feet walk off on their own
-      const sides = [1, -1, 1, -1];
-      for (let k = 0; k < 4; k++) {
-        const side = sides[k];
-        const ang = gait * side;
-        swing.makeRotationX(ang);
+      // hip swing for thigh and shoe, and a knee that bends on the back swing
+      const legSet: Array<[THREE.InstancedMesh, number, number, boolean]> = [
+        [thighLMesh, 1, gait, false],
+        [thighRMesh, -1, gait, false],
+        [shoeLMesh, 1, gait, false],
+        [shoeRMesh, -1, gait, false],
+        [calfLMesh, 1, gait, true],
+        [calfRMesh, -1, gait, true],
+      ];
+      const knee = 0.52;
+      for (const [mesh, side, g, bent] of legSet) {
+        swing.makeRotationX(g * side);
         pivotA.makeTranslation(0, lift, 0);
         pivotB.makeTranslation(0, -lift, 0);
         legMatrix.copy(matrix).multiply(pivotA).multiply(swing).multiply(pivotB);
-        swingParts[k].setMatrixAt(i, legMatrix);
+        if (bent) {
+          // the calf folds back as the leg swings forward
+          const bend = Math.max(0, -g * side) * 0.9;
+          swing.makeRotationX(bend);
+          pivotA.makeTranslation(0, knee, 0);
+          pivotB.makeTranslation(0, -knee, 0);
+          legMatrix.multiply(pivotA).multiply(swing).multiply(pivotB);
+        }
+        mesh.setMatrixAt(i, legMatrix);
       }
     }
     for (const p of parts) p.instanceMatrix.needsUpdate = true;
