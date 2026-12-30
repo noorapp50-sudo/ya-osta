@@ -157,18 +157,15 @@ function loadTaxiModel(taxi: TaxiVisual): void {
       // Doors: hinge objects, front edge, panel extends toward -Z.
       const doorOrder = ['door_fr', 'door_fl', 'door_rr', 'door_rl'];
       const doors = doorOrder.map((n) => model.getObjectByName(n)).filter(Boolean) as THREE.Group[];
-      if (doors.length === 4) {
-        for (const d of doors) taxi.shell.add(d);
-        taxi.doors.splice(0, taxi.doors.length, ...doors);
-      }
+      // Doors stay inside the model: their hinge offsets are in the model's own
+      // space, so re-parenting them to the shell lifts them above the body.
+      if (doors.length === 4) taxi.doors.splice(0, taxi.doors.length, ...doors);
 
       const steer = model.getObjectByName('steering_wheel');
       if (steer) taxi.steeringWheel = steer;
 
       // Hide the primitive shell (its interior parts too - the model has its own).
-      for (const child of [...taxi.shell.children]) {
-        if (!doors.includes(child as THREE.Group)) child.visible = false;
-      }
+      for (const child of [...taxi.shell.children]) child.visible = false;
 
       const tailMats = new Set<THREE.MeshStandardMaterial>();
       const amberMats = new Set<THREE.MeshStandardMaterial>();
