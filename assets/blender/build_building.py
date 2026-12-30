@@ -138,7 +138,12 @@ for f in range(2, FLOORS):
 for f in range(1, FLOORS):
     z = f * FLOOR_H + 0.8
     for i in (-2, 2):
-        box(f'ac_f{f}_{i}', (0.9, 0.5, 0.62), (i * 5.6 + 1.4, D / 2 + 0.36, z), metal)
+        # flush to the wall: the old centre left an 11 cm gap, so the unit read
+        # as a grey board hanging in front of the facade
+        box(f'ac_f{f}_{i}', (0.9, 0.5, 0.62), (i * 5.6 + 1.4, D / 2 + 0.24, z), metal)
+        box(f'ac_br_l{f}_{i}', (0.07, 0.42, 0.34), (i * 5.6 + 1.4 - 0.33, D / 2 + 0.2, z - 0.44), metal)
+        box(f'ac_br_r{f}_{i}', (0.07, 0.42, 0.34), (i * 5.6 + 1.4 + 0.33, D / 2 + 0.2, z - 0.44), metal)
+        box(f'ac_pipe{f}_{i}', (0.09, 0.09, 0.9), (i * 5.6 + 1.4 + 0.52, D / 2 + 0.12, z - 0.85), metal)
     box(f'ac_side_f{f}', (0.5, 0.9, 0.62), (W / 2 + 0.36, 1.0, z), metal)
 
 # ---- ground floor: shops on the street face ---------------------------
