@@ -4,6 +4,8 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { CLASSIC_TAXI } from './physics/spec';
 import { RaycastVehicle } from './physics/vehicle';
 import { TestTrack } from './world/track';
+import { generateCity } from './world/city/generator';
+import { buildCity } from './world/city/build';
 import { createTaxi, type TaxiVisual } from './vehicles/taxi';
 import { CameraRig } from './cameras/rig';
 import { EngineAudio } from './audio/engine';
@@ -12,7 +14,7 @@ import { GameLoop } from './core/loop';
 import { Hud, wireTouchControls } from './ui/hud';
 import { runSelfTest } from './dev/selftest';
 
-const START = { x: 0, y: 0.75, z: 0 };
+const DEFAULT_START = { x: 0, y: 0.75, z: 0 };
 
 function setProgress(percent: number, text: string): void {
   const bar = document.getElementById('loading-bar');
@@ -126,11 +128,31 @@ async function boot(): Promise<void> {
 
   const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 2500);
 
-  setProgress(22, 'بناء الميدان…');
+  const params = new URLSearchParams(window.location.search);
+  const worldName = params.get('world') ?? 'city';
+  const seed = params.get('seed') ?? 'bahar-noor';
+
+  setProgress(22, worldName === 'city' ? 'بناء مدينة بحر النور…' : 'بناء الميدان…');
   const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   world.timestep = 1 / 60;
-  const track = new TestTrack(scene, world);
-  void track;
+
+  let start = { ...DEFAULT_START };
+  if (worldName === 'track') {
+    const track = new TestTrack(scene, world);
+    void track;
+  } else {
+    const city = generateCity({ seed });
+    const built = buildCity(city, world);
+    scene.add(built.group);
+    start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
+    (window as unknown as { __CITY__: unknown }).__CITY__ = {
+      seed: city.seed,
+      buildings: city.buildings.length,
+      roads: city.roads.length,
+      intersections: city.intersections.length,
+      triangles: built.triangleCount,
+    };
+  }
 
   const sun = new THREE.DirectionalLight(0xffe9c2, 3.4);
   sun.position.set(80, 52, -58);
@@ -150,7 +172,7 @@ async function boot(): Promise<void> {
   scene.add(hemi);
 
   setProgress(48, 'تجميع التاكسي…');
-  const vehicle = new RaycastVehicle(world, CLASSIC_TAXI, START, 0);
+  const vehicle = new RaycastVehicle(world, CLASSIC_TAXI, start, 0);
   const taxi = createTaxi();
   scene.add(taxi.root);
 
@@ -163,18 +185,18 @@ async function boot(): Promise<void> {
 
   const bodyPos = new THREE.Vector3();
   const bodyQuat = new THREE.Quaternion();
-  rig.snapTo(new THREE.Vector3(START.x, START.y, START.z), new THREE.Quaternion());
+  rig.snapTo(new THREE.Vector3(start.x, start.y, start.z), new THREE.Quaternion());
 
   let hudVisible = true;
   let muted = false;
 
   const doReset = () => {
-    vehicle.teleport(START, 0);
-    rig.snapTo(new THREE.Vector3(START.x, START.y, START.z), new THREE.Quaternion());
+    vehicle.teleport(start, 0);
+    rig.snapTo(new THREE.Vector3(start.x, start.y, start.z), new THREE.Quaternion());
   };
 
   const doSelfTest = () => {
-    const report = runSelfTest(vehicle, world, START);
+    const report = runSelfTest(vehicle, world, start);
     hud.dev(`اختبار الفيزياء:\n${JSON.stringify(report, null, 2)}`);
     const box = document.getElementById('selftest-banner');
     if (box) {
@@ -310,7 +332,6 @@ async function boot(): Promise<void> {
     reset: doReset,
   };
 
-  const params = new URLSearchParams(window.location.search);
   if (params.get('selftest') === '1') {
     window.setTimeout(() => {
       const report = doSelfTest();

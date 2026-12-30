@@ -1,0 +1,195 @@
+// Turns the generated city data into meshes and colliders.
+import * as THREE from 'three';
+import RAPIER from '@dimforge/rapier3d-compat';
+import type { City } from './generator';
+import { asphaltTexture, sandTexture } from '../textures';
+
+function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
+  const w = 128;
+  const h = 128;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D context unavailable');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, w, h);
+  const cw = w / windows;
+  const ch = h / floors;
+  for (let f = 0; f < floors; f++) {
+    for (let i = 0; i < windows; i++) {
+      const x = i * cw + cw * 0.22;
+      const y = f * ch + ch * 0.2;
+      ctx.fillStyle = Math.random() < 0.18 ? lit : '#2a2f33';
+      ctx.fillRect(x, y, cw * 0.56, ch * 0.52);
+    }
+  }
+  ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+  ctx.lineWidth = 2;
+  for (let f = 1; f < floors; f++) {
+    ctx.beginPath();
+    ctx.moveTo(0, f * ch);
+    ctx.lineTo(w, f * ch);
+    ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export interface CityVisual {
+  group: THREE.Group;
+  colliders: RAPIER.Collider[];
+  triangleCount: number;
+}
+
+export function buildCity(city: City, world: RAPIER.World): CityVisual {
+  const group = new THREE.Group();
+  const colliders: RAPIER.Collider[] = [];
+
+  // ---- ground and sea ---------------------------------------------------
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(city.size + 900, city.size + 900),
+    new THREE.MeshStandardMaterial({ map: sandTexture(90), color: 0xbda37a, roughness: 0.95 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  group.add(ground);
+
+  const sea = new THREE.Mesh(
+    new THREE.PlaneGeometry(700, city.size + 900),
+    new THREE.MeshStandardMaterial({ color: 0x2f7186, roughness: 0.12, metalness: 0.55 }),
+  );
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.set(-city.size / 2 - 430, -0.25, 0);
+  group.add(sea);
+
+  const groundBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  colliders.push(
+    world.createCollider(RAPIER.ColliderDesc.cuboid(4000, 0.5, 4000).setTranslation(0, -0.5, 0).setFriction(1.0), groundBody),
+  );
+
+  // ---- roads ------------------------------------------------------------
+  const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTexture(4), color: 0x8e8e8e, roughness: 0.85 });
+  const roadGeo = new THREE.PlaneGeometry(1, 1);
+  const roadInstances = new THREE.InstancedMesh(roadGeo, roadMat, city.roads.length);
+  roadInstances.receiveShadow = true;
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const pos = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+
+  city.roads.forEach((road, i) => {
+    const a = city.intersections[road.a];
+    const b = city.intersections[road.b];
+    const horizontal = Math.abs(a.z - b.z) < 0.01;
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    pos.set((a.x + b.x) / 2, 0.02, (a.z + b.z) / 2);
+    e.set(-Math.PI / 2, 0, horizontal ? Math.PI / 2 : 0);
+    q.setFromEuler(e);
+    scale.set(road.width, length, 1);
+    m.compose(pos, q, scale);
+    roadInstances.setMatrixAt(i, m);
+  });
+  group.add(roadInstances);
+
+  // ---- buildings --------------------------------------------------------
+  const styles: Array<{ texture: THREE.Texture; base: number; windows: number; floors: number }> = [
+    { texture: facadeTexture(4, 3, '#d9b48a', '#ffd89a'), base: 0xd9b48a, windows: 4, floors: 3 },
+    { texture: facadeTexture(5, 6, '#e6dccb', '#ffe7b0'), base: 0xe6dccb, windows: 5, floors: 6 },
+    { texture: facadeTexture(6, 12, '#cfd6da', '#ffeec0'), base: 0xcfd6da, windows: 6, floors: 12 },
+    { texture: facadeTexture(4, 2, '#f3ece0', '#ffe9b8'), base: 0xf3ece0, windows: 4, floors: 2 },
+    { texture: facadeTexture(3, 1, '#9aa3a6', '#e8e2c8'), base: 0x9aa3a6, windows: 3, floors: 1 },
+  ];
+
+  const boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  boxGeo.translate(0, 0.5, 0); // pivot at the base so scaling grows upward
+
+  for (let style = 0; style < styles.length; style++) {
+    const specs = city.buildings.filter((b) => b.style === style);
+    if (specs.length === 0) continue;
+    const mat = new THREE.MeshStandardMaterial({
+      map: styles[style].texture,
+      roughness: 0.85,
+      metalness: 0.05,
+    });
+    const inst = new THREE.InstancedMesh(boxGeo, mat, specs.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    specs.forEach((spec, i) => {
+      pos.set(spec.x, 0, spec.z);
+      e.set(0, spec.rotation, 0);
+      q.setFromEuler(e);
+      scale.set(spec.width, spec.height, spec.depth);
+      m.compose(pos, q, scale);
+      inst.setMatrixAt(i, m);
+      inst.setColorAt(i, new THREE.Color(spec.colour));
+
+      const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(spec.x, spec.height / 2, spec.z));
+      colliders.push(
+        world.createCollider(
+          RAPIER.ColliderDesc.cuboid(spec.width / 2, spec.height / 2, spec.depth / 2).setFriction(0.7),
+          body,
+        ),
+      );
+    });
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    group.add(inst);
+  }
+
+  // ---- props ------------------------------------------------------------
+  const palms = city.props.filter((p) => p.kind === 'palm');
+  if (palms.length) {
+    const trunk = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.18, 0.3, 7, 6),
+      new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 0.95 }),
+      palms.length,
+    );
+    const crown = new THREE.InstancedMesh(
+      new THREE.ConeGeometry(2.1, 0.8, 6, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0x2f6b34, roughness: 0.9, side: THREE.DoubleSide }),
+      palms.length,
+    );
+    palms.forEach((p, i) => {
+      pos.set(p.x, 3.5, p.z);
+      e.set(0, p.rotation, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      trunk.setMatrixAt(i, m);
+      pos.set(p.x, 7.2, p.z);
+      m.compose(pos, q, scale);
+      crown.setMatrixAt(i, m);
+    });
+    trunk.castShadow = true;
+    crown.castShadow = true;
+    group.add(trunk, crown);
+  }
+
+  const kiosks = city.props.filter((p) => p.kind === 'kiosk');
+  if (kiosks.length) {
+    const inst = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(2.4, 2.4, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0x2f6f8a, roughness: 0.7 }),
+      kiosks.length,
+    );
+    kiosks.forEach((p, i) => {
+      pos.set(p.x, 1.2, p.z);
+      e.set(0, p.rotation, 0);
+      q.setFromEuler(e);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      inst.setMatrixAt(i, m);
+    });
+    inst.castShadow = true;
+    group.add(inst);
+  }
+
+  const triangles =
+    city.roads.length * 2 + city.buildings.length * 12 + palms.length * 24 + kiosks.length * 12;
+
+  return { group, colliders, triangleCount: triangles };
+}
