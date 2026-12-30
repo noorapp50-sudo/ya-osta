@@ -856,6 +856,51 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         });
       }
     }
+    // ground-floor side walls face the street at a corner, so they carry
+    // grilled windows on a 3.4 m pitch instead of reading as blank plaster
+    const wallWins: { x: number; z: number; yaw: number }[] = [];
+    for (const b of streetBuildings) {
+      const dir = dirTo(b);
+      const yaw = Math.atan2(dir.x, dir.z);
+      const along = Math.abs(dir.x) > 0.5 ? b.depth : b.width;
+      const runDepth = Math.abs(dir.x) * b.width + Math.abs(dir.z) * b.depth;
+      const sx = -dir.z;
+      const sz = dir.x;
+      const lzX = Math.sin(yaw);
+      const lzZ = Math.cos(yaw);
+      for (const sgn of [-1, 1]) {
+        const cx = b.x + sx * sgn * (along / 2 - 0.1);
+        const cz = b.z + sz * sgn * (along / 2 - 0.1);
+        const n = Math.max(1, Math.floor((runDepth - 2) / 3.4));
+        for (let k = 0; k < n; k++) {
+          const t = (k - (n - 1) / 2) * 3.4;
+          wallWins.push({
+            x: cx + lzX * t + sx * sgn * 0.17,
+            z: cz + lzZ * t + sz * sgn * 0.17,
+            yaw,
+          });
+        }
+      }
+    }
+    if (wallWins.length) {
+      const gwFrame = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.9 }), wallWins.length);
+      const gwGlass = new THREE.InstancedMesh(unit, new THREE.MeshStandardMaterial({ color: 0x33424a, roughness: 0.3, metalness: 0.2 }), wallWins.length);
+      const qq = new THREE.Quaternion();
+      wallWins.forEach((w, i) => {
+        qq.setFromAxisAngle(new THREE.Vector3(0, 1, 0), w.yaw);
+        pos.set(w.x, 2.1, w.z);
+        scale.set(1.1, 1.25, 0.06);
+        m.compose(pos, qq, scale);
+        gwFrame.setMatrixAt(i, m);
+        scale.set(0.84, 0.98, 0.05);
+        m.compose(pos, qq, scale);
+        gwGlass.setMatrixAt(i, m);
+      });
+      gwFrame.instanceMatrix.needsUpdate = true;
+      gwGlass.instanceMatrix.needsUpdate = true;
+      group.add(gwFrame, gwGlass);
+    }
+
     // and a back wall: without it a lifted building is open from the far side
     const backWalls: Shop[] = [];
     for (const b of streetBuildings) {
