@@ -148,12 +148,16 @@ async function boot(): Promise<void> {
   let home: HomeBuilding | null = null;
   let cityVisual: CityVisual | null = null;
   let cityBuildings: import('./world/city/generator').BuildingSpec[] = [];
+  let cityCell = 150;
+  let citySize = 0;
   if (worldName === 'track') {
     const track = new TestTrack(scene, world);
     void track;
   } else {
     const city = generateCity({ seed });
     cityBuildings = city.buildings;
+    cityCell = city.cell;
+    citySize = city.size;
     // keep the block around the hero's home clear so the building fits
     const homePos = new THREE.Vector3(city.spawn.x + 16, 0, city.spawn.z + 16);
     city.buildings = city.buildings.filter(
@@ -256,13 +260,23 @@ async function boot(): Promise<void> {
           for (let i = 0; i < n; i++) {
             const spec = picked[i];
             pos.set(spec.x, 0, spec.z);
-            q.setFromAxisAngle(up, spec.rotation);
-            // horizontal scale follows the lot; vertical stays close to the
-            // model's own proportions so floors never get squashed or stretched
+            // turn the model so its shopfront face (+Z) looks at the nearest road
+            const half = citySize / 2;
+            const roadX = Math.round((spec.x + half) / cityCell) * cityCell - half;
+            const roadZ = Math.round((spec.z + half) / cityCell) * cityCell - half;
+            const toRoadX = Math.abs(spec.x - roadX) <= Math.abs(spec.z - roadZ);
+            const face = toRoadX
+              ? spec.x > roadX
+                ? -Math.PI / 2
+                : Math.PI / 2
+              : spec.z > roadZ
+                ? Math.PI
+                : 0;
+            q.setFromAxisAngle(up, face);
             const vert = Math.min(1.35, Math.max(0.85, spec.height / 18));
-            // the module is 30 x 36 in plan; cap the stretch so floors and
-            // windows keep their proportions on unusually deep lots
-            scale.set(Math.min(2.0, spec.width / 30), vert, Math.min(2.2, spec.depth / 36));
+            const along = Math.min(2.2, spec.depth / 36);
+            const across = Math.min(2.0, spec.width / 30);
+            scale.set(toRoadX ? along : across, vert, toRoadX ? across : along);
             m.compose(pos, q, scale);
             const tint = tints[Math.abs(Math.round(spec.x * 3 + spec.z * 7)) % tints.length];
             for (const inst of insts) {
