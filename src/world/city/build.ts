@@ -110,16 +110,19 @@ function facadeTexture(windows: number, floors: number, base: string, lit: strin
   const ch = size / floors;
 
   for (let f = 0; f < floors; f++) {
-    // floor slab line
-    ctx.fillStyle = 'rgba(0,0,0,0.12)';
-    ctx.fillRect(0, f * ch, size, 2);
+    // floor slab line: dark enough to survive the mip chain, so a building
+    // 200 m away still reads as floors instead of a cream slab
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(0, f * ch, size, 3);
     for (let i = 0; i < windows; i++) {
       const x = i * cw + cw * 0.16;
       const y = f * ch + ch * 0.18;
       const w = cw * 0.68;
       const h = ch * 0.58;
 
-      // reveal / frame
+      // reveal / frame, with a dark outline that holds up at distance
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
       ctx.fillStyle = 'rgba(255,255,255,0.22)';
       ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
       ctx.fillStyle = '#c9c3b4';
@@ -1877,6 +1880,43 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       pools.frustumCulled = false;
       group.add(pools);
       (window as unknown as { __POOLS__?: unknown }).__POOLS__ = poolMat;
+    }
+  }
+
+  // benches: the generator has always placed them, and nothing drew them, so
+  // half the pavement furniture was invisible
+  const benches = city.props.filter((p) => p.kind === 'bench');
+  if (benches.length) {
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4b2e, roughness: 0.9 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.7, metalness: 0.3 });
+    const seatGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(1.8, 0.08, 0.46).translate(0, 0.45, 0),
+        new THREE.BoxGeometry(1.8, 0.42, 0.07).rotateX(-0.18).translate(0, 0.68, -0.24),
+        new THREE.BoxGeometry(1.8, 0.06, 0.06).translate(0, 0.9, -0.3),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1.8, 0.08, 0.46);
+    const legGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(0.07, 0.45, 0.42).translate(-0.75, 0.22, 0),
+        new THREE.BoxGeometry(0.07, 0.45, 0.42).translate(0.75, 0.22, 0),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(0.07, 0.45, 0.42);
+    for (const [geo, mat] of [[seatGeo, woodMat], [legGeo, ironMat]] as Array<[THREE.BufferGeometry, THREE.Material]>) {
+      const inst = new THREE.InstancedMesh(geo, mat, benches.length);
+      benches.forEach((p, i) => {
+        pos.set(p.x, 0.15, p.z);
+        e.set(0, p.rotation, 0);
+        q.setFromEuler(e);
+        scale.set(1, 1, 1);
+        m.compose(pos, q, scale);
+        inst.setMatrixAt(i, m);
+      });
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+      group.add(inst);
     }
   }
 
