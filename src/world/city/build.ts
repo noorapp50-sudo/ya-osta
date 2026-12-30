@@ -340,7 +340,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const ry = Math.atan2(dir.x, dir.z);
 
     // a stair room tucked into one corner of most roofs
-    if (Math.random() < 0.55 && b.width > 9 && b.depth > 9) {
+    if (Math.random() < 0.3 && b.width > 9 && b.depth > 9) {
       stairs.push({
         x: b.x + (Math.random() < 0.5 ? -1 : 1) * halfW * 0.55,
         y: top,
@@ -350,7 +350,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
 
     // water tanks: black plastic or a white fibreglass one, one to three per roof
-    const n = 2 + Math.floor(Math.random() * 3);
+    const n = Math.random() < 0.35 ? 2 : 1;
     for (let i = 0; i < n; i++) {
       // pushed out toward the roof edge, where a tank is visible from the street
       const sx = Math.random() < 0.5 ? -1 : 1;
@@ -366,7 +366,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
 
     // a satellite dish or two
-    const nd = Math.random() < 0.6 ? 1 + Math.floor(Math.random() * 2) : 0;
+    const nd = Math.random() < 0.25 ? 1 : 0;
     for (let i = 0; i < nd; i++) {
       dishes.push({
         x: b.x + (Math.random() * 2 - 1) * halfW,
@@ -377,7 +377,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
 
     // washing on a line, stretched across the roof
-    if (Math.random() < 0.3 && b.width > 10) {
+    if (Math.random() < 0.12 && b.width > 10) {
       const len = Math.min(6.5, b.width * 0.55);
       const cx = b.x;
       const cz = b.z + (Math.random() * 2 - 1) * halfD * 0.6;
@@ -396,7 +396,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
     // air-con boxes on the street face, one every couple of floors
     const floors = Math.max(2, Math.round((b.height - (b.style === 3 ? 2 : 0)) / 3.1));
-    const nAc = Math.max(1, Math.floor(floors / 2));
+    const nAc = 1;
     for (let i = 0; i < nAc; i++) {
       const f = 1 + Math.floor(Math.random() * (floors - 1));
       const along = (Math.random() * 2 - 1) * Math.max(0.5, halfW * 0.8);
@@ -412,8 +412,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   }
 
   if (tanks.length) {
-    const bodyGeo = new THREE.CylinderGeometry(0.82, 0.88, 1.95, 12).translate(0, 0.98, 0);
-    const lidGeo = new THREE.CylinderGeometry(0.44, 0.6, 0.3, 10).translate(0, 2.1, 0);
+    const bodyGeo = new THREE.CylinderGeometry(0.82, 0.88, 1.95, 6).translate(0, 0.98, 0);
+    const lidGeo = new THREE.CylinderGeometry(0.44, 0.6, 0.3, 6).translate(0, 2.1, 0);
     const dark = new THREE.MeshStandardMaterial({ color: 0x25262a, roughness: 0.75 });
     const pale = new THREE.MeshStandardMaterial({ color: 0xd7d3c6, roughness: 0.8 });
     const lidMat = new THREE.MeshStandardMaterial({ color: 0x1d1e21, roughness: 0.8 });
@@ -464,7 +464,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   }
 
   if (dishes.length) {
-    const dish = new THREE.ConeGeometry(0.66, 0.3, 12, 1, true).translate(0, 0, 0);
+    const dish = new THREE.ConeGeometry(0.66, 0.3, 8, 1, true).translate(0, 0, 0);
     const mat = new THREE.MeshStandardMaterial({ color: 0xb9b7ae, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide });
     const inst = new THREE.InstancedMesh(dish, mat, dishes.length);
     dishes.forEach((t, i) => {
