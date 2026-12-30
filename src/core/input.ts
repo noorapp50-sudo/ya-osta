@@ -1,7 +1,7 @@
 // Keyboard, touch and gamepad input, merged into one control state.
 import type { VehicleInputState } from '../physics/spec';
 
-export type Action = 'camera' | 'reset' | 'selftest' | 'devpanel' | 'togglehud' | 'mute' | 'handbrake';
+export type Action = 'camera' | 'reset' | 'selftest' | 'devpanel' | 'togglehud' | 'mute' | 'interact';
 
 export class InputManager {
   private keys = new Set<string>();
@@ -44,6 +44,8 @@ export class InputManager {
         return 'togglehud';
       case 'KeyM':
         return 'mute';
+      case 'KeyF':
+        return 'interact';
       default:
         return null;
     }

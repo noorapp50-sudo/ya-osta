@@ -115,6 +115,17 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
+  updateFoot(position: THREE.Vector3, heading: number, dt: number): void {
+    const behind = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading)).multiplyScalar(-4.2);
+    const desired = position.clone().add(behind).add(new THREE.Vector3(0, 2.15, 0));
+    this.current.lerp(desired, 1 - Math.pow(0.0008, dt));
+    this.lookAt.lerp(position.clone().add(new THREE.Vector3(0, 1.45, 0)), 1 - Math.pow(0.00005, dt));
+    this.camera.position.copy(this.current);
+    this.camera.lookAt(this.lookAt);
+    this.camera.fov += (60 - this.camera.fov) * Math.min(1, dt * 3);
+    this.camera.updateProjectionMatrix();
+  }
+
   snapTo(bodyPosition: THREE.Vector3, bodyQuaternion: THREE.Quaternion): void {
     const forward = new THREE.Vector3(0, 0, 1).applyQuaternion(bodyQuaternion);
     this.current.copy(bodyPosition).addScaledVector(forward, -7).add(new THREE.Vector3(0, 2.4, 0));

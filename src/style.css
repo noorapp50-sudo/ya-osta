@@ -370,3 +370,23 @@ body {
 .touch-device #minimap {
   display: none;
 }
+
+#prompt {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 140px;
+  margin: 0 auto;
+  width: max-content;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: rgba(10, 26, 22, 0.82);
+  border: 1px solid rgba(245, 214, 122, 0.45);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gold);
+  z-index: 13;
+}
+
+#prompt.hidden {
+  display: none;
+}

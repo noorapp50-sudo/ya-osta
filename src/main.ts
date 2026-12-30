@@ -13,6 +13,8 @@ import { InputManager } from './core/input';
 import { GameLoop } from './core/loop';
 import { Hud, wireTouchControls } from './ui/hud';
 import { Minimap } from './ui/minimap';
+import { createHero } from './characters/hero';
+import { HeroController } from './characters/controller';
 import { runSelfTest } from './dev/selftest';
 
 const DEFAULT_START = { x: 0, y: 0.75, z: 0 };
@@ -190,6 +192,51 @@ async function boot(): Promise<void> {
 
   const bodyPos = new THREE.Vector3();
   const bodyQuat = new THREE.Quaternion();
+
+  // ---- the driver on foot ----------------------------------------------
+  const hero = createHero();
+  scene.add(hero.root);
+  const heroBody = new HeroController(world, { x: start.x - 2.6, y: 1.1, z: start.z });
+  let mode: 'foot' | 'driving' = 'foot';
+  let heroHeading = 0;
+  const prompt = document.getElementById('prompt');
+
+  const carPosition = () => {
+    const t = vehicle.body.translation();
+    return new THREE.Vector3(t.x, t.y, t.z);
+  };
+
+  const placeHeroBesideCar = () => {
+    const t = vehicle.body.translation();
+    const r = vehicle.body.rotation();
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(new THREE.Quaternion(r.x, r.y, r.z, r.w));
+    const pos = new THREE.Vector3(t.x, t.y, t.z).addScaledVector(right, -1.35);
+    heroBody.teleport(pos.x, 1.05, pos.z);
+    heroHeading = Math.atan2(-right.z, -right.x);
+  };
+
+  const enterCar = () => {
+    if (mode === 'driving') return;
+    if (carPosition().distanceTo(new THREE.Vector3(heroBody.position.x, carPosition().y, heroBody.position.z)) > 4.2) return;
+    mode = 'driving';
+    hero.setVisible(false);
+    rig.set('chase');
+    if (prompt) prompt.classList.add('hidden');
+  };
+
+  const exitCar = () => {
+    if (mode === 'foot') return;
+    mode = 'foot';
+    hero.setVisible(true);
+    placeHeroBesideCar();
+    rig.set('chase');
+  };
+
+  const toggleVehicle = () => {
+    if (mode === 'driving') exitCar();
+    else enterCar();
+  };
+
   rig.snapTo(new THREE.Vector3(start.x, start.y, start.z), new THREE.Quaternion());
 
   let hudVisible = true;
@@ -234,6 +281,9 @@ async function boot(): Promise<void> {
         muted = !muted;
         audio.setMuted(muted);
         break;
+      case 'interact':
+        toggleVehicle();
+        break;
     }
   });
 
@@ -247,7 +297,23 @@ async function boot(): Promise<void> {
     1 / 60,
     (dt) => {
       const controls = input.state();
-      vehicle.update(dt, controls);
+      if (mode === 'driving') {
+        vehicle.update(dt, controls);
+      } else {
+        // parked car: hold the brakes so it cannot creep
+        vehicle.update(dt, { throttle: 0, brake: 0.4, steer: 0, handbrake: true });
+        const forward = controls.throttle - controls.brake;
+        const turn = controls.steer;
+        const speedFactor = forward < 0 ? -1 : 1;
+        heroHeading -= turn * 2.4 * dt * speedFactor;
+        const fwd = new THREE.Vector3(Math.sin(heroHeading), 0, Math.cos(heroHeading));
+        const move = forward * (dt > 0 ? 1 : 0);
+        heroBody.update(dt, move * fwd.z, move * fwd.x, controls.brake > 0.5);
+        const p = heroBody.position;
+        hero.root.position.set(p.x, p.y - 0.85, p.z);
+        hero.root.rotation.y = heroHeading;
+        hero.update(dt, Math.abs(forward) * 3.1, turn);
+      }
       world.step();
     },
     (_alpha, frameDt) => {
@@ -259,7 +325,17 @@ async function boot(): Promise<void> {
       const v = vehicle.body.linvel();
       const av = vehicle.body.angvel();
       const speed = Math.hypot(v.x, v.z);
-      rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
+      if (mode === 'driving') {
+        rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
+        if (prompt) prompt.classList.add('hidden');
+      } else {
+        rig.updateFoot(hero.root.position.clone(), heroHeading, frameDt);
+        const near = carPosition().distanceTo(new THREE.Vector3(heroBody.position.x, carPosition().y, heroBody.position.z)) < 4.2;
+        if (prompt) {
+          prompt.textContent = near ? 'اضغط F تركب التاكسي' : '';
+          prompt.classList.toggle('hidden', !near);
+        }
+      }
 
       // The dome follows the camera: a fixed dome leaves the camera outside it
       // once the car drives to the far corner of a 2.5 km city.
@@ -268,7 +344,11 @@ async function boot(): Promise<void> {
       sun.target.position.set(t.x, 0, t.z);
 
       const slip = Math.abs(vehicle.acceleration) > 6 ? 1 : Math.min(1, Math.abs(av.y) * 0.35);
-      audio.update(vehicle.engineRpm, input.state().throttle, vehicle.speedKmh, slip, vehicle.currentGear);
+      if (mode === 'driving') {
+        audio.update(vehicle.engineRpm, input.state().throttle, vehicle.speedKmh, slip, vehicle.currentGear);
+      } else {
+        audio.update(700, 0, 0, 0, 1);
+      }
 
       hud.update(
         {
