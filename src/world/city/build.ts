@@ -847,6 +847,29 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         });
       }
     }
+    // and a back wall: without it a lifted building is open from the far side
+    const backWalls: Shop[] = [];
+    for (const b of streetBuildings) {
+      const dir = dirTo(b);
+      const yaw = Math.atan2(dir.x, dir.z);
+      const along = Math.abs(dir.x) > 0.5 ? b.depth : b.width;
+      const runDepth = Math.abs(dir.x) * b.width + Math.abs(dir.z) * b.depth;
+      backWalls.push({
+        x: b.x - dir.x * (runDepth / 2 - 0.1),
+        z: b.z - dir.z * (runDepth / 2 - 0.1),
+        yaw,
+        w: along + 0.4,
+        k: 0,
+        open: false,
+      });
+    }
+    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0xb3a58c, roughness: 0.93 }), (bw, mesh, i) => {
+      const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
+      pos.set(bw.x, 1.8, bw.z);
+      scale.set(bw.w, 3.6, 0.24);
+      m.compose(pos, qq, scale);
+      mesh.setMatrixAt(i, m);
+    }, false);
     chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0xa89a80, roughness: 0.92 }), (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 1.8, sw.z);
