@@ -24,6 +24,13 @@ export function createStation(x: number, z: number, rotation = 0): Station {
     emissive: 0xffdf8a,
     emissiveIntensity: 0.55,
   });
+  // the canopy underside would otherwise read as a dark slab from the road
+  const soffit = new THREE.MeshStandardMaterial({
+    color: 0xf2efe6,
+    roughness: 0.8,
+    emissive: 0xffeec6,
+    emissiveIntensity: 0.22,
+  });
 
   const add = (
     geo: THREE.BufferGeometry,
@@ -50,6 +57,13 @@ export function createStation(x: number, z: number, rotation = 0): Station {
   for (const cx of [-6.2, 6.2]) {
     for (const cz of [-4.2, 4.2]) {
       add(new THREE.CylinderGeometry(0.22, 0.22, 4.7, 10), white, cx, 2.35, cz);
+    }
+  }
+  // lit soffit and lamps under the canopy
+  add(new THREE.BoxGeometry(13.6, 0.08, 9.6), soffit, 0, 4.4, 0);
+  for (const lx of [-4.4, 0, 4.4]) {
+    for (const lz of [-2.6, 2.6]) {
+      add(new THREE.BoxGeometry(1.5, 0.1, 0.5), glow, lx, 4.34, lz);
     }
   }
   // pumps

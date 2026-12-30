@@ -983,6 +983,12 @@ async function boot(): Promise<void> {
     get fare() {
       return fare;
     },
+    get fuel() {
+      return fuel;
+    },
+    get station() {
+      return station;
+    },
   };
 
   if (params.get('selftest') === '1') {
