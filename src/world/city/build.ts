@@ -1220,7 +1220,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     batchAdd(openShops, 'stock', stockGeo, 0x7d5a35, (sp, out) => out.copy(placeM(sp, 0, 0, 0, sp.w * 0.72, 1, 1)));
     // boxes and tins on the shelves, so the stock reads as goods
     const goodsCols = [0xc0392b, 0x2e7d4f, 0xd4a017, 0x2f6f8a, 0xb03a2e, 0x8e6bb0];
-    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[sp.k % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.48, 0, 1.5, sp.w * 0.6, 0.34, 0.34)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[sp.k % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, -sp.w * 0.16, 1.52, 0.3, 0.36, 0.32)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 1) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, sp.w * 0.04, 1.52, 0.3, 0.28, 0.3)));
+    batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 3) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.42, sp.w * 0.24, 1.52, 0.3, 0.34, 0.3)));
     batchAdd(openShops, 'counter', unit, 0x8a6a44, (sp, out) => out.copy(placeM(sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5)));
     // two more rows of goods so a shelf is stocked, not decorated
     batchAdd(openShops, 'goods', unit, (sp) => goodsCols[(sp.k + 2) % goodsCols.length], (sp, out) => out.copy(placeM(sp, -1.45, -sp.w * 0.22, 1.08, sp.w * 0.2, 0.3, 0.3)));
@@ -1253,17 +1255,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
     // the shutter rolled up on its barrel under the sign
     const coilGeo = new THREE.CylinderGeometry(0.085, 0.085, 1, 10).rotateZ(Math.PI / 2);
-    chunked(openShops, coilGeo, new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), (sp, mesh, i) => {
-      place(mesh, i, sp, 0.18, 0, 2.86, sp.w * 0.84, 1, 1);
-    }, true, 95);
-    chunked(
-      closedShops,
-      unit,
-      new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }),
-      (sp, mesh, i) => {
-        place(mesh, i, sp, 0.15, -sp.w * 0.2, 1.35, sp.w * 0.36, 2.55, 0.09);
-      },
-    );
+    batchAdd(openShops, 'coil', coilGeo, 0xffffff, (sp, out) => out.copy(placeM(sp, 0.18, 0, 2.86, sp.w * 0.84, 1, 1)), 'shutter');
+    batchAdd(closedShops, 'shutter', unit, 0xffffff, (sp, out) => out.copy(placeM(sp, 0.15, -sp.w * 0.2, 1.35, sp.w * 0.36, 2.55, 0.09)), 'shutter');
     chunked(
       closedShops,
       unit,
@@ -1279,13 +1272,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       ],
       false,
     ) ?? new THREE.BoxGeometry(1, 0.09, 1.3);
-    const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
     // dusty canvas, sun-faded: a saturated flat panel reads as a painted board
     const awningCols = [0x7a4f46, 0x3f6b74, 0x4a6b4a, 0x8a7f5c, 0x6a4a62, 0x6f5a48];
-    chunked(shops, awnGeo, awningMat, (sp, mesh, i) => {
-      place(mesh, i, sp, 0.66, 0, 3.2, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.22);
-      mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
-    }, true, 120);
+    batchAdd(shops, 'awning', awnGeo, (sp) => awningCols[sp.k % awningCols.length], (sp, out) => out.copy(placeM(sp, 0.66, 0, 3.2, Math.min(sp.w * 0.94, 3.0), 1, 1, -0.22)));
     // the hanging edge: woven fabric with a scalloped hem, not a straight board
     const valTex = awningValanceTexture();
     const valMat = new THREE.MeshStandardMaterial({
@@ -1297,10 +1286,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       side: THREE.DoubleSide,
     });
     const valGeo = new THREE.PlaneGeometry(1, 0.34);
-    chunked(shops, valGeo, valMat, (sp, mesh, i) => {
-      place(mesh, i, sp, 1.24, 0, 3.0, Math.min(sp.w * 0.94, 3.0), 1, 1);
-      mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]).multiplyScalar(0.86));
-    }, false, 120);
+    batchAdd(shops, 'valance', valGeo, (sp) => new THREE.Color(awningCols[sp.k % awningCols.length]).multiplyScalar(0.86).getHex(), (sp, out) => out.copy(placeM(sp, 1.24, 0, 3.0, Math.min(sp.w * 0.94, 3.0), 1, 1)), 'valance');
 
     const signMeshes: Array<{ meshes: THREE.InstancedMesh[] }> = names.map(() => ({ meshes: [] }));
     for (let k = 0; k < names.length; k++) {
@@ -1313,7 +1299,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     }
 
     batchAdd(piers, 'pier', unit, 0xe3dac6, (pr, out) => out.copy(placeM(pr, 0.12, 0, 1.75, pr.w, 3.5, 0.5)));
+    // a cornice over the shopfronts: the strip between the signs and the first
+    // floor windows was a bare band of plaster the length of the block
+    batchAdd(shops, 'cornice', unit, 0xd9cfb8, (sp, out) => out.copy(placeM(sp, 0.2, 0, 4.42, sp.w, 0.22, 0.34)));
+    batchAdd(shops, 'stringCourse', unit, 0xcfc4ab, (sp, out) => out.copy(placeM(sp, 0.16, 0, 4.06, sp.w, 0.1, 0.2)));
     buildBatches(plasterMat, 'plaster');
+    buildBatches(new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), 'shutter');
+    buildBatches(valMat, 'valance');
     buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), 'plain');
 
     // the lifted building needs its own ground-floor side walls, or you can see
@@ -1356,8 +1348,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         for (let k = 0; k < n; k++) {
           const t = (k - (n - 1) / 2) * 3.4;
           wallWins.push({
-            x: cx + lzX * t + sx * sgn * 0.17,
-            z: cz + lzZ * t + sz * sgn * 0.17,
+            x: cx + lzX * t + sx * sgn * 0.055,
+            z: cz + lzZ * t + sz * sgn * 0.055,
             ry: yaw + (sgn > 0 ? -Math.PI / 2 : Math.PI / 2),
           });
         }

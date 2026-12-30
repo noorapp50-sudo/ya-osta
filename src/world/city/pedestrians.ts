@@ -170,7 +170,7 @@ export function createPedestrians(city: City): PedestrianField {
     const crowd = i < 34 && homeRoad >= 0;
     walkers.push({
       road: crowd ? homeRoad : useNear ? pick(nearSpawn) : Math.floor(Math.random() * city.roads.length),
-      t: crowd ? 0.36 + (i / 34) * 0.28 + (Math.random() - 0.5) * 0.03 : Math.random(),
+      t: crowd ? 0.34 + Math.random() * 0.32 : Math.random(),
       speed: 0.9 + Math.random() * 0.9,
       side: Math.random() < 0.5 ? -1 : 1,
       dir: Math.random() < 0.5 ? -1 : 1,
@@ -253,7 +253,7 @@ export function createPedestrians(city: City): PedestrianField {
       // pavement, not the carriageway: the kerb is at width/2, the walk is
       // 1.6 m behind it
       // pavement centre, clear of the kerb where cars park
-      const offset = road.width / 2 + 1.15;
+      const offset = road.width / 2 + 0.95 + (w.girth - 1.0) * 1.2;
       pos.set(a.x + dx * w.t + nx * offset * w.side, 0.16, a.z + dz * w.t + nz * offset * w.side);
       const away = pos.distanceTo(focus) > VISIBLE_RANGE;
       const bob = w.stand ? 0 : Math.sin(w.phase + w.t * len * 2.2) * 0.018;
