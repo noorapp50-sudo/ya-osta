@@ -6,7 +6,7 @@ import { RaycastVehicle } from './physics/vehicle';
 import { TestTrack } from './world/track';
 import { generateCity } from './world/city/generator';
 import { createPedestrians } from './world/city/pedestrians';
-import { createTraffic } from './world/city/traffic';
+import { createTraffic, modelFleet } from './world/city/traffic';
 import { createFuel } from './game/fuel';
 import { createDamage, repairCost } from './game/damage';
 import { createGarage } from './world/garage';
@@ -456,18 +456,43 @@ async function boot(): Promise<void> {
     ]);
     // a car on the bay floor of the workshop, nose in, so the open shutter shows
     // a workshop at work instead of an empty box
-    if (carGltf && garage) {
-      const parked = carGltf.scene.clone(true);
-      parked.position.set(-1.6, 0.16, 0.3);
-      parked.rotation.y = Math.PI / 2;
-      parked.traverse((obj) => {
-        const mesh = obj as THREE.Mesh;
-        if (mesh.isMesh) {
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
+    // A parked car is a static prop, so it goes through modelFleet and costs ten
+    // draw calls for the whole row instead of one call per part per car: five
+    // cloned glbs were 345 calls on their own.
+    const parkCar = (
+      parent: THREE.Object3D,
+      spots: Array<{ x: number; y: number; z: number; yaw: number }>,
+      colours: number[],
+    ): void => {
+      if (!carGltf) return;
+      const parts = modelFleet(carGltf.scene, spots.length);
+      const mtx = new THREE.Matrix4();
+      const qq = new THREE.Quaternion();
+      const up = new THREE.Vector3(0, 1, 0);
+      const pos = new THREE.Vector3();
+      const one = new THREE.Vector3(1, 1, 1);
+      const col = new THREE.Color();
+      spots.forEach((sp, i) => {
+        qq.setFromAxisAngle(up, sp.yaw);
+        pos.set(sp.x, sp.y, sp.z);
+        mtx.compose(pos, qq, one);
+        col.setHex(colours[i % colours.length]);
+        for (const part of parts) {
+          part.setMatrixAt(i, mtx);
+          if (part.userData.tint) part.setColorAt(i, col);
         }
       });
-      garage.group.add(parked);
+      for (const part of parts) {
+        part.instanceMatrix.needsUpdate = true;
+        if (part.instanceColor) part.instanceColor.needsUpdate = true;
+        part.castShadow = true;
+        part.receiveShadow = true;
+        part.frustumCulled = false;
+        parent.add(part);
+      }
+    };
+    if (carGltf && garage) {
+      parkCar(garage.group, [{ x: -1.6, y: 0.16, z: 0.3, yaw: Math.PI / 2 }], [0x9aa6ad]);
     }
     // parked cars along the kerb either side of the station, so the frontage
     // does not read as an empty lot
@@ -478,19 +503,15 @@ async function boot(): Promise<void> {
       const sx = -fz;
       const sz = fx;
       const yaw = Math.atan2(sx, sz);
-      for (const off of [-30, -22, 24, 32]) {
-        const parked = carGltf.scene.clone(true);
-        parked.position.set(station.x + fx * 5 + sx * off, 0.02, station.z + fz * 5 + sz * off);
-        parked.rotation.y = yaw + (off % 2 === 0 ? 0 : Math.PI);
-        parked.traverse((obj) => {
-          const mesh = obj as THREE.Mesh;
-          if (mesh.isMesh) {
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-          }
-        });
-        scene.add(parked);
-      }
+      const sx0 = station.x;
+      const sz0 = station.z;
+      const spots = [-30, -22, 24, 32].map((off) => ({
+        x: sx0 + fx * 5 + sx * off,
+        y: 0.02,
+        z: sz0 + fz * 5 + sz * off,
+        yaw: yaw + (off % 2 === 0 ? 0 : Math.PI),
+      }));
+      parkCar(scene, spots, [0xe6e6e2, 0x9fb7c9, 0x7a2f28, 0x3f4a52]);
     }
     traffic = createTraffic(city, {
       saloon: carGltf?.scene ?? null,

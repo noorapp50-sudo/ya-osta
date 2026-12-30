@@ -271,7 +271,7 @@ function truck(): THREE.BufferGeometry {
  * base colour and takes the per-instance paint instead; glass, chrome, rubber
  * and lights stay as they are.
  */
-function modelFleet(root: THREE.Object3D, count: number): THREE.InstancedMesh[] {
+export function modelFleet(root: THREE.Object3D, count: number): THREE.InstancedMesh[] {
   root.updateMatrixWorld(true);
   const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; tint: boolean }>();
   root.traverse((obj) => {
