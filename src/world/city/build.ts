@@ -496,8 +496,20 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   boxGeo.translate(0, 0.5, 0); // pivot at the base so scaling grows upward
   const styleMeshes: Record<number, THREE.InstancedMesh> = {};
 
+  // Which facade a building wears. The city generator only picks building
+  // types 0-4, so the brick and concrete facades above were never used: every
+  // street came out cream. A stable hash of the lot position spreads them
+  // through the whole city instead of leaving them dead code.
+  const facadeOf = (b: { x: number; z: number; style: number }): number => {
+    const h = Math.abs(Math.sin(b.x * 12.9898 + b.z * 78.233) * 43758.5453) % 1;
+    if (b.style === 4) return 6; // warehouses are grey concrete
+    if (h < 0.18) return 5; // brick red
+    if (h < 0.38) return 6; // grey
+    return b.style;
+  };
+
   for (let style = 0; style < styles.length; style++) {
-    const specs = city.buildings.filter((b) => b.style === style);
+    const specs = city.buildings.filter((b) => facadeOf(b) === style);
     if (specs.length === 0) continue;
     const mat = new THREE.MeshStandardMaterial({
       map: styles[style].texture,
