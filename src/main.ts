@@ -283,6 +283,21 @@ async function boot(): Promise<void> {
     return Math.hypot(p.x - home.position.x, p.z - (home.position.z + 7.5)) < 3.2 && p.y < 3;
   };
 
+  const flatDoorWorld = () => (home ? home.position.clone().add(home.flatDoorPosition) : new THREE.Vector3());
+
+  const atFlatDoor = () => {
+    if (!home) return false;
+    const door = flatDoorWorld();
+    const p = heroPos();
+    return Math.hypot(p.x - door.x, p.z - (door.z - 0.6)) < 2.2 && Math.abs(p.y - (door.y + 1)) < 1.6;
+  };
+
+  const enterFlat = () => {
+    if (!home) return;
+    heroBody.teleport(home.position.x, home.position.y + HOME_FLOOR_HEIGHT * 5 + 1.05, home.position.z - 2.6);
+    heroHeading = Math.PI;
+  };
+
   const useElevator = () => {
     if (!home) return;
     if (insideElevator()) {
@@ -308,6 +323,10 @@ async function boot(): Promise<void> {
     if (pendingMode) return;
     if (atHomeEntrance()) {
       enterHome();
+      return;
+    }
+    if (atFlatDoor()) {
+      enterFlat();
       return;
     }
     if (insideHome()) {
@@ -436,6 +455,7 @@ async function boot(): Promise<void> {
         if (insideElevator()) hint = home?.isMoving ? 'الأسانسير بيتحرك…' : 'اضغط F تروح الدور التاني';
         else if (insideHome()) hint = 'اضغط F تنادي الأسانسير';
         else if (atHomeEntrance()) hint = 'اضغط F تدخل العمارة';
+        else if (atFlatDoor()) hint = 'اضغط F تدخل الشقة';
         else if (nearCar()) hint = 'اضغط F تركب التاكسي';
         if (prompt) {
           prompt.textContent = hint;

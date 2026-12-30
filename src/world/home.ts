@@ -20,6 +20,7 @@ export class HomeBuilding {
   private carFloor = 0;
   private velocity = 0;
   private state: 'idle' | 'moving' = 'idle';
+  readonly flatDoorPosition: THREE.Vector3 = new THREE.Vector3();
 
   constructor(scene: THREE.Scene, world: RAPIER.World, position: THREE.Vector3) {
     this.position = position;
@@ -120,6 +121,90 @@ export class HomeBuilding {
     button.position.set(1.7, 1.3, 0.06);
     this.group.add(button);
 
+    // ---- fifth-floor landing and the flat --------------------------------
+    const landingY = HOME_FLOOR * FLOOR_HEIGHT;
+    const landing = new THREE.Mesh(new THREE.BoxGeometry(10, 0.24, 8), new THREE.MeshStandardMaterial({ color: 0xa89a83, roughness: 0.85 }));
+    landing.position.set(0, landingY + 0.12, 2.5);
+    landing.receiveShadow = true;
+    this.group.add(landing);
+
+    const flatDoor = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 0.1), new THREE.MeshStandardMaterial({ color: 0x6b4a2f, roughness: 0.7 }));
+    flatDoor.position.set(2.4, landingY + 1.1, 1.2);
+    this.group.add(flatDoor);
+    const flatDoorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.4, 0.08), new THREE.MeshStandardMaterial({ color: 0xe8e2d4, roughness: 0.8 }));
+    flatDoorFrame.position.set(2.4, landingY + 1.2, 1.26);
+    this.group.add(flatDoorFrame);
+    this.flatDoorPosition = new THREE.Vector3(2.4, landingY, 2.2);
+
+    // the flat itself, behind the landing wall
+    const roomY = landingY;
+    const roomFloor = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 6.4), new THREE.MeshStandardMaterial({ color: 0x8a6f52, roughness: 0.8 }));
+    roomFloor.position.set(0, roomY + 0.1, -4.2);
+    roomFloor.receiveShadow = true;
+    this.group.add(roomFloor);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xe3d8c4, roughness: 0.9 });
+    const roomWall = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      mesh.position.set(x, roomY + y, z);
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      return mesh;
+    };
+    roomWall(9, 3, 0.2, 0, 1.5, -7.3);
+    roomWall(0.2, 3, 6.4, -4.5, 1.5, -4.2);
+    roomWall(0.2, 3, 6.4, 4.5, 1.5, -4.2);
+    roomWall(3.1, 3, 0.2, -2.95, 1.5, -1.1);
+    roomWall(3.1, 3, 0.2, 2.95, 1.5, -1.1);
+    const roomCeiling = new THREE.Mesh(new THREE.BoxGeometry(9, 0.2, 6.4), wallMat);
+    roomCeiling.position.set(0, roomY + 3, -4.2);
+    this.group.add(roomCeiling);
+
+    // furniture: bed, wardrobe, TV, kitchenette, rug
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x5c4128, roughness: 0.7 });
+    const clothMat = new THREE.MeshStandardMaterial({ color: 0xb8c4cf, roughness: 0.95 });
+    const bed = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.35, 2.1), woodMat);
+    bed.position.set(-3.2, roomY + 0.35, -5.4);
+    bed.castShadow = true;
+    this.group.add(bed);
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 2), clothMat);
+    mattress.position.set(-3.2, roomY + 0.63, -5.4);
+    this.group.add(mattress);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 0.42), new THREE.MeshStandardMaterial({ color: 0xf0ece0, roughness: 0.95 }));
+    pillow.position.set(-3.2, roomY + 0.8, -6.1);
+    this.group.add(pillow);
+
+    const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.1, 0.6), woodMat);
+    wardrobe.position.set(3.6, roomY + 1.05, -6.6);
+    wardrobe.castShadow = true;
+    this.group.add(wardrobe);
+
+    const tvStand = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.5, 0.45), woodMat);
+    tvStand.position.set(0, roomY + 0.25, -1.45);
+    this.group.add(tvStand);
+    const tv = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.85, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x0d0f12, emissive: 0x1b3a52, emissiveIntensity: 0.6, roughness: 0.35 }),
+    );
+    tv.position.set(0, roomY + 1.05, -1.5);
+    this.group.add(tv);
+
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 0.6), new THREE.MeshStandardMaterial({ color: 0x9aa0a3, roughness: 0.5, metalness: 0.3 }));
+    counter.position.set(-3.1, roomY + 0.45, -1.6);
+    this.group.add(counter);
+
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 2.4), new THREE.MeshStandardMaterial({ color: 0x8c3f3a, roughness: 1 }));
+    rug.rotation.x = -Math.PI / 2;
+    rug.position.set(0.4, roomY + 0.22, -4);
+    this.group.add(rug);
+
+    const lamp = new THREE.PointLight(0xffe0a8, 12, 12, 2);
+    lamp.position.set(0, roomY + 2.7, -4.2);
+    this.group.add(lamp);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xfff2cc, emissive: 0xffe0a0, emissiveIntensity: 2 }));
+    bulb.position.copy(lamp.position);
+    this.group.add(bulb);
+
     // ---- elevator car ----------------------------------------------------
     this.car = new THREE.Group();
     const carFloor = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 2.4), new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: 0.7 }));
@@ -160,6 +245,13 @@ export class HomeBuilding {
     addBox(7.6, height, 0.5, -5.2, height / 2, 7);
     addBox(7.6, height, 0.5, 5.2, height / 2, 7);
     addBox(2.8, height - 3.4, 0.5, 0, 3.4 + (height - 3.4) / 2, 7);
+    addBox(10, 0.24, 8, 0, HOME_FLOOR * FLOOR_HEIGHT + 0.12, 2.5); // fifth-floor landing
+    addBox(9, 0.2, 6.4, 0, HOME_FLOOR * FLOOR_HEIGHT + 0.1, -4.2); // flat floor
+    addBox(9, 3, 0.2, 0, HOME_FLOOR * FLOOR_HEIGHT + 1.5, -7.3);
+    addBox(0.2, 3, 6.4, -4.5, HOME_FLOOR * FLOOR_HEIGHT + 1.5, -4.2);
+    addBox(0.2, 3, 6.4, 4.5, HOME_FLOOR * FLOOR_HEIGHT + 1.5, -4.2);
+    addBox(3.1, 3, 0.2, -2.95, HOME_FLOOR * FLOOR_HEIGHT + 1.5, -1.1);
+    addBox(3.1, 3, 0.2, 2.95, HOME_FLOOR * FLOOR_HEIGHT + 1.5, -1.1);
     addBox(18, height, 0.5, 0, height / 2, -7);
     addBox(0.5, height, 14, -8.75, height / 2, 0);
     addBox(0.5, height, 14, 8.75, height / 2, 0);
