@@ -263,7 +263,7 @@ async function boot(): Promise<void> {
   canvasHost.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xc9d6de, 0.00035);
+  scene.fog = new THREE.FogExp2(0xc9d6de, 0.00024);
   const sky = buildSky(scene);
 
   const pmrem = new THREE.PMREMGenerator(renderer);

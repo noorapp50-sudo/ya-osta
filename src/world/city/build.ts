@@ -182,18 +182,19 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   if (parkSpots.length) {
     const bodyGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(1.78, 0.6, 4.2).translate(0, 0.62, 0),
-        new THREE.BoxGeometry(1.62, 0.54, 2.2).translate(0, 1.12, -0.12),
+        new THREE.BoxGeometry(1.78, 0.6, 4.2).translate(0, 0.78, 0),
+        new THREE.BoxGeometry(1.62, 0.54, 2.2).translate(0, 1.30, -0.12),
       ],
       false,
-    ) ?? new THREE.BoxGeometry(1.78, 1.2, 4.2).translate(0, 0.7, 0);
+    ) ?? new THREE.BoxGeometry(1.78, 1.2, 4.2).translate(0, 0.8, 0);
     const darkGeo = mergeGeometries(
       [
-        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.86, 0.31, -1.35),
-        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(0.86, 0.31, -1.35),
-        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.86, 0.31, 1.35),
-        new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(0.86, 0.31, 1.35),
-        new THREE.BoxGeometry(1.66, 0.42, 2.26).translate(0, 1.14, -0.12),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.88, 0.34, -1.35),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(0.88, 0.34, -1.35),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.88, 0.34, 1.35),
+        new THREE.CylinderGeometry(0.34, 0.34, 0.22, 10).rotateZ(Math.PI / 2).translate(0.88, 0.34, 1.35),
+        new THREE.BoxGeometry(1.66, 0.46, 2.30).translate(0, 1.34, -0.12),
+        new THREE.BoxGeometry(1.82, 0.05, 3.30).translate(0, 0.72, 0),
         new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(-0.94, 1.12, 0.72),
         new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(0.94, 1.12, 0.72),
         new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.86, 0.32),
@@ -221,6 +222,16 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
     const parkBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), parkSpots.length);
     const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
+    const parkCaps = mergeGeometries(
+      [
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(-0.99, 0.31, -1.35),
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(0.99, 0.31, -1.35),
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(-0.99, 0.31, 1.35),
+        new THREE.CylinderGeometry(0.19, 0.19, 0.035, 12).rotateZ(Math.PI / 2).translate(0.99, 0.31, 1.35),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(0.1, 0.1, 0.1);
+    const parkCapsMesh = new THREE.InstancedMesh(parkCaps, new THREE.MeshStandardMaterial({ color: 0xc9cdd1, roughness: 0.3, metalness: 0.85 }), parkSpots.length);
     const parkFrontMesh = new THREE.InstancedMesh(parkFront, new THREE.MeshStandardMaterial({ color: 0xf4f7ff, emissive: 0xd6e4ff, emissiveIntensity: 0.45, roughness: 0.22 }), parkSpots.length);
     const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0x6e1310, emissive: 0x380604, emissiveIntensity: 0.22, roughness: 0.5 }), parkSpots.length);
     parkSpots.forEach((sp, i) => {
@@ -233,11 +244,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       parkDark.setMatrixAt(i, m);
       parkFrontMesh.setMatrixAt(i, m);
       parkRearMesh.setMatrixAt(i, m);
+      parkCapsMesh.setMatrixAt(i, m);
       parkBodies.setColorAt(i, new THREE.Color(parkPaints[sp.tint]));
     });
     parkFrontMesh.instanceMatrix.needsUpdate = true;
     parkRearMesh.instanceMatrix.needsUpdate = true;
-    group.add(parkFrontMesh, parkRearMesh);
+    parkCapsMesh.instanceMatrix.needsUpdate = true;
+    group.add(parkFrontMesh, parkRearMesh, parkCapsMesh);
     parkBodies.instanceMatrix.needsUpdate = true;
     parkDark.instanceMatrix.needsUpdate = true;
     if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
