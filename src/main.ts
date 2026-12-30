@@ -280,11 +280,16 @@ async function boot(): Promise<void> {
     scene.add(pedestrians.group);
     // the fleet is modelled, not boxed: one glb per kind, tinted per car
     const fleetLoader = new GLTFLoader();
-    const [carGltf, vanGltf] = await Promise.all([
+    const [carGltf, vanGltf, truckGltf] = await Promise.all([
       fleetLoader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/car.glb?v=1`).catch(() => null),
       fleetLoader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/van.glb?v=1`).catch(() => null),
+      fleetLoader.loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/truck.glb?v=1`).catch(() => null),
     ]);
-    traffic = createTraffic(city, { saloon: carGltf?.scene ?? null, microbus: vanGltf?.scene ?? null });
+    traffic = createTraffic(city, {
+      saloon: carGltf?.scene ?? null,
+      microbus: vanGltf?.scene ?? null,
+      truck: truckGltf?.scene ?? null,
+    });
     scene.add(traffic.group);
     (window as unknown as { __TRAFFIC__: unknown }).__TRAFFIC__ = traffic;
     signals = createSignals(city, new THREE.Vector3(city.spawn.x, 0, city.spawn.z));
