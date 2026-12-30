@@ -32,6 +32,25 @@ const FLEET: Array<{ kind: Kind; count: number; paints: number[] }> = [
 ];
 const RANGE = 150;
 
+function pair(w: number, y: number, z: number, sx: number, sy: number, sz: number): THREE.BufferGeometry {
+  const parts = [-1, 1].map((s) => new THREE.BoxGeometry(sx, sy, sz).translate(s * w, y, z));
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged ?? new THREE.BoxGeometry(sx, sy, sz);
+}
+
+/** mirrors and door handles: the small dark bits that make a box a car */
+function furniture(halfW: number, mirrorY: number, mirrorZ: number, handleY: number, handleZ: number[]): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const s of [-1, 1]) {
+    parts.push(new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(s * (halfW + 0.09), mirrorY, mirrorZ));
+    for (const hz of handleZ) parts.push(new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(s * (halfW + 0.01), handleY, hz));
+  }
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged ?? new THREE.BoxGeometry(0.1, 0.05, 0.1);
+}
+
 function wheels(halfTrack: number, axleFront: number, axleRear: number, radius: number): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   for (const x of [-halfTrack, halfTrack]) {
@@ -63,12 +82,22 @@ function saloon(): THREE.BufferGeometry {
   paint.push(cabin);
   const glass = new THREE.BoxGeometry(1.53, 0.32, 1.80);
   glass.translate(0, 1.16, -0.08);
-  const dark = new THREE.BoxGeometry(1.66, 0.14, 3.80);
-  dark.translate(0, 0.36, 0);
+  const darkParts = mergeGeometries(
+    [new THREE.BoxGeometry(1.66, 0.14, 3.80).translate(0, 0.36, 0), furniture(0.85, 1.12, 0.72, 0.86, [0.32, -0.52])],
+    false,
+  ) ?? new THREE.BoxGeometry(1.66, 0.14, 3.80);
   const wheelGeo = wheels(0.80, -1.32, 1.30, 0.32);
+  const front = mergeGeometries(
+    [pair(0.58, 0.74, 1.96, 0.36, 0.15, 0.06), new THREE.BoxGeometry(0.36, 0.11, 0.03).translate(0, 0.52, 1.99)],
+    false,
+  ) ?? pair(0.58, 0.74, 1.96, 0.36, 0.15, 0.06);
+  const rear = mergeGeometries(
+    [pair(0.60, 0.80, -1.96, 0.32, 0.17, 0.06), new THREE.BoxGeometry(0.36, 0.11, 0.03).translate(0, 0.56, -1.99)],
+    false,
+  ) ?? pair(0.60, 0.80, -1.96, 0.32, 0.17, 0.06);
   const paintGeo = mergeGeometries(paint, false);
   paint.forEach((p) => p.dispose());
-  return mergeGeometries([paintGeo!, glass, dark, wheelGeo], true) ?? paintGeo!;
+  return mergeGeometries([paintGeo!, glass, darkParts, wheelGeo, front, rear], true) ?? paintGeo!;
 }
 
 function microbus(): THREE.BufferGeometry {
@@ -86,12 +115,22 @@ function microbus(): THREE.BufferGeometry {
   glass.translate(0, 1.42, -0.25);
   const windscreen = new THREE.BoxGeometry(1.80, 0.62, 0.10);
   windscreen.translate(0, 1.36, 2.42);
-  const dark = new THREE.BoxGeometry(1.92, 0.22, 4.80);
-  dark.translate(0, 0.42, 0);
+  const darkParts = mergeGeometries(
+    [new THREE.BoxGeometry(1.92, 0.22, 4.80).translate(0, 0.42, 0), furniture(0.97, 1.30, 1.85, 1.00, [0.9, -0.6])],
+    false,
+  ) ?? new THREE.BoxGeometry(1.92, 0.22, 4.80);
   const wheelGeo = wheels(0.92, -1.55, 1.55, 0.36);
+  const front = mergeGeometries(
+    [pair(0.70, 0.80, 2.79, 0.40, 0.18, 0.06), new THREE.BoxGeometry(0.40, 0.12, 0.03).translate(0, 0.55, 2.80)],
+    false,
+  ) ?? pair(0.70, 0.80, 2.79, 0.40, 0.18, 0.06);
+  const rear = mergeGeometries(
+    [pair(0.76, 1.00, -2.44, 0.24, 0.42, 0.06), new THREE.BoxGeometry(0.40, 0.12, 0.03).translate(0, 0.62, -2.45)],
+    false,
+  ) ?? pair(0.76, 1.00, -2.44, 0.24, 0.42, 0.06);
   const paintGeo = mergeGeometries(paint, false);
   paint.forEach((p) => p.dispose());
-  return mergeGeometries([paintGeo!, glass, windscreen, dark, wheelGeo], true) ?? paintGeo!;
+  return mergeGeometries([paintGeo!, glass, windscreen, darkParts, wheelGeo, front, rear], true) ?? paintGeo!;
 }
 
 function truck(): THREE.BufferGeometry {
@@ -107,12 +146,22 @@ function truck(): THREE.BufferGeometry {
   paint.push(chassis);
   const glass = new THREE.BoxGeometry(1.70, 0.52, 0.12);
   glass.translate(0, 1.34, 2.46);
-  const dark = new THREE.BoxGeometry(1.88, 0.22, 5.00);
-  dark.translate(0, 0.30, 0);
+  const darkParts = mergeGeometries(
+    [new THREE.BoxGeometry(1.88, 0.22, 5.00).translate(0, 0.30, 0), furniture(0.93, 1.42, 2.30, 1.20, [0.2])],
+    false,
+  ) ?? new THREE.BoxGeometry(1.88, 0.22, 5.00);
   const wheelGeo = wheels(0.86, -1.45, 1.65, 0.38);
+  const front = mergeGeometries(
+    [pair(0.66, 0.72, 2.46, 0.34, 0.16, 0.06), new THREE.BoxGeometry(0.38, 0.12, 0.03).translate(0, 0.50, 2.48)],
+    false,
+  ) ?? pair(0.66, 0.72, 2.46, 0.34, 0.16, 0.06);
+  const rear = mergeGeometries(
+    [pair(0.74, 0.86, -2.29, 0.26, 0.20, 0.06), new THREE.BoxGeometry(0.38, 0.12, 0.03).translate(0, 0.52, -2.30)],
+    false,
+  ) ?? pair(0.74, 0.86, -2.29, 0.26, 0.20, 0.06);
   const paintGeo = mergeGeometries(paint, false);
   paint.forEach((p) => p.dispose());
-  return mergeGeometries([paintGeo!, glass, dark, wheelGeo], true) ?? paintGeo!;
+  return mergeGeometries([paintGeo!, glass, darkParts, wheelGeo, front, rear], true) ?? paintGeo!;
 }
 
 /**
@@ -170,6 +219,8 @@ export function createTraffic(city: City, models?: Partial<Record<Kind, THREE.Ob
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x20272c, roughness: 0.25, metalness: 0.1 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.85 });
   const rubberMat = new THREE.MeshStandardMaterial({ color: 0x121314, roughness: 0.95 });
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b0, emissiveIntensity: 0.55, roughness: 0.25 });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0xb8332a, emissive: 0x8a1d16, emissiveIntensity: 0.5, roughness: 0.4 });
 
   for (const spec of FLEET) {
     const parts: THREE.InstancedMesh[] = [];
@@ -177,7 +228,7 @@ export function createTraffic(city: City, models?: Partial<Record<Kind, THREE.Ob
     if (model) {
       parts.push(...modelFleet(model, spec.count));
     } else {
-      const boxed = new THREE.InstancedMesh(BUILDERS[spec.kind](), [paintMat, glassMat, darkMat, rubberMat], spec.count);
+      const boxed = new THREE.InstancedMesh(BUILDERS[spec.kind](), [paintMat, glassMat, darkMat, rubberMat, headMat, tailMat], spec.count);
       boxed.userData.tint = true;
       parts.push(boxed);
     }

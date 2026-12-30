@@ -163,7 +163,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     const midX = (a.x + b.x) / 2;
     const midZ = (a.z + b.z) / 2;
-    const off = road.width / 2 - 1.25;
+    const off = road.width / 2 - 1.02;
     for (const side of [-1, 1]) {
       let t = -length / 2 + 9 + Math.random() * 8;
       while (t < length / 2 - 9) {
@@ -194,11 +194,35 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(-0.86, 0.31, 1.35),
         new THREE.CylinderGeometry(0.31, 0.31, 0.22, 10).rotateZ(Math.PI / 2).translate(0.86, 0.31, 1.35),
         new THREE.BoxGeometry(1.66, 0.42, 2.26).translate(0, 1.14, -0.12),
+        new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(-0.94, 1.12, 0.72),
+        new THREE.BoxGeometry(0.12, 0.09, 0.05).translate(0.94, 1.12, 0.72),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.86, 0.32),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, 0.32),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(-0.86, 0.86, -0.52),
+        new THREE.BoxGeometry(0.04, 0.05, 0.16).translate(0.86, 0.86, -0.52),
       ],
       false,
     ) ?? new THREE.BoxGeometry(1.7, 0.4, 2.2);
+    const parkFront = mergeGeometries(
+      [
+        new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(-0.58, 0.74, 2.11),
+        new THREE.BoxGeometry(0.36, 0.15, 0.06).translate(0.58, 0.74, 2.11),
+        new THREE.BoxGeometry(0.34, 0.1, 0.03).translate(0, 0.5, 2.13),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1.5, 0.14, 0.05);
+    const parkRear = mergeGeometries(
+      [
+        new THREE.BoxGeometry(0.32, 0.17, 0.06).translate(-0.6, 0.8, -2.11),
+        new THREE.BoxGeometry(0.32, 0.17, 0.06).translate(0.6, 0.8, -2.11),
+        new THREE.BoxGeometry(0.34, 0.1, 0.03).translate(0, 0.54, -2.13),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(1.4, 0.16, 0.05);
     const parkBodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.25 }), parkSpots.length);
     const parkDark = new THREE.InstancedMesh(darkGeo, new THREE.MeshStandardMaterial({ color: 0x22262a, roughness: 0.6, metalness: 0.2 }), parkSpots.length);
+    const parkFrontMesh = new THREE.InstancedMesh(parkFront, new THREE.MeshStandardMaterial({ color: 0xfff4d8, emissive: 0xffe9b0, emissiveIntensity: 0.5, roughness: 0.25 }), parkSpots.length);
+    const parkRearMesh = new THREE.InstancedMesh(parkRear, new THREE.MeshStandardMaterial({ color: 0xb8332a, emissive: 0x8a1d16, emissiveIntensity: 0.45, roughness: 0.4 }), parkSpots.length);
     parkSpots.forEach((sp, i) => {
       e.set(0, sp.ry, 0);
       q.setFromEuler(e);
@@ -207,8 +231,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       m.compose(pos, q, scale);
       parkBodies.setMatrixAt(i, m);
       parkDark.setMatrixAt(i, m);
+      parkFrontMesh.setMatrixAt(i, m);
+      parkRearMesh.setMatrixAt(i, m);
       parkBodies.setColorAt(i, new THREE.Color(parkPaints[sp.tint]));
     });
+    parkFrontMesh.instanceMatrix.needsUpdate = true;
+    parkRearMesh.instanceMatrix.needsUpdate = true;
+    group.add(parkFrontMesh, parkRearMesh);
     parkBodies.instanceMatrix.needsUpdate = true;
     parkDark.instanceMatrix.needsUpdate = true;
     if (parkBodies.instanceColor) parkBodies.instanceColor.needsUpdate = true;
@@ -291,8 +320,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   group.add(kerbs);
 
   // ---- edge lines and zebra crossings ------------------------------------
-  const lineMat = new THREE.MeshStandardMaterial({ color: 0xe6e2d2, roughness: 0.85 });
-  const edgeGeo = new THREE.PlaneGeometry(0.15, 1);
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xcac4b4, roughness: 0.88 });
+  const edgeGeo = new THREE.PlaneGeometry(0.1, 1);
   edgeGeo.rotateX(-Math.PI / 2);
   const edges = new THREE.InstancedMesh(edgeGeo, lineMat, city.roads.length * 2);
   const zebraGeo = new THREE.PlaneGeometry(0.55, 1);

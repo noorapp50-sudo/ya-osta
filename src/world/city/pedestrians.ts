@@ -22,7 +22,7 @@ export interface PedestrianField {
   readonly count: number;
 }
 
-const COUNT = 90;
+const COUNT = 140;
 const VISIBLE_RANGE = 130;
 const SHIRTS = [0xdfe7ee, 0xc9d8e4, 0xe8dcc4, 0x9fb3c8, 0xd8c6b4, 0xb9c4b0, 0xe4d3d3, 0x5d7a8c, 0x8a6f5a];
 const SKIN = [0xa9744f, 0x8d5f3e, 0xc08a63, 0x7a4f34, 0xd7a377];
