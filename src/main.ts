@@ -195,7 +195,7 @@ async function boot(): Promise<void> {
   if (cityVisual) {
     const loader = new GLTFLoader();
     loader.load(
-      `${import.meta.env.BASE_URL}assets/buildings/residential.glb?v=4`,
+      `${import.meta.env.BASE_URL}assets/buildings/residential.glb?v=5`,
       (gltf) => {
         // Bake each part's node transform into its geometry: instancing uses the
         // geometry alone, so a dropped node offset would leave parts at the origin.
@@ -260,7 +260,9 @@ async function boot(): Promise<void> {
             // horizontal scale follows the lot; vertical stays close to the
             // model's own proportions so floors never get squashed or stretched
             const vert = Math.min(1.35, Math.max(0.85, spec.height / 18));
-            scale.set(spec.width / 14, vert, spec.depth / 12);
+            // the module is 30 x 36 in plan; cap the stretch so floors and
+            // windows keep their proportions on unusually deep lots
+            scale.set(Math.min(2.0, spec.width / 30), vert, Math.min(2.2, spec.depth / 36));
             m.compose(pos, q, scale);
             const tint = tints[Math.abs(Math.round(spec.x * 3 + spec.z * 7)) % tints.length];
             for (const inst of insts) {
