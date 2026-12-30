@@ -1044,8 +1044,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   if (acs.length) {
     // the box itself, a grille on its face and a bracket underneath
     const body = new THREE.BoxGeometry(0.8, 0.52, 0.42);
-    const grille = new THREE.BoxGeometry(0.68, 0.38, 0.03).translate(0, 0, 0.22);
-    const geo = mergeGeometries([body, grille], false) ?? body;
+    const geo = body;
     const mat = new THREE.MeshStandardMaterial({ color: 0x9a9a94, roughness: 0.75 });
     const inst = new THREE.InstancedMesh(geo, mat, acs.length);
     acs.forEach((a, i) => {
