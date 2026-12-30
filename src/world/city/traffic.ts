@@ -216,8 +216,9 @@ export function createTraffic(city: City): TrafficField {
           if (j === i) continue;
           const o = cars[j];
           if (o.road !== c.road || o.dir !== c.dir) continue;
-          const gap = (o.t - c.t) * c.dir;
-          if (gap > 0 && gap < 0.045) {
+          // a 9 m gap in metres, so the stop distance does not shrink on short roads
+          const gap = (o.t - c.t) * c.dir * len;
+          if (gap > 0 && gap < 9) {
             blocked = true;
             break;
           }
