@@ -62,3 +62,42 @@ docs/        milestone notes, screenshots
 2. **recast-navigation.** Not yet needed at milestone 1 (no pedestrians). Added at milestone 4 for the pedestrian navmesh.
 3. **GLB/KTX2 pipeline.** Milestone 1 geometry is procedural (no external models), so no compression pipeline is in place yet. It arrives with the first imported assets.
 4. **Physics engine.** Rapier's built-in raycast vehicle is used instead of a hand-written tyre model for milestone 1; a custom Pacejka layer is added on top at milestone 8 when the full fleet arrives.
+
+
+## Visual quality backlog (Seif's technique list, 2026-12-30)
+
+The rule is: nothing goes in all at once, each item is measured, and anything that would hurt mobile frame time is either gated behind a quality preset or replaced with a cheaper equivalent. Decisions are recorded here as they are made.
+
+| Technique | Decision | Where / preset |
+| --- | --- | --- |
+| ACES filmic tone mapping | in since milestone 1 | always |
+| PBR materials (metalness/roughness) | in since milestone 1 | always |
+| GPU instancing (procedural instancing) | in since milestone 2: roads, kerbs, markings, buildings, palms, tanks | always |
+| Frustum culling | three.js default, plus per-style instanced batches | always |
+| Soft shadows | PCFSoft, 2048 map desktop / 1024 mobile, one cascaded sun | always |
+| Procedural noise textures | asphalt, sand, kerbs, facades | always |
+| Clear coat car paint | MeshPhysicalMaterial clearcoat on the taxi | always |
+| Contact shadows under tyres | planned with the vehicle art pass (milestone 8) | always, cheap blob |
+| Countersteer | in the steering model (speed-sensitive angle + return rate) | always |
+| Tyre slip (visual + audio) | audio in milestone 1, skid marks planned with particles | milestone 7 |
+| Emissive + bloom | emissive exists (sign, lights); bloom is a full-screen pass, added with the night pass | milestone 7, Medium+ |
+| HDRI sky | procedural sky dome + RoomEnvironment IBL now; a real HDRI replaces it when an asset is licensed | milestone 7 |
+| Colour grading / warm highlights, cool shadows | tone mapping + fog now; per-hour grading with the day-night cycle | milestone 7 |
+| Volumetric fog / light shafts | exponential fog now; cheap depth-based shafts only at High | milestone 7, High only |
+| SSAO | high cost on mobile GPUs; High preset only | milestone 9 |
+| Screen-space reflections | High preset only, and only if it holds 30 FPS on the reference phone | milestone 9 |
+| Planar reflections | sea and wet road only, one extra render pass, High only | milestone 7, High only |
+| Water caustics | animated texture on the sea, no extra pass | milestone 7 |
+| Motion blur | off by default (accessibility), High preset opt-in | milestone 9 |
+| Subsurface scattering | faked with wrap lighting on skin; real SSS is not worth the cost | milestone 9 |
+| Global illumination | approximated with hemisphere light + baked ambient occlusion in the facade textures; real GI is out of budget | — |
+| Displacement maps | road detail only, not on buildings | milestone 7 |
+| LOD | needed once buildings get real detail (balconies, signs) | milestone 9 |
+| Occlusion culling | three.js has none; use city chunk culling + instancing instead | milestone 9 |
+| Adaptive rendering (dynamic resolution) | plan: scale render resolution to hold 30 FPS on mobile | milestone 9 |
+| Particles (tyre spray, dust, rain) | GPU points, pooled | milestone 7 |
+| Rigid bodies, collision, gravity, dynamic props | Rapier already drives the car and the buildings; loose props (cones, crates) next | milestones 4–6 |
+
+Two items from the list are a different environment, not this city: snow, mountains, conifers, forest reflections and sunbeams through trees are built as a **mountain road region** inside milestone 7 (weather and environment), not mixed into the coastal city.
+
+The requested G-Wagon-style SUV joins the fleet in milestone 8 as an additional vehicle, built with separate doors, windows and rims like the taxi.
