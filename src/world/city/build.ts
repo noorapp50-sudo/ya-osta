@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { City } from './generator';
-import { asphaltTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture } from '../textures';
+import { asphaltTexture, awningValanceTexture, pavingTexture, sandTexture, shopSignTexture, shutterTexture } from '../textures';
 
 function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
   const size = 256;
@@ -279,10 +279,13 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     inst.castShadow = true;
     inst.receiveShadow = true;
     specs.forEach((spec, i) => {
-      pos.set(spec.x, 0, spec.z);
+      // a shop building starts above its shopfronts: the ground floor is left
+      // open so each shop can be a real recess with depth, not a painted wall
+      const lift = spec.hasShop ? 3.6 : 0;
+      pos.set(spec.x, lift, spec.z);
       e.set(0, spec.rotation, 0);
       q.setFromEuler(e);
-      scale.set(spec.width, spec.height, spec.depth);
+      scale.set(spec.width, Math.max(2, spec.height - lift), spec.depth);
       m.compose(pos, q, scale);
       inst.setMatrixAt(i, m);
       inst.setColorAt(i, new THREE.Color(spec.colour));
@@ -663,16 +666,38 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     chunked(closedShops, unit, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, emissive: 0xffc074, emissiveIntensity: 0.35, roughness: 0.9 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0.01, 0, 1.45, sp.w * 0.84, 2.85, 0.1);
     });
-    // shelves and a counter, standing in the opening
-    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 0.85 });
-    for (const y of [0.75, 1.15, 1.55, 1.95]) {
-      chunked(openShops, unit, shelfMat, (sp, mesh, i) => {
-        place(mesh, i, sp, 0.17, 0, y, sp.w * 0.66, 0.05, 0.3);
+    // the open shop is a recess cut into the building: back wall 2.5 m in,
+    // dark side walls and ceiling, a lit panel on the ceiling, stock on the
+    // shelves. This is what separates a shop from a wall painted beige.
+    const recessWall = new THREE.MeshStandardMaterial({ color: 0x6d6257, roughness: 0.92 });
+    const recessDark = new THREE.MeshStandardMaterial({ color: 0x4a423a, roughness: 0.95 });
+    chunked(openShops, unit, recessWall, (sp, mesh, i) => {
+      place(mesh, i, sp, -2.45, 0, 1.65, sp.w * 0.94, 3.3, 0.12);
+    }, false);
+    for (const sgn of [-1, 1]) {
+      chunked(openShops, unit, recessDark, (sp, mesh, i) => {
+        place(mesh, i, sp, -1.22, sgn * (sp.w / 2 - 0.07), 1.65, 0.14, 3.3, 2.5);
       }, false);
     }
+    chunked(openShops, unit, recessDark, (sp, mesh, i) => {
+      place(mesh, i, sp, -1.22, 0, 3.24, sp.w, 0.14, 2.5);
+    }, false);
+    // a warm strip light on the ceiling of the recess
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd79a, emissiveIntensity: 1.6, roughness: 0.6 }), (sp, mesh, i) => {
+      place(mesh, i, sp, -1.1, 0, 3.12, sp.w * 0.6, 0.08, 0.34);
+    }, false);
+    // stock on the back wall, and a counter in front of it
+    const stockGeo = mergeGeometries(
+      [1.9, 1.35, 0.8].map((y) => new THREE.BoxGeometry(1, 0.06, 0.34).translate(0, y, -2.3)),
+      false,
+    ) ?? new THREE.BoxGeometry(1, 0.06, 0.34);
+    chunked(openShops, stockGeo, new THREE.MeshStandardMaterial({ color: 0x7d5a35, roughness: 0.88 }), (sp, mesh, i) => {
+      place(mesh, i, sp, 0, 0, 0, sp.w * 0.72, 1, 1);
+    }, false);
     chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.8 }), (sp, mesh, i) => {
-      place(mesh, i, sp, 0.3, 0, 0.45, sp.w * 0.46, 0.9, 0.34);
+      place(mesh, i, sp, -1.5, 0, 0.48, sp.w * 0.5, 0.95, 0.5);
     });
+
     // the shutter rolled up on its barrel under the sign
     const coilGeo = new THREE.CylinderGeometry(0.17, 0.17, 1, 12).rotateZ(Math.PI / 2);
     chunked(openShops, coilGeo, new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), (sp, mesh, i) => {
@@ -707,6 +732,21 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       place(mesh, i, sp, 0.66, 0, 3.2, sp.w * 0.94, 1, 1, -0.22);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
     });
+    // the hanging edge: woven fabric with a scalloped hem, not a straight board
+    const valTex = awningValanceTexture();
+    const valMat = new THREE.MeshStandardMaterial({
+      map: valTex,
+      color: 0xffffff,
+      roughness: 0.95,
+      transparent: true,
+      alphaTest: 0.4,
+      side: THREE.DoubleSide,
+    });
+    const valGeo = new THREE.PlaneGeometry(1, 0.34);
+    chunked(shops, valGeo, valMat, (sp, mesh, i) => {
+      place(mesh, i, sp, 1.24, 0, 3.0, sp.w * 0.94, 1, 1);
+      mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]).multiplyScalar(0.86));
+    }, false);
 
     const signMeshes: Array<{ meshes: THREE.InstancedMesh[] }> = names.map(() => ({ meshes: [] }));
     for (let k = 0; k < names.length; k++) {
@@ -721,6 +761,35 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     chunked(piers, unit, new THREE.MeshStandardMaterial({ color: 0xe3dac6, roughness: 0.9 }), (pr, mesh, i) => {
       place(mesh, i, pr, 0.14, 0, 1.75, pr.w, 3.5, 0.36);
     });
+
+    // the lifted building needs its own ground-floor side walls, or you can see
+    // straight through the block between the shopfronts
+    const sideWalls: Shop[] = [];
+    for (const b of streetBuildings) {
+      const dir = dirTo(b);
+      const yaw = Math.atan2(dir.x, dir.z);
+      const along = Math.abs(dir.x) > 0.5 ? b.depth : b.width;
+      const runDepth = Math.abs(dir.x) * b.width + Math.abs(dir.z) * b.depth;
+      const sx = -dir.z;
+      const sz = dir.x;
+      for (const sgn of [-1, 1]) {
+        sideWalls.push({
+          x: b.x + sx * sgn * (along / 2 - 0.1),
+          z: b.z + sz * sgn * (along / 2 - 0.1),
+          yaw,
+          w: runDepth,
+          k: 0,
+          open: false,
+        });
+      }
+    }
+    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0xcbbfa6, roughness: 0.92 }), (sw, mesh, i) => {
+      const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
+      pos.set(sw.x, 1.8, sw.z);
+      scale.set(0.2, 3.6, sw.w);
+      m.compose(pos, qq, scale);
+      mesh.setMatrixAt(i, m);
+    }, false);
   }
 
   // ---- props ------------------------------------------------------------

@@ -227,3 +227,40 @@ export function shutterTexture(): THREE.Texture {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+// The hanging edge of a shop awning: woven stripes with a scalloped bottom.
+export function awningValanceTexture(): THREE.Texture {
+  const w = 128;
+  const h = 64;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('2D context unavailable');
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(w, 0);
+  ctx.lineTo(w, h * 0.62);
+  const scallops = 4;
+  for (let i = scallops; i >= 0; i--) {
+    const x = (i / scallops) * w;
+    ctx.quadraticCurveTo(x + w / (scallops * 2), h, x, h * 0.62);
+  }
+  ctx.closePath();
+  ctx.fill();
+  // woven shading
+  ctx.globalCompositeOperation = 'source-atop';
+  for (let x = 0; x < w; x += 8) {
+    ctx.fillStyle = x % 16 === 0 ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)';
+    ctx.fillRect(x, 0, 4, h);
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(0, 0, w, 6);
+  ctx.globalCompositeOperation = 'source-over';
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
