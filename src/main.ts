@@ -114,7 +114,7 @@ function syncTaxi(taxi: TaxiVisual, vehicle: RaycastVehicle): void {
 function loadTaxiModel(taxi: TaxiVisual): void {
   const loader = new GLTFLoader();
   loader.load(
-    `${import.meta.env.BASE_URL}assets/vehicles/taxi.glb?v=3`,
+    `${import.meta.env.BASE_URL}assets/vehicles/taxi.glb?v=4`,
     (gltf) => {
       const model = gltf.scene;
       model.traverse((obj) => {
@@ -126,11 +126,16 @@ function loadTaxiModel(taxi: TaxiVisual): void {
           for (const m of mats) {
             const std = m as THREE.MeshStandardMaterial;
             if (std.name === 'glass') {
+              // Dark tinted glass. High roughness and no metal keeps the sun from
+              // turning the whole greenhouse into a white specular sheet.
               std.transparent = true;
-              std.opacity = 0.62;
-              std.roughness = 0.3;
+              std.opacity = 0.55;
+              std.roughness = 0.75;
               std.metalness = 0.0;
+              std.color.setHex(0x1b2429);
+              std.envMapIntensity = 0.2;
               std.side = THREE.DoubleSide;
+              std.depthWrite = false;
             }
             if (std.name === 'body_cream') {
               std.metalness = 0.15;
