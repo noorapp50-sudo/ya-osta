@@ -278,7 +278,10 @@ async function boot(): Promise<void> {
     scene.add(built.group);
     pedestrians = createPedestrians(city);
     scene.add(pedestrians.group);
-    traffic = createTraffic(city);
+    const carGltf = await new GLTFLoader()
+      .loadAsync(`${import.meta.env.BASE_URL}assets/vehicles/car.glb?v=1`)
+      .catch(() => null);
+    traffic = createTraffic(city, carGltf?.scene ?? null);
     scene.add(traffic.group);
     (window as unknown as { __TRAFFIC__: unknown }).__TRAFFIC__ = traffic;
     signals = createSignals(city, new THREE.Vector3(city.spawn.x, 0, city.spawn.z));

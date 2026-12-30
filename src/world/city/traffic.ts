@@ -115,28 +115,71 @@ function truck(): THREE.BufferGeometry {
   return mergeGeometries([paintGeo!, glass, dark, wheelGeo], true) ?? paintGeo!;
 }
 
+/**
+ * Turns a loaded car model into one InstancedMesh per material, so a whole
+ * fleet still costs a handful of draw calls. The body material keeps a white
+ * base colour and takes the per-instance paint instead; glass, chrome, rubber
+ * and lights stay as they are.
+ */
+function modelFleet(root: THREE.Object3D, count: number): THREE.InstancedMesh[] {
+  root.updateMatrixWorld(true);
+  const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; tint: boolean }>();
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.geometry) return;
+    const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.Material;
+    if (!mat) return;
+    let geo = mesh.geometry.clone();
+    geo.applyMatrix4(mesh.matrixWorld);
+    if (geo.index) geo = geo.toNonIndexed();
+    for (const key of Object.keys(geo.attributes)) {
+      if (key !== 'position' && key !== 'normal') geo.deleteAttribute(key);
+    }
+    const bucket = buckets.get(mat.uuid) ?? { mat, geos: [], tint: mat.name === 'car_body' };
+    bucket.geos.push(geo);
+    buckets.set(mat.uuid, bucket);
+  });
+  const out: THREE.InstancedMesh[] = [];
+  for (const bucket of buckets.values()) {
+    const merged = mergeGeometries(bucket.geos, false);
+    bucket.geos.forEach((g) => g.dispose());
+    if (!merged) continue;
+    const mat = bucket.mat.clone();
+    if (bucket.tint) {
+      const std = mat as THREE.MeshStandardMaterial;
+      std.color.setHex(0xffffff);
+      std.roughness = 0.42;
+      std.metalness = 0.18;
+    }
+    const inst = new THREE.InstancedMesh(merged, mat, count);
+    inst.userData.tint = bucket.tint;
+    out.push(inst);
+  }
+  return out;
+}
+
 const BUILDERS: Record<Kind, () => THREE.BufferGeometry> = { saloon, microbus, truck };
 
-export function createTraffic(city: City): TrafficField {
+export function createTraffic(city: City, saloonModel?: THREE.Object3D | null): TrafficField {
   const group = new THREE.Group();
   const total = FLEET.reduce((sum, f) => sum + f.count, 0);
   const cars: Car[] = [];
-  const meshes: Array<{ kind: Kind; mesh: THREE.InstancedMesh; slots: number[] }> = [];
+  const meshes: Array<{ kind: Kind; mesh: THREE.InstancedMesh }> = [];
 
   const paintMat = new THREE.MeshStandardMaterial({ roughness: 0.48, metalness: 0.22 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x20272c, roughness: 0.25, metalness: 0.1 });
   const darkMat = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.85 });
   const rubberMat = new THREE.MeshStandardMaterial({ color: 0x121314, roughness: 0.95 });
 
-  let index = 0;
   for (const spec of FLEET) {
-    const mesh = new THREE.InstancedMesh(BUILDERS[spec.kind](), [paintMat, glassMat, darkMat, rubberMat], spec.count);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    group.add(mesh);
-    const slots: number[] = [];
+    const parts: THREE.InstancedMesh[] = [];
+    if (spec.kind === 'saloon' && saloonModel) {
+      parts.push(...modelFleet(saloonModel, spec.count));
+    } else {
+      const boxed = new THREE.InstancedMesh(BUILDERS[spec.kind](), [paintMat, glassMat, darkMat, rubberMat], spec.count);
+      boxed.userData.tint = true;
+      parts.push(boxed);
+    }
     const colour = new THREE.Color();
     for (let i = 0; i < spec.count; i++) {
       cars.push({
@@ -149,11 +192,19 @@ export function createTraffic(city: City): TrafficField {
         holdFor: 0,
       });
       colour.setHex(spec.paints[Math.floor(Math.random() * spec.paints.length)]);
-      mesh.setColorAt(i, colour);
-      slots.push(index++);
+      for (const part of parts) {
+        if (part.userData.tint) part.setColorAt(i, colour);
+      }
     }
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    meshes.push({ kind: spec.kind, mesh, slots });
+    for (const part of parts) {
+      part.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      part.castShadow = true;
+      part.receiveShadow = true;
+      part.frustumCulled = false;
+      if (part.instanceColor) part.instanceColor.needsUpdate = true;
+      group.add(part);
+      meshes.push({ kind: spec.kind, mesh: part });
+    }
   }
   void total;
 
@@ -257,9 +308,10 @@ export function createTraffic(city: City): TrafficField {
       matrix.compose(pos, quat, scale);
       lastPos[i].copy(pos);
       lastHeading[i] = heading;
-      const entry = meshes.find((m) => m.kind === c.kind)!;
       const slot = local.get(c.kind) ?? 0;
-      entry.mesh.setMatrixAt(slot, matrix);
+      for (const entry of meshes) {
+        if (entry.kind === c.kind) entry.mesh.setMatrixAt(slot, matrix);
+      }
       local.set(c.kind, slot + 1);
     }
     for (const entry of meshes) entry.mesh.instanceMatrix.needsUpdate = true;
