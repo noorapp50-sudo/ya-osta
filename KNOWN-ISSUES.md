@@ -49,3 +49,11 @@
 - `await audio.start()` could hang forever in a browser without audio output and blocked the game from starting.
 - Ground collider was small enough that a long full-throttle run could leave the world; it is now 8 km across.
 - Palms were ~320 separate meshes; they are now two instanced meshes.
+
+## Traffic cars are still boxes
+`src/world/city/traffic.ts` builds its sedan, van and truck from `BoxGeometry`.
+A plain sedan is now modelled at `public/assets/vehicles/car.glb` (8,264 tris,
+no livery, body material named `car_body` so the fleet can tint each instance).
+Next step: load that glb in `traffic.ts`, merge its meshes per material, and use
+it for the `sedan` kind with a per-instance colour; keep the box builders only
+until the swap is verified on screen.
