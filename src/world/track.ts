@@ -41,7 +41,7 @@ export class TestTrack {
 
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
     this.colliders.push(
-      world.createCollider(RAPIER.ColliderDesc.cuboid(1200, 0.5, 1200).setTranslation(0, -0.5, 0).setFriction(1.0), body),
+      world.createCollider(RAPIER.ColliderDesc.cuboid(4000, 0.5, 4000).setTranslation(0, -0.5, 0).setFriction(1.0), body),
     );
   }
 
@@ -200,33 +200,47 @@ export class TestTrack {
   }
 
   private buildPalms(): void {
-    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.26, 6.5, 7);
+    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.26, 6.5, 6);
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b5236, roughness: 0.95 });
-    const frondGeo = new THREE.ConeGeometry(1.7, 0.5, 7, 1, true);
+    const frondGeo = new THREE.ConeGeometry(1.7, 0.5, 6, 1, true);
     const frondMat = new THREE.MeshStandardMaterial({ color: 0x2f6b34, roughness: 0.9, side: THREE.DoubleSide });
+
     const spots: Array<[number, number]> = [];
     for (let z = -20; z < 820; z += 45) {
       spots.push([-14 - (z % 3) * 2, z]);
       spots.push([15 + (z % 4), z + 20]);
     }
-    spots.forEach(([x, z]) => {
-      const palm = new THREE.Group();
-      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.y = 3.25;
-      trunk.castShadow = true;
-      palm.add(trunk);
-      for (let i = 0; i < 7; i++) {
-        const frond = new THREE.Mesh(frondGeo, frondMat);
-        frond.position.set(0, 6.5, 0);
-        frond.rotation.z = Math.PI / 2.2;
-        frond.rotation.y = (i / 7) * Math.PI * 2;
-        frond.castShadow = true;
-        palm.add(frond);
+
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, spots.length);
+    const fronds = new THREE.InstancedMesh(frondGeo, frondMat, spots.length * 7);
+    trunks.castShadow = true;
+    fronds.castShadow = true;
+
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const pos = new THREE.Vector3();
+    const scale = new THREE.Vector3(1, 1, 1);
+
+    spots.forEach(([x, z], i) => {
+      const spin = (i * 2.399) % (Math.PI * 2);
+      pos.set(x, 3.25, z);
+      e.set(0, spin, 0);
+      q.setFromEuler(e);
+      m.compose(pos, q, scale);
+      trunks.setMatrixAt(i, m);
+
+      for (let f = 0; f < 7; f++) {
+        pos.set(x, 6.5, z);
+        e.set(0, spin + (f / 7) * Math.PI * 2, Math.PI / 2.2);
+        q.setFromEuler(e);
+        m.compose(pos, q, scale);
+        fronds.setMatrixAt(i * 7 + f, m);
       }
-      palm.position.set(x, 0, z);
-      palm.rotation.y = Math.random() * Math.PI;
-      this.group.add(palm);
     });
+
+    this.group.add(trunks);
+    this.group.add(fronds);
   }
 
   private buildLamps(): void {

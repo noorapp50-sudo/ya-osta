@@ -36,11 +36,13 @@ export function runSelfTest(vehicle: RaycastVehicle, world: RAPIER.World, startP
   let t = 0;
   let t100 = -1;
   let top = 0;
-  for (let i = 0; i < 60 * 70; i++) {
+  for (let i = 0; i < 60 * 45; i++) {
     drive({ throttle: 1, brake: 0, steer: 0, handbrake: false });
     t += DT;
     top = Math.max(top, vehicle.speedKmh);
     if (t100 < 0 && vehicle.speedKmh >= 100) t100 = t;
+    // stop once the car is at its terminal speed so it never leaves the map
+    if (t100 > 0 && t > t100 + 22) break;
   }
 
   // --- braking from 80 --------------------------------------------------

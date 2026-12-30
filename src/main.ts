@@ -105,7 +105,8 @@ async function boot(): Promise<void> {
   if (!canvasHost) throw new Error('missing #app');
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.5 : 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -134,7 +135,7 @@ async function boot(): Promise<void> {
   const sun = new THREE.DirectionalLight(0xfff1d0, 3.1);
   sun.position.set(60, 90, -40);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 320;
   sun.shadow.camera.left = -70;
@@ -277,19 +278,17 @@ async function boot(): Promise<void> {
   const startOverlay = document.getElementById('start-overlay');
   const startButton = document.getElementById('start-button');
 
-  const begin = async () => {
-    try {
-      await audio.start();
-    } catch {
-      // audio is optional; the game still runs silently
-    }
+  const begin = () => {
     loading?.classList.add('hidden');
     startOverlay?.classList.add('hidden');
     loop.start();
+    // Audio needs a gesture, but it must never block the game from starting:
+    // a headless or muted browser can leave resume() pending forever.
+    void audio.start().catch(() => undefined);
   };
 
   startButton?.addEventListener('click', () => {
-    void begin();
+    begin();
   });
 
   // The scene renders behind the menu so the start screen shows the live city.
