@@ -1,5 +1,6 @@
 // A petrol station: forecourt, canopy, two pumps, a small shop and a lit sign.
 import * as THREE from 'three';
+import { signTexture } from './textures';
 
 export interface Station {
   group: THREE.Group;
@@ -71,12 +72,49 @@ export function createStation(x: number, z: number, rotation = 0): Station {
     bulb.position.set(lx, 4.1, 0);
     group.add(bulb);
   }
-  // pumps
+  // pumps: a steel body on a plinth, a lit display, a hose and a nozzle on
+  // the side, and the price of a litre on a board over each one
+  const steel = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.38, metalness: 0.55 });
+  const hose = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.85 });
+  const display = new THREE.MeshStandardMaterial({
+    color: 0x0d1a12,
+    emissive: 0x39d98a,
+    emissiveIntensity: 0.9,
+    roughness: 0.3,
+  });
+  const priceSign = new THREE.MeshStandardMaterial({
+    map: signTexture(['٩٢ أوكتان', '١٢ جنيه / لتر'], '#123f2a', '#f4e6b4', 56),
+    roughness: 0.6,
+    emissive: 0x120e04,
+    emissiveIntensity: 0.35,
+  });
   for (const px of [-3.4, 3.4]) {
-    add(new THREE.BoxGeometry(0.95, 1.5, 0.62), white, px, 0.88, 0);
-    add(new THREE.BoxGeometry(1.0, 0.22, 0.7), red, px, 1.72, 0);
-    add(new THREE.BoxGeometry(0.52, 0.42, 0.07), dark, px, 1.1, 0.33);
-    add(new THREE.BoxGeometry(0.12, 1.1, 0.12), dark, px + 0.6, 0.7, 0);
+    // plinth
+    add(new THREE.BoxGeometry(1.35, 0.16, 0.95), dark, px, 0.08, 0);
+    // body
+    add(new THREE.BoxGeometry(0.98, 1.62, 0.6), steel, px, 0.97, 0);
+    add(new THREE.BoxGeometry(1.04, 0.26, 0.66), red, px, 1.86, 0);
+    add(new THREE.BoxGeometry(1.02, 0.1, 0.64), white, px, 1.99, 0);
+    // display on both faces
+    add(new THREE.BoxGeometry(0.56, 0.34, 0.03), display, px, 1.36, 0.31);
+    add(new THREE.BoxGeometry(0.56, 0.34, 0.03), display, px, 1.36, -0.31);
+    // keypad and card slot
+    add(new THREE.BoxGeometry(0.42, 0.26, 0.03), dark, px, 0.94, 0.31);
+    add(new THREE.BoxGeometry(0.5, 0.12, 0.03), dark, px, 0.62, 0.31);
+    // hose on the side, with the nozzle hanging in its holster
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(px + 0.52, 1.5, 0.1),
+      new THREE.Vector3(px + 0.78, 1.2, 0.18),
+      new THREE.Vector3(px + 0.74, 0.78, 0.22),
+      new THREE.Vector3(px + 0.56, 0.62, 0.2),
+    ]);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.05, 6, false), hose);
+    tube.castShadow = true;
+    group.add(tube);
+    add(new THREE.BoxGeometry(0.12, 0.26, 0.1), dark, px + 0.54, 0.72, 0.2);
+    add(new THREE.BoxGeometry(0.1, 0.1, 0.24), steel, px + 0.54, 0.86, 0.24);
+    // price board over the pump
+    add(new THREE.BoxGeometry(1.5, 0.62, 0.08), priceSign, px, 2.55, 0);
   }
   // shop behind the pumps
   add(new THREE.BoxGeometry(11, 3.2, 4.2), white, 0, 1.6, -7.4);
