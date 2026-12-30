@@ -14,11 +14,14 @@ interface Car {
   lane: 1 | -1;
   dir: 1 | -1;
   kind: Kind;
+  holdFor: number;
 }
 
 export interface TrafficField {
   group: THREE.Group;
   update(dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean, player?: { x: number; z: number }): void;
+  /** jam report: how many cars have been standing still and for how long */
+  stats(): { total: number; moving: number; held: number; longestHold: number };
   readonly count: number;
 }
 
@@ -143,6 +146,7 @@ export function createTraffic(city: City): TrafficField {
         lane: Math.random() < 0.5 ? -1 : 1,
         dir: Math.random() < 0.5 ? -1 : 1,
         kind: spec.kind,
+        holdFor: 0,
       });
       colour.setHex(spec.paints[Math.floor(Math.random() * spec.paints.length)]);
       mesh.setColorAt(i, colour);
@@ -230,6 +234,7 @@ export function createTraffic(city: City): TrafficField {
         }
       }
       const holding = redHold || blocked || playerAhead;
+      c.holdFor = holding ? c.holdFor + dt : 0;
       c.t += holding ? 0 : ((c.speed * dt) / len) * c.dir;
       if (c.t > 0.97) {
         c.t = 0.97;
@@ -255,5 +260,15 @@ export function createTraffic(city: City): TrafficField {
     for (const entry of meshes) entry.mesh.instanceMatrix.needsUpdate = true;
   };
 
-  return { group, update, count: cars.length };
+  const stats = () => {
+    let held = 0;
+    let longest = 0;
+    for (const c of cars) {
+      if (c.holdFor > 4) held++;
+      longest = Math.max(longest, c.holdFor);
+    }
+    return { total: cars.length, moving: cars.length - held, held, longestHold: +longest.toFixed(1) };
+  };
+
+  return { group, update, stats, count: cars.length };
 }

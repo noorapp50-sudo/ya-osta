@@ -270,6 +270,7 @@ async function boot(): Promise<void> {
     scene.add(pedestrians.group);
     traffic = createTraffic(city);
     scene.add(traffic.group);
+    (window as unknown as { __TRAFFIC__: unknown }).__TRAFFIC__ = traffic;
     signals = createSignals(city, new THREE.Vector3(city.spawn.x, 0, city.spawn.z));
     scene.add(signals.group);
     start = { x: city.spawn.x, y: 0.75, z: city.spawn.z };
