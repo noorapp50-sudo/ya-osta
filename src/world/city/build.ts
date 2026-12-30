@@ -2006,7 +2006,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       m.compose(pos, q, scale);
       inst.setMatrixAt(i, m);
     });
-    inst.castShadow = true;
+    inst.castShadow = false;
     inst.receiveShadow = true;
     group.add(inst);
     return inst;
@@ -2022,10 +2022,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const soil = new THREE.BoxGeometry(1.5, 0.07, 0.58).translate(0, 0.55, 0);
     const shrub = mergeGeometries(
       [
-        new THREE.SphereGeometry(0.34, 12, 9).translate(0, 0.86, 0),
-        new THREE.SphereGeometry(0.26, 10, 8).translate(-0.42, 0.74, 0.08),
-        new THREE.SphereGeometry(0.25, 10, 8).translate(0.44, 0.76, -0.07),
-        new THREE.SphereGeometry(0.22, 10, 8).translate(0.1, 0.68, 0.22),
+        new THREE.SphereGeometry(0.34, 9, 7).translate(0, 0.86, 0),
+        new THREE.SphereGeometry(0.26, 8, 6).translate(-0.42, 0.74, 0.08),
+        new THREE.SphereGeometry(0.25, 8, 6).translate(0.44, 0.76, -0.07),
       ],
       false,
     ) ?? new THREE.SphereGeometry(0.34, 12, 9).translate(0, 0.86, 0);
@@ -2049,10 +2048,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     ) ?? new THREE.CylinderGeometry(0.16, 0.2, 2.7, 8).translate(0, 1.35, 0);
     const canopy = mergeGeometries(
       [
-        new THREE.SphereGeometry(1.25, 12, 10).translate(0, 4.0, 0),
-        new THREE.SphereGeometry(0.95, 10, 8).translate(-0.8, 3.5, 0.3),
-        new THREE.SphereGeometry(0.88, 10, 8).translate(0.75, 3.6, -0.28),
-        new THREE.SphereGeometry(0.8, 10, 8).translate(0.1, 4.9, 0.15),
+        new THREE.SphereGeometry(1.25, 9, 7).translate(0, 4.0, 0),
+        new THREE.SphereGeometry(0.95, 8, 6).translate(-0.8, 3.5, 0.3),
+        new THREE.SphereGeometry(0.86, 8, 6).translate(0.75, 3.6, -0.28),
       ],
       false,
     ) ?? new THREE.SphereGeometry(1.25, 12, 10).translate(0, 4.0, 0);
@@ -2087,6 +2085,12 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     });
     if (posterMesh.instanceColor) posterMesh.instanceColor.needsUpdate = true;
   }
+
+  // dev hook: how many props of each kind the generator placed
+  (globalThis as unknown as { __PROPS__?: Record<string, number> }).__PROPS__ = city.props.reduce(
+    (acc, p) => ((acc[p.kind] = (acc[p.kind] ?? 0) + 1), acc),
+    {} as Record<string, number>,
+  );
 
   const triangles =
     city.roads.length * 2 + city.buildings.length * 12 + palms.length * 24 + kiosks.length * 12 + planters.length * 16 + trees.length * 20 + boards.length * 12;
