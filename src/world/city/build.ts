@@ -98,7 +98,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
 
   // ---- paved sidewalks: every block apron is tiled, not bare sand -------
   const grid = Math.round(city.size / city.cell) + 1;
-  const blockSpan = city.cell - 18;
+  const blockSpan = city.cell - 14;
   const pavingGeo = new THREE.PlaneGeometry(1, 1);
   pavingGeo.rotateX(-Math.PI / 2);
   const uv = pavingGeo.getAttribute('uv') as THREE.BufferAttribute;
