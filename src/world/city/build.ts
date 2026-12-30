@@ -80,13 +80,22 @@ function plasterTexture(): THREE.Texture {
   return tex;
 }
 
-function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
+function facadeTexture(windows: number, floors: number, base: string, lit: string): { texture: THREE.Texture; emissive: THREE.Texture } {
   const size = 256;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
   if (!ctx) throw new Error('2D context unavailable');
+  // the night mask: black except the windows that are actually lit, so the
+  // block glows room by room instead of the whole wall turning amber
+  const ec = document.createElement('canvas');
+  ec.width = size;
+  ec.height = size;
+  const ectx = ec.getContext('2d');
+  if (!ectx) throw new Error('2D context unavailable');
+  ectx.fillStyle = '#000000';
+  ectx.fillRect(0, 0, size, size);
 
   // plaster wall with vertical weathering streaks
   ctx.fillStyle = base;
@@ -118,6 +127,15 @@ function facadeTexture(windows: number, floors: number, base: string, lit: strin
 
       // glass: vertical gradient with a sky reflection at the top
       const grad = ctx.createLinearGradient(x, y, x, y + h);
+      // roughly a third of the windows are lit at night, in different warmth
+      const nightRoll = Math.random();
+      if (nightRoll < 0.34) {
+        const warm = nightRoll < 0.12 ? '#ffd489' : nightRoll < 0.24 ? '#ffbe6a' : '#f3e2b4';
+        ectx.globalAlpha = 0.55 + Math.random() * 0.45;
+        ectx.fillStyle = warm;
+        ectx.fillRect(x, y, w, h);
+        ectx.globalAlpha = 1;
+      }
       const isLit = Math.random() < 0.16;
       if (isLit) {
         grad.addColorStop(0, lit);
@@ -177,7 +195,11 @@ function facadeTexture(windows: number, floors: number, base: string, lit: strin
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  return tex;
+  const em = new THREE.CanvasTexture(ec);
+  em.wrapS = em.wrapT = THREE.RepeatWrapping;
+  em.colorSpace = THREE.SRGBColorSpace;
+  em.anisotropy = 4;
+  return { texture: tex, emissive: em };
 }
 
 export interface DetailMesh {
@@ -646,15 +668,15 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // ---- buildings --------------------------------------------------------
   // one family for the whole city: sand, cream and pale ochre with small
   // windows. A white modern tower next to a beige walk-up reads as two cities.
-  const styles: Array<{ texture: THREE.Texture; base: number; windows: number; floors: number }> = [
-    { texture: facadeTexture(5, 4, '#d8b48a', '#ffe6b0'), base: 0xd8b48a, windows: 5, floors: 4 },
-    { texture: facadeTexture(6, 6, '#e2d3b6', '#ffe3ac'), base: 0xe2d3b6, windows: 6, floors: 6 },
-    { texture: facadeTexture(7, 10, '#dcc39b', '#ffe9bc'), base: 0xdcc39b, windows: 7, floors: 10 },
-    { texture: facadeTexture(4, 2, '#e9dcc2', '#ffe6b4'), base: 0xe9dcc2, windows: 4, floors: 2 },
-    { texture: facadeTexture(3, 1, '#c9b593', '#ffe4ae'), base: 0xc9b593, windows: 3, floors: 1 },
+  const styles: Array<{ texture: THREE.Texture; emissive: THREE.Texture; base: number; windows: number; floors: number }> = [
+    { ...facadeTexture(5, 4, '#d8b48a', '#ffe6b0'), base: 0xd8b48a, windows: 5, floors: 4 },
+    { ...facadeTexture(6, 6, '#e2d3b6', '#ffe3ac'), base: 0xe2d3b6, windows: 6, floors: 6 },
+    { ...facadeTexture(7, 10, '#dcc39b', '#ffe9bc'), base: 0xdcc39b, windows: 7, floors: 10 },
+    { ...facadeTexture(4, 2, '#e9dcc2', '#ffe6b4'), base: 0xe9dcc2, windows: 4, floors: 2 },
+    { ...facadeTexture(3, 1, '#c9b593', '#ffe4ae'), base: 0xc9b593, windows: 3, floors: 1 },
     // a brick-red block and a grey concrete one, so the street is not one cream
-    { texture: facadeTexture(6, 7, '#a4593f', '#ffd9a0'), base: 0xa4593f, windows: 6, floors: 7 },
-    { texture: facadeTexture(5, 5, '#96999b', '#ffe6b8'), base: 0x96999b, windows: 5, floors: 5 },
+    { ...facadeTexture(6, 7, '#a4593f', '#ffd9a0'), base: 0xa4593f, windows: 6, floors: 7 },
+    { ...facadeTexture(5, 5, '#96999b', '#ffe6b8'), base: 0x96999b, windows: 5, floors: 5 },
   ];
 
   // debug hook: lot positions, so a capture can stand clear of a facade
@@ -681,6 +703,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     if (specs.length === 0) continue;
     const mat = new THREE.MeshStandardMaterial({
       map: styles[style].texture,
+      emissiveMap: styles[style].emissive,
+      emissive: new THREE.Color(0x000000),
+      emissiveIntensity: 0,
       roughness: 0.85,
       metalness: 0.05,
     });

@@ -658,6 +658,17 @@ async function boot(): Promise<void> {
     skyUniforms.sunDirection.value.copy(sunDir);
     skyUniforms.moonDirection.value.copy(moonDir);
     skyUniforms.nightMix.value = night;
+    // lit windows: the facade's night mask turns on as the sun goes down, so a
+    // street at night is a hundred small warm rooms instead of a black slab
+    if (cityVisual) {
+      for (const key of Object.keys(cityVisual.styleMeshes)) {
+        const mesh = cityVisual.styleMeshes[Number(key)];
+        const mat = mesh.material as THREE.MeshStandardMaterial;
+        if (!mat.emissiveMap) continue;
+        mat.emissive.setHex(0xffc98a);
+        mat.emissiveIntensity = night * 1.15;
+      }
+    }
     // A real sunset is a band, not a wash: orange at the horizon, purple
     // overhead, and the blue only comes back once the sun is well up.
     (skyUniforms.topColor.value as THREE.Color)
@@ -1475,7 +1486,8 @@ async function boot(): Promise<void> {
 
       if (minimap) {
         const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(bodyQuat);
-        minimap.draw(t.x, t.z, Math.atan2(fwd.x, fwd.z));
+        const dest = fare?.points().destination;
+        minimap.draw(t.x, t.z, Math.atan2(fwd.x, fwd.z), dest ? { x: dest.x, z: dest.z } : undefined);
       }
 
       const info = renderer.info.render;
