@@ -60,11 +60,16 @@ export function createGarage(x: number, z: number, rotation = 0, apron = 0): Gar
   add(new THREE.BoxGeometry(11.4, 0.3, 8.4), dark, 0, 4.7, -1.4);
   // bay floor inside the shutter
   add(new THREE.BoxGeometry(4.4, 0.06, 5.6), dark, -1.6, 0.14, 0.4);
-  // roller shutter, half up
-  add(new THREE.BoxGeometry(4.6, 1.9, 0.18), steel, -1.6, 2.5, 2.65);
-  for (let i = 0; i < 5; i++) {
-    add(new THREE.BoxGeometry(4.4, 0.06, 0.22), dark, -1.6, 1.8 + i * 0.36, 2.7);
+  // roller shutter, rolled up out of the way so the bay and the car on it show
+  add(new THREE.BoxGeometry(4.6, 0.95, 0.22), steel, -1.6, 3.05, 2.65);
+  for (let i = 0; i < 4; i++) {
+    add(new THREE.BoxGeometry(4.4, 0.06, 0.26), dark, -1.6, 2.7 + i * 0.22, 2.7);
   }
+  // strip light inside the bay
+  add(new THREE.BoxGeometry(3.4, 0.08, 0.3), lamp, -1.6, 4.2, 0.6);
+  const bayLight = new THREE.PointLight(0xffe9c0, 26, 12, 2);
+  bayLight.position.set(-1.6, 3.6, 0.6);
+  group.add(bayLight);
   // sign over the bay
   add(new THREE.BoxGeometry(5.6, 1.5, 0.2), sign, -1.6, 3.85, 2.75);
   // lamp over the door

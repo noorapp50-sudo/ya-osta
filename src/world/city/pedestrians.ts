@@ -1,5 +1,7 @@
 // Sidewalk life for the city: walkers that follow the kerb lines of the road
-// graph. One instanced mesh, so the whole crowd is a single draw call.
+// graph. The figure is built from parts, one instanced mesh per material
+// bucket, so a pedestrian has a face, hair, arms, trousers and shoes instead
+// of one clay-coloured box with a ball on top.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { City } from './generator';
@@ -11,6 +13,7 @@ interface Walker {
   side: 1 | -1;
   dir: 1 | -1;
   phase: number;
+  height: number;
 }
 
 export interface PedestrianField {
@@ -21,37 +24,116 @@ export interface PedestrianField {
 
 const COUNT = 90;
 const VISIBLE_RANGE = 130;
-const SHIRTS = [0xdfe7ee, 0xc9d8e4, 0xe8dcc4, 0x9fb3c8, 0xd8c6b4, 0xb9c4b0, 0xe4d3d3];
-const SKIN = [0xa9744f, 0x8d5f3e, 0xc08a63, 0x7a4f34];
+const SHIRTS = [0xdfe7ee, 0xc9d8e4, 0xe8dcc4, 0x9fb3c8, 0xd8c6b4, 0xb9c4b0, 0xe4d3d3, 0x5d7a8c, 0x8a6f5a];
+const SKIN = [0xa9744f, 0x8d5f3e, 0xc08a63, 0x7a4f34, 0xd7a377];
+const TROUSERS = [0x2b3440, 0x1c1f24, 0x4a4a3f, 0x37455c, 0x6b6152];
+const HAIR = [0x1a1512, 0x241c16, 0x3a2c20, 0x0f0d0b];
 
-function figureGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const legs = new THREE.BoxGeometry(0.30, 0.86, 0.24);
-  legs.translate(0, 0.43, 0);
-  parts.push(legs);
-  const torso = new THREE.BoxGeometry(0.38, 0.56, 0.24);
-  torso.translate(0, 1.14, 0);
-  parts.push(torso);
-  const head = new THREE.SphereGeometry(0.115, 10, 8);
-  head.translate(0, 1.55, 0);
-  parts.push(head);
+/** One material bucket of the figure, merged into a single geometry. */
+function bucket(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   const merged = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
-  return merged ?? new THREE.BoxGeometry(0.4, 1.7, 0.24);
+  return merged ?? new THREE.BoxGeometry(0.1, 0.1, 0.1);
+}
+
+function box(w: number, h: number, d: number, x: number, y: number, z: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(w, h, d);
+  g.translate(x, y, z);
+  return g;
+}
+
+function sphere(r: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(r, 14, 10);
+  g.scale(sx, sy, sz);
+  g.translate(x, y, z);
+  return g;
+}
+
+function cyl(r: number, h: number, x: number, y: number, z: number): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(r, r, h, 10);
+  g.translate(x, y, z);
+  return g;
+}
+
+interface Figure {
+  skin: THREE.BufferGeometry;
+  shirt: THREE.BufferGeometry;
+  trousers: THREE.BufferGeometry;
+  shoes: THREE.BufferGeometry;
+  hair: THREE.BufferGeometry;
+}
+
+/** A person, feet at y = 0, about 1.74 m tall. */
+function figure(): Figure {
+  const skinParts: THREE.BufferGeometry[] = [
+    // neck and head
+    cyl(0.048, 0.09, 0, 1.475, 0),
+    sphere(0.105, 0, 1.6, 0, 1, 1.12, 1),
+    // ears
+    box(0.03, 0.05, 0.02, -0.104, 1.6, 0),
+    box(0.03, 0.05, 0.02, 0.104, 1.6, 0),
+    // nose
+    box(0.028, 0.035, 0.03, 0, 1.585, 0.104),
+    // hands
+    box(0.072, 0.1, 0.09, -0.235, 0.86, 0),
+    box(0.072, 0.1, 0.09, 0.235, 0.86, 0),
+  ];
+  const shirtParts: THREE.BufferGeometry[] = [
+    // torso, tapered by two stacked boxes
+    box(0.34, 0.4, 0.21, 0, 1.24, 0),
+    box(0.31, 0.22, 0.2, 0, 0.95, 0),
+    // shoulders and arms, hanging slightly away from the body
+    box(0.1, 0.5, 0.11, -0.225, 1.1, 0),
+    box(0.1, 0.5, 0.11, 0.225, 1.1, 0),
+  ];
+  const trouserParts: THREE.BufferGeometry[] = [
+    box(0.3, 0.18, 0.2, 0, 0.83, 0),
+    box(0.135, 0.72, 0.17, -0.085, 0.42, 0),
+    box(0.135, 0.72, 0.17, 0.085, 0.42, 0),
+  ];
+  const shoeParts: THREE.BufferGeometry[] = [
+    box(0.12, 0.075, 0.27, -0.085, 0.038, 0.03),
+    box(0.12, 0.075, 0.27, 0.085, 0.038, 0.03),
+  ];
+  const hairParts: THREE.BufferGeometry[] = [
+    // a cap of hair over the skull, plus the two eyes and brows
+    sphere(0.108, 0, 1.625, -0.005, 1, 0.85, 1.02),
+    box(0.022, 0.02, 0.014, -0.042, 1.612, 0.1),
+    box(0.022, 0.02, 0.014, 0.042, 1.612, 0.1),
+    box(0.05, 0.012, 0.012, -0.042, 1.638, 0.099),
+    box(0.05, 0.012, 0.012, 0.042, 1.638, 0.099),
+  ];
+  return {
+    skin: bucket(skinParts),
+    shirt: bucket(shirtParts),
+    trousers: bucket(trouserParts),
+    shoes: bucket(shoeParts),
+    hair: bucket(hairParts),
+  };
 }
 
 export function createPedestrians(city: City): PedestrianField {
   const group = new THREE.Group();
-  const geo = figureGeometry();
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
-  const mesh = new THREE.InstancedMesh(geo, mat, COUNT);
-  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  mesh.castShadow = true;
-  mesh.frustumCulled = false;
-  group.add(mesh);
+  const fig = figure();
+  const make = (geo: THREE.BufferGeometry, rough = 0.9): THREE.InstancedMesh => {
+    const mat = new THREE.MeshStandardMaterial({ roughness: rough });
+    const inst = new THREE.InstancedMesh(geo, mat, COUNT);
+    inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    inst.castShadow = true;
+    inst.frustumCulled = false;
+    group.add(inst);
+    return inst;
+  };
+  const skinMesh = make(fig.skin, 0.85);
+  const shirtMesh = make(fig.shirt);
+  const trouserMesh = make(fig.trousers);
+  const shoeMesh = make(fig.shoes, 0.6);
+  const hairMesh = make(fig.hair, 0.8);
+  const parts = [skinMesh, shirtMesh, trouserMesh, shoeMesh, hairMesh];
 
   const walkers: Walker[] = [];
-  const palette = new THREE.Color();
+  const c = new THREE.Color();
+  const pick = <T>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
   for (let i = 0; i < COUNT; i++) {
     walkers.push({
       road: Math.floor(Math.random() * city.roads.length),
@@ -60,11 +142,17 @@ export function createPedestrians(city: City): PedestrianField {
       side: Math.random() < 0.5 ? -1 : 1,
       dir: Math.random() < 0.5 ? -1 : 1,
       phase: Math.random() * Math.PI * 2,
+      height: 0.92 + Math.random() * 0.16,
     });
-    palette.setHex(i % 5 === 0 ? SKIN[Math.floor(Math.random() * SKIN.length)] : SHIRTS[Math.floor(Math.random() * SHIRTS.length)]);
-    mesh.setColorAt(i, palette);
+    skinMesh.setColorAt(i, c.setHex(pick(SKIN)));
+    shirtMesh.setColorAt(i, c.setHex(pick(SHIRTS)));
+    trouserMesh.setColorAt(i, c.setHex(pick(TROUSERS)));
+    shoeMesh.setColorAt(i, c.setHex(pick([0x1a1a1a, 0x2a2118, 0x3a3a3a])));
+    hairMesh.setColorAt(i, c.setHex(pick(HAIR)));
   }
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  for (const p of parts) {
+    if (p.instanceColor) p.instanceColor.needsUpdate = true;
+  }
 
   const matrix = new THREE.Matrix4();
   const quat = new THREE.Quaternion();
@@ -123,18 +211,20 @@ export function createPedestrians(city: City): PedestrianField {
       }
       const nx = -dz / len;
       const nz = dx / len;
-      const offset = road.width / 2 + 2.4;
-      pos.set(a.x + dx * w.t + nx * offset * w.side, 0.06, a.z + dz * w.t + nz * offset * w.side);
+      // pavement, not the carriageway: the kerb is at width/2, the walk is
+      // 1.6 m behind it
+      const offset = road.width / 2 + 1.6;
+      pos.set(a.x + dx * w.t + nx * offset * w.side, 0.16, a.z + dz * w.t + nz * offset * w.side);
       const away = pos.distanceTo(focus) > VISIBLE_RANGE;
-      const bob = Math.sin(w.phase + w.t * len * 2.2) * 0.02;
+      const bob = Math.sin(w.phase + w.t * len * 2.2) * 0.018;
       pos.y += bob;
       const heading = Math.atan2(dx * w.dir, dz * w.dir);
       quat.setFromAxisAngle(up, heading);
-      scale.setScalar(away ? 0 : 1);
+      scale.setScalar(away ? 0 : w.height);
       matrix.compose(pos, quat, scale);
-      mesh.setMatrixAt(i, matrix);
+      for (const p of parts) p.setMatrixAt(i, matrix);
     }
-    mesh.instanceMatrix.needsUpdate = true;
+    for (const p of parts) p.instanceMatrix.needsUpdate = true;
   };
 
   return { group, update, count: COUNT };
