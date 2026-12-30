@@ -863,14 +863,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         open: false,
       });
     }
-    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ color: 0xb3a58c, roughness: 0.93 }), (bw, mesh, i) => {
+    chunked(backWalls, unit, new THREE.MeshStandardMaterial({ map: styles[0].texture, roughness: 0.93 }), (bw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), bw.yaw);
       pos.set(bw.x, 1.8, bw.z);
       scale.set(bw.w, 3.6, 0.24);
       m.compose(pos, qq, scale);
       mesh.setMatrixAt(i, m);
     }, false);
-    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ color: 0xa89a80, roughness: 0.92 }), (sw, mesh, i) => {
+    chunked(sideWalls, unit, new THREE.MeshStandardMaterial({ map: styles[0].texture, roughness: 0.92 }), (sw, mesh, i) => {
       const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sw.yaw);
       pos.set(sw.x, 1.8, sw.z);
       scale.set(0.2, 3.6, sw.w);
