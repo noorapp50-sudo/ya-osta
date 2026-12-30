@@ -272,7 +272,8 @@ async function boot(): Promise<void> {
               : spec.z > roadZ
                 ? Math.PI
                 : 0;
-            q.setFromAxisAngle(up, face);
+            // the exported model keeps its shopfront on local -Z (Blender +Y becomes -Z)
+            q.setFromAxisAngle(up, face + Math.PI);
             const vert = Math.min(1.35, Math.max(0.85, spec.height / 18));
             const along = Math.min(2.2, spec.depth / 36);
             const across = Math.min(2.0, spec.width / 30);
