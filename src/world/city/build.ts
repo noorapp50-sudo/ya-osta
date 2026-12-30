@@ -240,7 +240,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   }
 
   // ---- ground-floor shops, awnings and rooftop tanks --------------------
-  const shopBuildings = city.buildings.filter((b) => b.hasShop);
+  const shopBuildings = city.buildings.filter((b) => b.hasShop && b.style !== 0);
   if (shopBuildings.length) {
     const shopMat = new THREE.MeshStandardMaterial({ color: 0x2b2b2f, roughness: 0.6, metalness: 0.1 });
     const shops = new THREE.InstancedMesh(boxGeo, shopMat, shopBuildings.length);
