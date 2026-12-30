@@ -403,6 +403,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const lines: Spot[] = [];
   const cloths: Array<Spot & { tint: number }> = [];
   const acs: Spot[] = [];
+  const balconies: Array<Spot & { laundry: boolean }> = [];
 
   for (const b of city.buildings) {
     if (b.style === 4) continue; // port sheds: flat tin roofs, no kit
@@ -482,6 +483,79 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         ry,
       });
     }
+
+    // balconies on the street face: a slab, a railing on three sides, and
+    // washing on some of them - the thing an Egyptian block has that a
+    // window grid does not
+    if (Math.random() < 0.42) {
+      const runDepth = Math.abs(dir.x) * b.width + Math.abs(dir.z) * b.depth;
+      const outX = -dir.z;
+      const outZ = dir.x;
+      const bays = 1 + Math.floor(Math.random() * 2);
+      for (let k = 0; k < bays; k++) {
+        const along = (Math.random() * 2 - 1) * Math.max(0.5, halfW * 0.75);
+        for (let f = 1; f < floors; f++) {
+          balconies.push({
+            x: b.x + outX * along + dir.x * (runDepth / 2 + 0.42),
+            y: f * 3.1 + 0.55,
+            z: b.z + outZ * along + dir.z * (runDepth / 2 + 0.42),
+            ry,
+            laundry: Math.random() < 0.4,
+          });
+        }
+      }
+    }
+  }
+
+  if (balconies.length) {
+    const slabGeo = new THREE.BoxGeometry(2.5, 0.16, 0.9);
+    const railGeo = mergeGeometries(
+      [
+        new THREE.BoxGeometry(2.5, 0.95, 0.05).translate(0, 0.48, 0.43),
+        new THREE.BoxGeometry(0.05, 0.95, 0.9).translate(-1.23, 0.48, 0),
+        new THREE.BoxGeometry(0.05, 0.95, 0.9).translate(1.23, 0.48, 0),
+        new THREE.BoxGeometry(2.5, 0.07, 0.11).translate(0, 0.96, 0.43),
+      ],
+      false,
+    ) ?? new THREE.BoxGeometry(2.5, 0.95, 0.05);
+    const slabs = new THREE.InstancedMesh(slabGeo, new THREE.MeshStandardMaterial({ color: 0xcfc7b6, roughness: 0.92 }), balconies.length);
+    const rails = new THREE.InstancedMesh(railGeo, new THREE.MeshStandardMaterial({ color: 0x8f9a92, roughness: 0.7, metalness: 0.25 }), balconies.length);
+    const clothList = balconies.filter((b) => b.laundry);
+    const clothGeo = new THREE.BoxGeometry(0.42, 0.62, 0.03);
+    const clothMesh = clothList.length
+      ? new THREE.InstancedMesh(clothGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, side: THREE.DoubleSide }), clothList.length * 3)
+      : null;
+    const clothCols = [0xe8e2d4, 0xb8d4e8, 0xe8b8b8, 0xd8e0b8, 0xe8d0a0, 0xc8b8e0];
+    let ci = 0;
+    balconies.forEach((b, i) => {
+      e.set(0, b.ry, 0);
+      q.setFromEuler(e);
+      pos.set(b.x, b.y, b.z);
+      scale.set(1, 1, 1);
+      m.compose(pos, q, scale);
+      slabs.setMatrixAt(i, m);
+      rails.setMatrixAt(i, m);
+      if (b.laundry && clothMesh) {
+        for (let k = 0; k < 3; k++) {
+          const off = (k - 1) * 0.62;
+          pos.set(b.x + Math.cos(b.ry) * off, b.y + 0.62, b.z - Math.sin(b.ry) * off);
+          m.compose(pos, q, scale);
+          clothMesh.setMatrixAt(ci, m);
+          clothMesh.setColorAt(ci, new THREE.Color(clothCols[ci % clothCols.length]));
+          ci++;
+        }
+      }
+    });
+    slabs.instanceMatrix.needsUpdate = true;
+    rails.instanceMatrix.needsUpdate = true;
+    if (clothMesh) {
+      clothMesh.instanceMatrix.needsUpdate = true;
+      if (clothMesh.instanceColor) clothMesh.instanceColor.needsUpdate = true;
+    }
+    slabs.castShadow = true;
+    slabs.receiveShadow = true;
+    group.add(slabs, rails);
+    if (clothMesh) group.add(clothMesh);
   }
 
   if (tanks.length) {
