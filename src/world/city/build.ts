@@ -126,6 +126,30 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   paving.receiveShadow = true;
   group.add(paving);
 
+  const sea = new THREE.Mesh(
+    new THREE.PlaneGeometry(700, city.size + 900),
+    new THREE.MeshStandardMaterial({ color: 0x2f7186, roughness: 0.12, metalness: 0.55 }),
+  );
+  sea.rotation.x = -Math.PI / 2;
+  sea.position.set(-city.size / 2 - 430, -0.25, 0);
+  group.add(sea);
+
+  const groundBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  colliders.push(
+    world.createCollider(RAPIER.ColliderDesc.cuboid(4000, 0.5, 4000).setTranslation(0, -0.5, 0).setFriction(1.0), groundBody),
+  );
+
+  // ---- roads ------------------------------------------------------------
+  const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTexture(4), color: 0x8e8e8e, roughness: 0.85 });
+  const roadGeo = new THREE.PlaneGeometry(1, 1);
+  const roadInstances = new THREE.InstancedMesh(roadGeo, roadMat, city.roads.length);
+  roadInstances.receiveShadow = true;
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const pos = new THREE.Vector3();
+  const scale = new THREE.Vector3();
+
   // ---- parked cars along the kerb ---------------------------------------
   // An empty street is the fastest way to make a city look dead: these are
   // static bodies in the parking lane, so every street has a few cars in it
@@ -192,29 +216,6 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(parkBodies, parkDark);
   }
 
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(700, city.size + 900),
-    new THREE.MeshStandardMaterial({ color: 0x2f7186, roughness: 0.12, metalness: 0.55 }),
-  );
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(-city.size / 2 - 430, -0.25, 0);
-  group.add(sea);
-
-  const groundBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
-  colliders.push(
-    world.createCollider(RAPIER.ColliderDesc.cuboid(4000, 0.5, 4000).setTranslation(0, -0.5, 0).setFriction(1.0), groundBody),
-  );
-
-  // ---- roads ------------------------------------------------------------
-  const roadMat = new THREE.MeshStandardMaterial({ map: asphaltTexture(4), color: 0x8e8e8e, roughness: 0.85 });
-  const roadGeo = new THREE.PlaneGeometry(1, 1);
-  const roadInstances = new THREE.InstancedMesh(roadGeo, roadMat, city.roads.length);
-  roadInstances.receiveShadow = true;
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  const pos = new THREE.Vector3();
-  const scale = new THREE.Vector3();
 
   city.roads.forEach((road, i) => {
     const a = city.intersections[road.a];
