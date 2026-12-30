@@ -666,7 +666,7 @@ async function boot(): Promise<void> {
         const mat = mesh.material as THREE.MeshStandardMaterial;
         if (!mat.emissiveMap) continue;
         mat.emissive.setHex(0xffc98a);
-        mat.emissiveIntensity = night * 1.15;
+        mat.emissiveIntensity = night * 0.7;
       }
     }
     // A real sunset is a band, not a wash: orange at the horizon, purple
@@ -707,6 +707,9 @@ async function boot(): Promise<void> {
     // at night the ambient has to drop away, or the walls stay as bright as
     // noon and the lamps have nothing to do
     hemi.intensity = 0.04 + day * 0.64;
+    // the room environment is a constant fill light: at full strength it kept
+    // every wall as bright as noon, so night never arrived on the facades
+    scene.environmentIntensity = 0.05 + day * 0.5;
     (hemi.color as THREE.Color).copy(tmpColour2.setHex(0x121a2e)).lerp(new THREE.Color(0xbcd4ec), day);
     (hemi.groundColor as THREE.Color).copy(new THREE.Color(0x0d1016)).lerp(new THREE.Color(0xcfc3ae), day);
 
