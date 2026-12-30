@@ -45,7 +45,8 @@ export function createSignals(city: City, focus: THREE.Vector3): SignalField {
       const green = new THREE.MeshStandardMaterial({ color: 0x0d4a22, emissive: 0x2fd35f, emissiveIntensity: 0.1, roughness: 0.4 });
       [red, amber, green].forEach((mat, k) => {
         const lamp = new THREE.Mesh(lampGeo, mat);
-        lamp.position.set(node.x + dx * 8.4, 4.34 - k * 0.3, node.z + dz * 8.4);
+        // sit the lamps proud of the head, on the face that looks at the road
+        lamp.position.set(node.x + dx * 8.4 - dx * 0.16, 4.34 - k * 0.3, node.z + dz * 8.4 - dz * 0.16);
         group.add(lamp);
       });
       lamps.push({ red, amber, green, horizontal });
