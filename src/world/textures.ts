@@ -77,6 +77,31 @@ export function sandTexture(repeat = 120): THREE.Texture {
   return tex;
 }
 
+export function pavingTexture(): THREE.Texture {
+  const size = 256;
+  const [c, ctx] = canvas(size);
+  ctx.fillStyle = '#8f8a80';
+  ctx.fillRect(0, 0, size, size);
+  const rows = 8;
+  const bh = size / rows;
+  const bw = bh * 1.6;
+  for (let r = 0; r < rows; r++) {
+    const offset = (r % 2) * (bw / 2);
+    for (let x = -bw; x < size + bw; x += bw) {
+      const shade = 0.86 + Math.random() * 0.2;
+      const warm = Math.random() < 0.22;
+      const base = warm ? [150, 96, 74] : [146, 141, 132];
+      ctx.fillStyle = `rgb(${Math.round(base[0] * shade)},${Math.round(base[1] * shade)},${Math.round(base[2] * shade)})`;
+      ctx.fillRect(x + offset + 1, r * bh + 1, bw - 2, bh - 2);
+    }
+  }
+  noise(ctx, size, 14, 1);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function kerbTexture(): THREE.Texture {
   const size = 128;
   const [c, ctx] = canvas(size);

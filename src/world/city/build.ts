@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { City } from './generator';
-import { asphaltTexture, sandTexture } from '../textures';
+import { asphaltTexture, pavingTexture, sandTexture } from '../textures';
 
 function facadeTexture(windows: number, floors: number, base: string, lit: string): THREE.Texture {
   const size = 256;
@@ -95,6 +95,38 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   group.add(ground);
+
+  // ---- paved sidewalks: every block apron is tiled, not bare sand -------
+  const grid = Math.round(city.size / city.cell) + 1;
+  const blockSpan = city.cell - 18;
+  const pavingGeo = new THREE.PlaneGeometry(1, 1);
+  pavingGeo.rotateX(-Math.PI / 2);
+  const uv = pavingGeo.getAttribute('uv') as THREE.BufferAttribute;
+  const tilesPerMetre = 1 / 4;
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) * blockSpan * tilesPerMetre, uv.getY(i) * blockSpan * tilesPerMetre);
+  }
+  uv.needsUpdate = true;
+  const paving = new THREE.InstancedMesh(
+    pavingGeo,
+    new THREE.MeshStandardMaterial({ map: pavingTexture(), color: 0xcfc8bb, roughness: 0.94 }),
+    Math.max(1, (grid - 1) * (grid - 1)),
+  );
+  paving.receiveShadow = true;
+  let paved = 0;
+  const paveMatrix = new THREE.Matrix4();
+  for (let ix = 0; ix < grid - 1; ix++) {
+    for (let iz = 0; iz < grid - 1; iz++) {
+      const cx = ix * city.cell - city.size / 2 + city.cell / 2;
+      const cz = iz * city.cell - city.size / 2 + city.cell / 2;
+      paveMatrix.makeScale(blockSpan, 1, blockSpan);
+      paveMatrix.setPosition(cx, 0.06, cz);
+      paving.setMatrixAt(paved++, paveMatrix);
+    }
+  }
+  paving.count = paved;
+  paving.instanceMatrix.needsUpdate = true;
+  group.add(paving);
 
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(700, city.size + 900),
