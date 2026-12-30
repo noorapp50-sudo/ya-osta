@@ -187,43 +187,82 @@ function microbus(): THREE.BufferGeometry {
 }
 
 function truck(): THREE.BufferGeometry {
+  // A Cairo flatbed: a square cab you can see the driver in, a gap of chassis
+  // between cab and bed, and a bed with rails. The modelled glb read as one
+  // plain box from the pavement, so the truck is built here where every part
+  // is under our control.
   const paint: THREE.BufferGeometry[] = [];
-  const cab = new THREE.BoxGeometry(1.86, 1.34, 1.70);
-  cab.translate(0, 1.16, 1.62);
-  paint.push(cab);
-  const bed = new THREE.BoxGeometry(1.90, 0.90, 2.90);
-  bed.translate(0, 1.06, -0.85);
-  paint.push(bed);
-  const chassis = new THREE.BoxGeometry(1.70, 0.24, 5.00);
-  chassis.translate(0, 0.58, 0);
+  const chassis = new THREE.BoxGeometry(1.66, 0.20, 5.10);
+  chassis.translate(0, 0.62, 0);
   paint.push(chassis);
+  // the cab: shorter than the bed, and set forward of it with a real gap
+  const cab = new THREE.BoxGeometry(1.86, 1.28, 1.70);
+  cab.translate(0, 1.44, 1.66);
+  paint.push(cab);
+  const cabRoof = new THREE.BoxGeometry(1.90, 0.09, 1.78);
+  cabRoof.translate(0, 2.12, 1.66);
+  paint.push(cabRoof);
+  // the bed: side panels, a tailgate and a floor, so it is not a solid slab
+  const bedFloor = new THREE.BoxGeometry(1.94, 0.14, 3.20);
+  bedFloor.translate(0, 0.86, -1.10);
+  paint.push(bedFloor);
+  const bedSide = pair(0.94, 1.16, -1.10, 0.06, 0.58, 3.20);
+  paint.push(bedSide);
+  const bedFront = new THREE.BoxGeometry(1.94, 0.60, 0.07);
+  bedFront.translate(0, 1.16, 0.50);
+  paint.push(bedFront);
+  const tailgate = new THREE.BoxGeometry(1.94, 0.58, 0.07);
+  tailgate.translate(0, 1.16, -2.70);
+  paint.push(tailgate);
+  // a headboard behind the cab, which is what gives the gap its shadow line
+  const headboard = new THREE.BoxGeometry(1.90, 0.92, 0.06);
+  headboard.translate(0, 1.40, 0.46);
+  paint.push(headboard);
+  const bumper = new THREE.BoxGeometry(1.94, 0.22, 0.16);
+  bumper.translate(0, 0.74, 2.56);
+  paint.push(bumper);
+
   const glass = mergeGeometries(
     [
-      new THREE.BoxGeometry(1.70, 0.52, 0.12).translate(0, 1.48, 2.46),
-      new THREE.BoxGeometry(1.90, 0.44, 1.1).translate(0, 1.46, 1.55),
+      // windscreen, slightly proud of the cab face
+      new THREE.BoxGeometry(1.66, 0.54, 0.08).translate(0, 1.74, 2.52),
+      // side windows either side of the cab
+      new THREE.BoxGeometry(0.05, 0.48, 0.92).translate(-0.94, 1.72, 1.62),
+      new THREE.BoxGeometry(0.05, 0.48, 0.92).translate(0.94, 1.72, 1.62),
+      // a rear window in the cab back
+      new THREE.BoxGeometry(1.10, 0.40, 0.05).translate(0, 1.74, 0.80),
     ],
     false,
-  ) ?? new THREE.BoxGeometry(1.70, 0.52, 0.12);
+  ) ?? new THREE.BoxGeometry(1.66, 0.54, 0.08);
+
   const darkParts = mergeGeometries(
     [
-      new THREE.BoxGeometry(1.88, 0.24, 5.00).translate(0, 0.42, 0),
-      furniture(0.93, 1.56, 2.30, 1.34, [0.2]),
+      // the shadowed gap between cab and bed
+      new THREE.BoxGeometry(1.74, 0.96, 0.30).translate(0, 1.30, 0.63),
+      // door seams, handles and the grille
+      pair(0.94, 1.36, 2.06, 0.03, 1.14, 0.03),
+      pair(0.95, 1.42, 1.28, 0.16, 0.05, 0.05),
+      new THREE.BoxGeometry(1.30, 0.26, 0.06).translate(0, 1.06, 2.53),
+      // panel lines along the bed sides, and the tailgate split
+      pair(0.965, 1.02, -1.10, 0.02, 0.04, 3.10),
+      new THREE.BoxGeometry(0.03, 0.56, 0.04).translate(0, 1.16, -2.74),
+      // mudguards over the rear wheels
+      pair(0.99, 0.84, -1.45, 0.08, 0.16, 1.30),
     ],
     false,
-  ) ?? new THREE.BoxGeometry(1.88, 0.24, 5.00);
-  const wheelGeo = wheels(0.86, -1.45, 1.65, 0.40);
-  const caps = hubcaps(0.98, -1.45, 1.65, 0.22);
-  const front = mergeGeometries(
-    [pair(0.66, 0.86, 2.46, 0.32, 0.15, 0.06)],
+  ) ?? new THREE.BoxGeometry(1.74, 0.96, 0.30);
+
+  const wheelGeo = wheels(0.86, 1.65, -1.45, 0.40);
+  const caps = hubcaps(0.87, 1.65, -1.45, 0.22);
+  const front = mergeGeometries([pair(0.66, 0.86, 2.52, 0.30, 0.16, 0.06)], false) ?? pair(0.66, 0.86, 2.52, 0.30, 0.16, 0.06);
+  const rear = mergeGeometries([pair(0.80, 1.02, -2.74, 0.16, 0.26, 0.05)], false) ?? pair(0.80, 1.02, -2.74, 0.16, 0.26, 0.05);
+  const chrome = mergeGeometries(
+    [caps, pair(1.02, 1.86, 1.90, 0.06, 0.34, 0.10), pair(1.01, 1.52, 1.30, 0.10, 0.04, 0.04)],
     false,
-  ) ?? pair(0.66, 0.86, 2.46, 0.32, 0.15, 0.06);
-  const rear = mergeGeometries(
-    [pair(0.78, 0.98, -2.29, 0.18, 0.13, 0.05)],
-    false,
-  ) ?? pair(0.78, 0.98, -2.29, 0.18, 0.13, 0.05);
+  ) ?? caps;
   const paintGeo = mergeGeometries(paint, false);
   paint.forEach((p) => p.dispose());
-  return mergeGeometries([paintGeo!, glass, darkParts, wheelGeo, front, rear, caps], true) ?? paintGeo!;
+  return mergeGeometries([paintGeo!, glass, darkParts, wheelGeo, front, rear, chrome], true) ?? paintGeo!;
 }
 
 /**
