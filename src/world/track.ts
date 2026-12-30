@@ -33,7 +33,7 @@ export class TestTrack {
   private buildGround(world: RAPIER.World): void {
     const sand = sandTexture(160);
     const geo = new THREE.PlaneGeometry(2400, 2400);
-    const mat = new THREE.MeshStandardMaterial({ map: sand, roughness: 0.95, metalness: 0 });
+    const mat = new THREE.MeshStandardMaterial({ map: sand, color: 0xbda37a, roughness: 0.95, metalness: 0 });
     const ground = new THREE.Mesh(geo, mat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
@@ -191,11 +191,11 @@ export class TestTrack {
 
     const signMat = new THREE.MeshStandardMaterial({ map: signTexture(['يا أسطى', 'ميدان التدريب'], '#123c31', '#f5d67a'), roughness: 0.7 });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), signMat);
-    sign.position.set(0, 7.2, 10.3);
+    sign.position.set(0, 7.2, 9.7);
+    sign.rotation.y = Math.PI;
     this.group.add(sign);
     const signBack = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), steel);
-    signBack.position.set(0, 7.2, 9.95);
-    signBack.rotation.y = Math.PI;
+    signBack.position.set(0, 7.2, 10.05);
     this.group.add(signBack);
   }
 

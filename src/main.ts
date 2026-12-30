@@ -27,10 +27,10 @@ function buildSky(scene: THREE.Scene): void {
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      topColor: { value: new THREE.Color(0x2f6fa8) },
-      horizonColor: { value: new THREE.Color(0xe8d3a8) },
+      topColor: { value: new THREE.Color(0x2a6ea6) },
+      horizonColor: { value: new THREE.Color(0xdcc194) },
       sunColor: { value: new THREE.Color(0xfff0c4) },
-      sunDirection: { value: new THREE.Vector3(0.45, 0.35, -0.82).normalize() },
+      sunDirection: { value: new THREE.Vector3(0.62, 0.34, -0.71).normalize() },
     },
     vertexShader: `
       varying vec3 vWorldPosition;
@@ -111,12 +111,12 @@ async function boot(): Promise<void> {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 0.92;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   canvasHost.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xd8c9ab, 0.0016);
+  scene.fog = new THREE.FogExp2(0xd6cdb8, 0.00055);
   buildSky(scene);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -132,8 +132,8 @@ async function boot(): Promise<void> {
   const track = new TestTrack(scene, world);
   void track;
 
-  const sun = new THREE.DirectionalLight(0xfff1d0, 3.1);
-  sun.position.set(60, 90, -40);
+  const sun = new THREE.DirectionalLight(0xffe9c2, 3.4);
+  sun.position.set(80, 52, -58);
   sun.castShadow = true;
   sun.shadow.mapSize.set(coarse ? 1024 : 2048, coarse ? 1024 : 2048);
   sun.shadow.camera.near = 1;
@@ -146,7 +146,7 @@ async function boot(): Promise<void> {
   scene.add(sun);
   scene.add(sun.target);
 
-  const hemi = new THREE.HemisphereLight(0xbfd8ff, 0xd8b98a, 1.1);
+  const hemi = new THREE.HemisphereLight(0xa8c8ea, 0xc2a678, 0.55);
   scene.add(hemi);
 
   setProgress(48, 'تجميع التاكسي…');
@@ -234,7 +234,7 @@ async function boot(): Promise<void> {
       const speed = Math.hypot(v.x, v.z);
       rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
 
-      sun.position.set(t.x + 60, 90, t.z - 40);
+      sun.position.set(t.x + 80, 52, t.z - 58);
       sun.target.position.set(t.x, 0, t.z);
 
       const slip = Math.abs(vehicle.acceleration) > 6 ? 1 : Math.min(1, Math.abs(av.y) * 0.35);
