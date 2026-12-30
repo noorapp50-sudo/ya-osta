@@ -72,10 +72,41 @@ export function createPedestrians(city: City): PedestrianField {
   const scale = new THREE.Vector3(1, 1, 1);
   const up = new THREE.Vector3(0, 1, 0);
 
+  // A walker that drifts out of sight hops onto a road near the player, so the
+  // crowd is always where it can be seen without paying for the whole city.
+  const reseed = (w: Walker, focus: THREE.Vector3): void => {
+    let best = -1;
+    let bestDist = Infinity;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const idx = Math.floor(Math.random() * city.roads.length);
+      const r = city.roads[idx];
+      const a = city.intersections[r.a];
+      const b = city.intersections[r.b];
+      const mx = (a.x + b.x) / 2;
+      const mz = (a.z + b.z) / 2;
+      const d = Math.hypot(mx - focus.x, mz - focus.z);
+      if (d < bestDist) {
+        bestDist = d;
+        best = idx;
+        if (d < 60) break;
+      }
+    }
+    if (best >= 0) {
+      w.road = best;
+      w.t = 0.15 + Math.random() * 0.7;
+    }
+  };
+
   const update = (dt: number, focus: THREE.Vector3): void => {
     for (let i = 0; i < walkers.length; i++) {
       const w = walkers[i];
-      const road = city.roads[w.road];
+      let road = city.roads[w.road];
+      const pa = city.intersections[road.a];
+      const pb = city.intersections[road.b];
+      if (Math.hypot((pa.x + pb.x) / 2 - focus.x, (pa.z + pb.z) / 2 - focus.z) > VISIBLE_RANGE) {
+        reseed(w, focus);
+        road = city.roads[w.road];
+      }
       const a = city.intersections[road.a];
       const b = city.intersections[road.b];
       const dx = b.x - a.x;
