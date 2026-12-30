@@ -115,8 +115,9 @@ export class CameraRig {
     this.camera.updateProjectionMatrix();
   }
 
-  updateFoot(position: THREE.Vector3, heading: number, dt: number): void {
-    const behind = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading)).multiplyScalar(-4.2);
+  updateFoot(position: THREE.Vector3, heading: number, dt: number, maxDistance = 4.2): void {
+    const distance = Math.max(1.1, maxDistance);
+    const behind = new THREE.Vector3(Math.sin(heading), 0, Math.cos(heading)).multiplyScalar(-distance);
     const desired = position.clone().add(behind).add(new THREE.Vector3(0, 2.15, 0));
     this.current.lerp(desired, 1 - Math.pow(0.0008, dt));
     this.lookAt.lerp(position.clone().add(new THREE.Vector3(0, 1.45, 0)), 1 - Math.pow(0.00005, dt));

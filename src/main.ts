@@ -419,7 +419,13 @@ async function boot(): Promise<void> {
         rig.update(bodyPos, bodyQuat, vehicle.speedKmh, speed * av.y, frameDt);
         if (prompt) prompt.classList.add('hidden');
       } else {
-        rig.updateFoot(hero.root.position.clone(), heroHeading, frameDt);
+        // keep the on-foot camera out of walls: shorten the boom on a hit
+        const eye = hero.root.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+        const boomDir = new THREE.Vector3(Math.sin(heroHeading), 0, Math.cos(heroHeading)).multiplyScalar(-1);
+        const ray = new RAPIER.Ray({ x: eye.x, y: eye.y, z: eye.z }, { x: boomDir.x, y: 0.12, z: boomDir.z });
+        const hit = world.castRay(ray, 4.2, true, undefined, undefined, undefined, vehicle.body);
+        const boom = hit ? Math.max(1.1, hit.timeOfImpact - 0.25) : 4.2;
+        rig.updateFoot(hero.root.position.clone(), heroHeading, frameDt, boom);
         let hint = '';
         if (insideElevator()) hint = home?.isMoving ? 'الأسانسير بيتحرك…' : 'اضغط F تروح الدور التاني';
         else if (insideHome()) hint = 'اضغط F تنادي الأسانسير';
