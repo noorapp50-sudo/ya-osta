@@ -44,7 +44,7 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
     depthWrite: false,
     uniforms: {
       topColor: { value: new THREE.Color(0x3d84c4) },
-      horizonColor: { value: new THREE.Color(0xe4d4b2) },
+      horizonColor: { value: new THREE.Color(0xc9d6de) },
       sunColor: { value: new THREE.Color(0xfff0c4) },
       sunDirection: { value: new THREE.Vector3(0.62, 0.34, -0.71).normalize() },
     },
@@ -64,8 +64,10 @@ function buildSky(scene: THREE.Scene): THREE.Mesh {
       varying vec3 vWorldPosition;
       void main() {
         vec3 dir = normalize(vWorldPosition);
-        float h = clamp(dir.y * 1.6 + 0.02, 0.0, 1.0);
-        vec3 col = mix(horizonColor, topColor, pow(h, 0.55));
+        // the blue has to reach down near the horizon, or the whole sky
+        // reads as a brown haze above the rooftops
+        float h = clamp(dir.y * 2.6 + 0.06, 0.0, 1.0);
+        vec3 col = mix(horizonColor, topColor, pow(h, 0.42));
         // the sun lives in the sky shader and is measured as an angle from
         // the sun direction, so the disc is always a circle: a warm haze, a
         // corona and a soft-edged disc instead of a flat white blob
@@ -236,7 +238,7 @@ async function boot(): Promise<void> {
   canvasHost.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0xe4d4b2, 0.0011);
+  scene.fog = new THREE.FogExp2(0xc9d6de, 0.0008);
   const sky = buildSky(scene);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
