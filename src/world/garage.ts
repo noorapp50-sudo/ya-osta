@@ -2,6 +2,7 @@
 // and a drum by the door.
 import * as THREE from 'three';
 import { signTexture } from './textures';
+import { buildApron } from './apron';
 
 export interface Garage {
   group: THREE.Group;
@@ -11,7 +12,7 @@ export interface Garage {
   radius: number;
 }
 
-export function createGarage(x: number, z: number, rotation = 0): Garage {
+export function createGarage(x: number, z: number, rotation = 0, apron = 0): Garage {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.rotation.y = rotation;
@@ -53,6 +54,7 @@ export function createGarage(x: number, z: number, rotation = 0): Garage {
 
   // forecourt slab
   add(new THREE.BoxGeometry(13, 0.12, 11), concrete, 0, 0.06, 0);
+  buildApron(group, { width: 18, startZ: 5.5, length: apron, driveway: 9 });
   // workshop block
   add(new THREE.BoxGeometry(11, 4.6, 8), wall, 0, 2.3, -1.4);
   add(new THREE.BoxGeometry(11.4, 0.3, 8.4), dark, 0, 4.7, -1.4);

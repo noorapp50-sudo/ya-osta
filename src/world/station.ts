@@ -1,6 +1,7 @@
 // A petrol station: forecourt, canopy, two pumps, a small shop and a lit sign.
 import * as THREE from 'three';
 import { signTexture } from './textures';
+import { buildApron } from './apron';
 
 export interface Station {
   group: THREE.Group;
@@ -10,7 +11,7 @@ export interface Station {
   radius: number;
 }
 
-export function createStation(x: number, z: number, rotation = 0): Station {
+export function createStation(x: number, z: number, rotation = 0, apron = 0): Station {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.rotation.y = rotation;
@@ -50,6 +51,8 @@ export function createStation(x: number, z: number, rotation = 0): Station {
 
   // forecourt
   add(new THREE.BoxGeometry(17, 0.14, 13), concrete, 0, 0.07, 0);
+  // asphalt from the forecourt out to the street, with a dropped kerb
+  buildApron(group, { width: 24, startZ: 6.5, length: apron, driveway: 11 });
   // canopy
   add(new THREE.BoxGeometry(14, 0.55, 10), white, 0, 4.7, 0);
   add(new THREE.BoxGeometry(14.6, 0.2, 10.6), red, 0, 5.05, 0);

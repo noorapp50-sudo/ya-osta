@@ -216,6 +216,31 @@ function loadTaxiModel(taxi: TaxiVisual): void {
   );
 }
 
+/** Distance from a point to the nearest street, plus the direction to it. */
+function nearestRoad(
+  city: import('./world/city/generator').City,
+  pos: { x: number; z: number },
+): { dist: number; width: number; nx: number; nz: number } {
+  let best = { dist: Infinity, width: 10, nx: 0, nz: 1 };
+  for (const road of city.roads) {
+    const a = city.intersections[road.a];
+    const b = city.intersections[road.b];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const len2 = dx * dx + dz * dz || 1;
+    let t = ((pos.x - a.x) * dx + (pos.z - a.z) * dz) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const px = a.x + dx * t;
+    const pz = a.z + dz * t;
+    const dist = Math.hypot(pos.x - px, pos.z - pz);
+    if (dist < best.dist) {
+      const inv = dist > 0.001 ? 1 / dist : 0;
+      best = { dist, width: road.width, nx: (px - pos.x) * inv, nz: (pz - pos.z) * inv };
+    }
+  }
+  return best;
+}
+
 async function boot(): Promise<void> {
   setProgress(8, 'تجهيز محرك الفيزياء…');
   await RAPIER.init();
@@ -322,15 +347,25 @@ async function boot(): Promise<void> {
         (b) => Math.hypot(b.x - pos.x, b.z - pos.z) - Math.hypot(b.width, b.depth) / 2 > gap,
       );
     };
-    clearAround(stationPos, 22);
-    station = createStation(stationPos.x, stationPos.z, Math.PI / 2);
+    // the frontage faces the nearest street and reaches it with real asphalt:
+    // a forecourt sitting in a paved square reads as an empty car park, not a
+    // petrol station on a road
+    const frontage = (pos: { x: number; z: number }, frontageHalf: number) => {
+      const road = nearestRoad(city, pos);
+      const apron = Math.max(3, road.dist - road.width / 2 - frontageHalf);
+      return { rotation: Math.atan2(road.nx, road.nz), apron };
+    };
+    clearAround(stationPos, 14);
+    const stationFront = frontage(stationPos, 6.5);
+    station = createStation(stationPos.x, stationPos.z, stationFront.rotation, stationFront.apron);
     scene.add(station.group);
     fuel = createFuel();
     // the workshop sits on the opposite corner of the same block, with the same
     // footprint-aware clearance so the sky stays open where the player parks
     const garagePos = { x: city.spawn.x - 46, z: city.spawn.z + 22 };
-    clearAround(garagePos, 22);
-    garage = createGarage(garagePos.x, garagePos.z, -Math.PI / 2);
+    clearAround(garagePos, 14);
+    const garageFront = frontage(garagePos, 5.5);
+    garage = createGarage(garagePos.x, garagePos.z, garageFront.rotation, garageFront.apron);
     scene.add(garage.group);
     // a police checkpoint on the avenue a couple of blocks from home
     if (city.intersections.length > 0) {
