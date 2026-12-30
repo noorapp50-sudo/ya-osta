@@ -177,7 +177,7 @@ export function plateTexture(text: string): THREE.Texture {
 
 export function shopSignTexture(name: string, bg: string, fg: string): THREE.Texture {
   const w = 512;
-  const h = 128;
+  const h = 150;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -192,7 +192,15 @@ export function shopSignTexture(name: string, bg: string, fg: string): THREE.Tex
   ctx.fillStyle = fg;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = 'bold 66px "Noto Naskh Arabic", "Amiri", "Times New Roman", serif';
+  // the name keeps its own proportions: shrink it to fit the board instead of
+  // stretching it across the width
+  let px = 74;
+  ctx.font = `bold ${px}px "Noto Naskh Arabic", "Amiri", "Times New Roman", serif`;
+  const maxW = w * 0.84;
+  while (px > 22 && ctx.measureText(name).width > maxW) {
+    px -= 4;
+    ctx.font = `bold ${px}px "Noto Naskh Arabic", "Amiri", "Times New Roman", serif`;
+  }
   ctx.fillText(name, w / 2, h / 2 + 4);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

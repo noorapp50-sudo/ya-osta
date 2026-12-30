@@ -68,10 +68,15 @@ export function createTaxi(): TaxiVisual {
   // ---- cabin ------------------------------------------------------------
   const cabin = new THREE.Group();
   shell.add(cabin);
-  const cabinBody = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.62, 1.98), paint);
-  cabinBody.position.set(0, 0.44, -0.12);
-  cabinBody.castShadow = true;
-  cabin.add(cabinBody);
+  // a hollow shell: waist rail, roof rail, rear wall, floor and a cowl under
+  // the windscreen. A solid box here puts painted metal right behind the glass.
+  for (const side of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.07, 0.26, 1.98), paint, side * 0.685, 0.31, -0.12, cabin);
+    add(new THREE.BoxGeometry(0.07, 0.1, 1.98), paint, side * 0.685, 0.73, -0.12, cabin);
+  }
+  add(new THREE.BoxGeometry(1.44, 0.62, 0.08), paint, 0, 0.44, -1.06, cabin);
+  add(new THREE.BoxGeometry(1.44, 0.08, 1.98), blackTrim, 0, 0.15, -0.12, cabin);
+  add(new THREE.BoxGeometry(1.44, 0.3, 0.1), paint, 0, 0.26, 0.84, cabin);
   // roof
   add(new THREE.BoxGeometry(1.4, 0.08, 1.92), blackTrim, 0, 0.78, -0.12, cabin);
   // window openings: dark glass planes inset on each side
@@ -80,7 +85,15 @@ export function createTaxi(): TaxiVisual {
     glassSide.position.set(side * 0.725, 0.46, -0.12);
     glassSide.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
     cabin.add(glassSide);
+    // window frame: a dark rubber surround so the glass is set into the door
+    add(new THREE.BoxGeometry(0.03, 0.04, 1.92), blackTrim, side * 0.73, 0.72, -0.12, cabin);
+    add(new THREE.BoxGeometry(0.03, 0.04, 1.92), blackTrim, side * 0.73, 0.21, -0.12, cabin);
+    add(new THREE.BoxGeometry(0.03, 0.52, 0.04), blackTrim, side * 0.73, 0.46, 0.83, cabin);
+    add(new THREE.BoxGeometry(0.03, 0.52, 0.04), blackTrim, side * 0.73, 0.46, -1.07, cabin);
   }
+  // windscreen surround
+  add(new THREE.BoxGeometry(1.42, 0.04, 0.05), blackTrim, 0, 0.81, 0.86, cabin);
+  add(new THREE.BoxGeometry(1.42, 0.04, 0.05), blackTrim, 0, 0.16, 0.95, cabin);
   // windscreen and rear window (tilted)
   const windscreen = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.66), glass);
   windscreen.position.set(0, 0.48, 0.9);
@@ -219,21 +232,30 @@ export function createTaxi(): TaxiVisual {
 
   // ---- wheels -----------------------------------------------------------
   const wheels: THREE.Group[] = [];
-  const tyreGeo = new THREE.CylinderGeometry(0.31, 0.31, 0.22, 20);
+  const tyreGeo = new THREE.CylinderGeometry(0.31, 0.31, 0.2, 22);
   tyreGeo.rotateZ(Math.PI / 2);
-  const hubGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.23, 12);
-  hubGeo.rotateZ(Math.PI / 2);
   const hubMat = new THREE.MeshStandardMaterial({ color: 0xc9c9c9, metalness: 0.85, roughness: 0.3 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a4, metalness: 0.75, roughness: 0.42 });
+  // a black ring with a steel wheel inside it: rim disc, five studs, a hub cap
+  const rimGeo = new THREE.CylinderGeometry(0.205, 0.205, 0.205, 18);
+  rimGeo.rotateZ(Math.PI / 2);
+  const capGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.215, 12);
+  capGeo.rotateZ(Math.PI / 2);
+  const studGeo = new THREE.BoxGeometry(0.235, 0.045, 0.045);
   for (let i = 0; i < 4; i++) {
     const wheel = new THREE.Group();
     const tyre = new THREE.Mesh(tyreGeo, rubber);
     tyre.castShadow = true;
     wheel.add(tyre);
-    const hubcap = new THREE.Mesh(hubGeo, hubMat);
-    wheel.add(hubcap);
-    // spoke so the rotation is visible
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.04), hubMat);
-    wheel.add(spoke);
+    const rim = new THREE.Mesh(rimGeo, rimMat);
+    wheel.add(rim);
+    const cap = new THREE.Mesh(capGeo, hubMat);
+    wheel.add(cap);
+    for (let k = 0; k < 4; k++) {
+      const stud = new THREE.Mesh(studGeo, hubMat);
+      stud.rotation.x = (k / 4) * Math.PI;
+      wheel.add(stud);
+    }
     root.add(wheel);
     wheels.push(wheel);
   }

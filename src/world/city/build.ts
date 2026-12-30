@@ -567,7 +567,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       return { x: (best.x - b.x) * inv, z: (best.z - b.z) * inv };
     };
 
-    type Shop = { x: number; z: number; yaw: number; w: number; k: number };
+    type Shop = { x: number; z: number; yaw: number; w: number; k: number; open: boolean };
     const shops: Shop[] = [];
     const piers: Shop[] = [];
     for (const b of streetBuildings) {
@@ -584,11 +584,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const sz = dir.x;
       for (let j = 0; j < count; j++) {
         const off = -frontage / 2 + w * (j + 0.5);
-        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length });
+        shops.push({ x: fx + sx * off, z: fz + sz * off, yaw, w, k: shops.length, open: Math.random() < 0.4 });
       }
       for (let j = 0; j <= count; j++) {
         const off = -frontage / 2 + w * j;
-        piers.push({ x: fx + sx * off, z: fz + sz * off, yaw, w: 0.52, k: 0 });
+        piers.push({ x: fx + sx * off, z: fz + sz * off, yaw, w: 0.52, k: 0, open: false });
       }
     }
 
@@ -654,11 +654,32 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       mesh.setMatrixAt(i, m);
     };
 
-    chunked(shops, unit, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, emissive: 0xffc074, emissiveIntensity: 0.8, roughness: 0.9 }), (sp, mesh, i) => {
+    const openShops = shops.filter((sp) => sp.open);
+    const closedShops = shops.filter((sp) => !sp.open);
+    // a shop that is open has its light on and its stock on the shelves
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x2a2118, emissive: 0xffbe78, emissiveIntensity: 1.15, roughness: 0.9 }), (sp, mesh, i) => {
       place(mesh, i, sp, 0.01, 0, 1.45, sp.w * 0.84, 2.85, 0.1);
     });
+    chunked(closedShops, unit, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, emissive: 0xffc074, emissiveIntensity: 0.35, roughness: 0.9 }), (sp, mesh, i) => {
+      place(mesh, i, sp, 0.01, 0, 1.45, sp.w * 0.84, 2.85, 0.1);
+    });
+    // shelves and a counter, standing in the opening
+    const shelfMat = new THREE.MeshStandardMaterial({ color: 0x6a4a2c, roughness: 0.85 });
+    for (const y of [0.75, 1.15, 1.55, 1.95]) {
+      chunked(openShops, unit, shelfMat, (sp, mesh, i) => {
+        place(mesh, i, sp, 0.17, 0, y, sp.w * 0.66, 0.05, 0.3);
+      }, false);
+    }
+    chunked(openShops, unit, new THREE.MeshStandardMaterial({ color: 0x8a6a44, roughness: 0.8 }), (sp, mesh, i) => {
+      place(mesh, i, sp, 0.3, 0, 0.45, sp.w * 0.46, 0.9, 0.34);
+    });
+    // the shutter rolled up on its barrel under the sign
+    const coilGeo = new THREE.CylinderGeometry(0.17, 0.17, 1, 12).rotateZ(Math.PI / 2);
+    chunked(openShops, coilGeo, new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }), (sp, mesh, i) => {
+      place(mesh, i, sp, 0.18, 0, 2.86, sp.w * 0.84, 1, 1);
+    });
     chunked(
-      shops,
+      closedShops,
       unit,
       new THREE.MeshStandardMaterial({ map: shutterTexture(), color: 0xb6bdc2, roughness: 0.5, metalness: 0.35 }),
       (sp, mesh, i) => {
@@ -666,7 +687,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       },
     );
     chunked(
-      shops,
+      closedShops,
       unit,
       new THREE.MeshStandardMaterial({ color: 0x2c3d44, roughness: 0.1, metalness: 0.5, transparent: true, opacity: 0.55 }),
       (sp, mesh, i) => {
@@ -675,15 +696,15 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     );
     const awnGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(1, 0.1, 1.3),
-        new THREE.BoxGeometry(1, 0.32, 0.07).translate(0, -0.2, 0.63),
+        new THREE.BoxGeometry(1, 0.09, 1.3),
+        new THREE.BoxGeometry(1, 0.3, 0.06).translate(0, -0.19, 0.63),
       ],
       false,
-    ) ?? new THREE.BoxGeometry(1, 0.1, 1.3);
+    ) ?? new THREE.BoxGeometry(1, 0.09, 1.3);
     const awningMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
     const awningCols = [0xb03a2e, 0x1f6f8b, 0x2e6f4f, 0xc9a227, 0x7d3f98, 0x8c4a2f];
     chunked(shops, awnGeo, awningMat, (sp, mesh, i) => {
-      place(mesh, i, sp, 0.66, 0, 3.18, sp.w * 0.94, 1, 1, -0.16);
+      place(mesh, i, sp, 0.66, 0, 3.2, sp.w * 0.94, 1, 1, -0.22);
       mesh.setColorAt(i, new THREE.Color(awningCols[sp.k % awningCols.length]));
     });
 
