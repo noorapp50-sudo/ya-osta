@@ -297,11 +297,14 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     const midX = (a.x + b.x) / 2;
     const midZ = (a.z + b.z) / 2;
     const off = road.width / 2 + 1.1 + paveW / 2;
+    // the pavement stops short of the junction like the kerb does, otherwise it
+    // runs across the crossing road, buries the zebra and leaves white corners
+    const paveLen = Math.max(4, length - 20);
     for (const sgn of [-1, 1]) {
       pos.set(midX + (horizontal ? 0 : sgn * off), 0.03, midZ + (horizontal ? sgn * off : 0));
       e.set(0, 0, 0);
       q.setFromEuler(e);
-      scale.set(horizontal ? length : paveW, 0.12, horizontal ? paveW : length);
+      scale.set(horizontal ? paveLen : paveW, 0.12, horizontal ? paveW : paveLen);
       m.compose(pos, q, scale);
       pavements.setMatrixAt(paveIndex++, m);
     }
