@@ -712,6 +712,18 @@ async function boot(): Promise<void> {
     scene.environmentIntensity = 0.1 + day * 0.45;
     const pools = (window as unknown as { __POOLS__?: THREE.MeshBasicMaterial }).__POOLS__;
     if (pools) pools.opacity = night * 0.85;
+    const shopPools = (window as unknown as { __SHOPPOOLS__?: THREE.MeshBasicMaterial }).__SHOPPOOLS__;
+    if (shopPools) shopPools.opacity = night * 0.7;
+    // pedestrians are not silhouettes: a little self-lit body keeps them
+    // readable on a dark pavement
+    if (pedestrians) {
+      for (const mesh of pedestrians.group.children) {
+        const m2 = (mesh as THREE.InstancedMesh).material as THREE.MeshStandardMaterial | undefined;
+        if (!m2 || !m2.emissive) continue;
+        m2.emissive.setHex(0x2f353d);
+        m2.emissiveIntensity = night * 0.85;
+      }
+    }
     (hemi.color as THREE.Color).copy(tmpColour2.setHex(0x121a2e)).lerp(new THREE.Color(0xbcd4ec), day);
     (hemi.groundColor as THREE.Color).copy(new THREE.Color(0x0d1016)).lerp(new THREE.Color(0xcfc3ae), day);
 

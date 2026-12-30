@@ -1430,6 +1430,41 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     buildBatches(new THREE.MeshStandardMaterial({ color: 0x6d7175, roughness: 0.75, metalness: 0.15 }), 'awningArm');
     buildBatches(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), 'plain');
 
+    // light spilling out of the open shops: a warm patch on the pavement in
+    // front of every open frontage, drawn additively and faded in at night
+    if (openShops.length) {
+      const c = document.createElement('canvas');
+      c.width = c.height = 128;
+      const g = c.getContext('2d');
+      if (g) {
+        const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+        grad.addColorStop(0, 'rgba(255, 214, 150, 0.8)');
+        grad.addColorStop(0.5, 'rgba(255, 205, 140, 0.28)');
+        grad.addColorStop(1, 'rgba(255, 200, 130, 0)');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 128, 128);
+      }
+      const shopPoolMat = new THREE.MeshBasicMaterial({
+        map: new THREE.CanvasTexture(c),
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const geo = new THREE.PlaneGeometry(7, 6).rotateX(-Math.PI / 2);
+      const mesh = new THREE.InstancedMesh(geo, shopPoolMat, openShops.length);
+      mesh.renderOrder = 3;
+      openShops.forEach((sp, i) => {
+        const qq = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sp.yaw);
+        pos.set(sp.x + Math.sin(sp.yaw) * 2.2, 0.2, sp.z + Math.cos(sp.yaw) * 2.2);
+        m.compose(pos, qq, scale.set(1, 1, 1));
+        mesh.setMatrixAt(i, m);
+      });
+      mesh.frustumCulled = false;
+      group.add(mesh);
+      (window as unknown as { __SHOPPOOLS__?: unknown }).__SHOPPOOLS__ = shopPoolMat;
+    }
+
     // the lifted building needs its own ground-floor side walls, or you can see
     // straight through the block between the shopfronts
     const sideWalls: Shop[] = [];
@@ -1829,8 +1864,10 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       });
       const poolGeo = new THREE.PlaneGeometry(9, 9).rotateX(-Math.PI / 2);
       const pools = new THREE.InstancedMesh(poolGeo, poolMat, poles.length);
+      pools.renderOrder = 3;
       poles.forEach((p, i) => {
-        pos.set(p.x + Math.sin(p.rotation) * 1.45, 0.09, p.z + Math.cos(p.rotation) * 1.45);
+        // 0.2 m up: the pavement top is at 0.15, and a pool under it is invisible
+        pos.set(p.x + Math.sin(p.rotation) * 1.45, 0.2, p.z + Math.cos(p.rotation) * 1.45);
         q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.rotation);
         scale.set(1, 1, 1);
         m.compose(pos, q, scale);
