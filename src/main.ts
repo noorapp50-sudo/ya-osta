@@ -197,10 +197,18 @@ async function boot(): Promise<void> {
     loader.load(
       `${import.meta.env.BASE_URL}assets/buildings/residential.glb`,
       (gltf) => {
+        // Bake each part's node transform into its geometry: instancing uses the
+        // geometry alone, so a dropped node offset would leave parts at the origin.
+        gltf.scene.updateMatrixWorld(true);
         const meshes: THREE.Mesh[] = [];
         gltf.scene.traverse((obj) => {
           const mesh = obj as THREE.Mesh;
-          if (mesh.isMesh) meshes.push(mesh);
+          if (!mesh.isMesh) return;
+          const baked = mesh.geometry.clone();
+          baked.applyMatrix4(mesh.matrixWorld);
+          const copy = mesh.clone() as THREE.Mesh;
+          copy.geometry = baked;
+          meshes.push(copy);
         });
         const specs = cityBuildings.filter((b) => b.style === 0);
         if (!specs.length) return;
