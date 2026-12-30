@@ -20,7 +20,7 @@ export function createHero(shirt = 0xdfe7ee, trousers = 0x2f3a46, skin = 0xa9744
   const body = new THREE.Group();
   root.add(body);
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.56, 0.24), shirtMat);
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.54, 0.22), shirtMat);
   torso.position.y = 1.22;
   torso.castShadow = true;
   body.add(torso);
@@ -47,17 +47,17 @@ export function createHero(shirt = 0xdfe7ee, trousers = 0x2f3a46, skin = 0xa9744
   nose.position.set(0, 1.65, 0.12);
   body.add(nose);
 
-  const armGeo = new THREE.BoxGeometry(0.1, 0.5, 0.11);
+  const armGeo = new THREE.BoxGeometry(0.11, 0.46, 0.12);
   const armL = new THREE.Group();
   const armR = new THREE.Group();
   for (const [group, side] of [[armL, -1], [armR, 1]] as Array<[THREE.Group, number]>) {
-    group.position.set(side * 0.26, 1.46, 0);
+    group.position.set(side * 0.235, 1.44, 0);
     const upper = new THREE.Mesh(armGeo, shirtMat);
-    upper.position.y = -0.25;
+    upper.position.y = -0.23;
     upper.castShadow = true;
     group.add(upper);
     const hand = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.09), skinMat);
-    hand.position.y = -0.55;
+    hand.position.y = -0.5;
     group.add(hand);
     body.add(group);
   }

@@ -302,6 +302,9 @@ async function boot(): Promise<void> {
       } else {
         // parked car: hold the brakes so it cannot creep
         vehicle.update(dt, { throttle: 0, brake: 0.4, steer: 0, handbrake: true });
+        if (vehicle.speedKmh < 3) {
+          vehicle.body.setLinvel({ x: 0, y: vehicle.body.linvel().y, z: 0 }, true);
+        }
         const forward = controls.throttle - controls.brake;
         const turn = controls.steer;
         const speedFactor = forward < 0 ? -1 : 1;
