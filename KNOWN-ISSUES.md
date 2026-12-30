@@ -26,7 +26,10 @@
 - Body roll measured from physics is ~1.4° in a 0.5 g corner; the visual lean on top of it brings it to ~4°, still to be judged on screen.
 - Hood and bumper cameras show part of the bonnet at the bottom of the frame.
 - The horizon line between the sand plane and the sky is still visible at the far end of the straight.
-- Taxi model is a first procedural pass: correct proportions and parts, but the surfacing is flat white and needs the art pass (paint, chrome, dirt).
+- Taxi roof sign lettering is flat Latin "TAXI": Blender's built-in font has no Arabic, and the sign is 36 cm wide, so an Arabic word would need a font file and shaping.
+- The taxi interior is basic (dashboard, wheel, seats, mirror) with no door cards, headlining detail or passengers yet.
+- The taxi still spawns on the training ground, so side and rear reference shots stand on sand rather than asphalt; it moves to the street in milestone 4.
+- The modelled taxi has no ambient-occlusion or dirt pass yet; it reads clean next to the weathered buildings.
 - No damage, no doors opening yet, no pedestrians, no city: those are milestones 3+.
 - WebGPU renderer not used yet (see TECH.md, deviations).
 - Audio was not audible in the headless browser test; it needs one manual listen on a real device.

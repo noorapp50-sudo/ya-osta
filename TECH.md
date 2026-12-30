@@ -101,3 +101,16 @@ The rule is: nothing goes in all at once, each item is measured, and anything th
 Two items from the list are a different environment, not this city: snow, mountains, conifers, forest reflections and sunbeams through trees are built as a **mountain road region** inside milestone 7 (weather and environment), not mixed into the coastal city.
 
 The requested G-Wagon-style SUV joins the fleet in milestone 8 as an additional vehicle, built with separate doors, windows and rims like the taxi.
+
+## Taxi asset pipeline (Blender → glTF → three.js)
+
+- Source: `assets/blender/build_taxi.py`, run headless with Blender 3.6:
+  `blender -b --factory-startup -P assets/blender/build_taxi.py -- public/assets/vehicles/taxi.glb` (add `--render` for three Cycles preview angles).
+- Geometry: lofted body and greenhouse (rounded-rectangle stations bridged into quads), boolean-cut wheel arches, separate doors, wheels and steering wheel. 8,844 triangles, 11 materials, no texture maps.
+- Axes: the car is modelled nose-toward **-Y** in Blender so that after `export_yup` the nose faces **+Z**, which is three.js forward.
+- The primitive taxi still owns physics, the cockpit and door logic; `loadTaxiModel()` in `src/main.ts` swaps the visible geometry:
+  - `wheel_fl/fr/rl/rr` are moved to `taxi.root` and driven by the suspension loop, `door_fl/fr/rl/rr` stay inside the model (their hinges are in model space), `steering_wheel` replaces the procedural wheel.
+  - `setBraking` and `setIndicators` are re-bound to the model's emissive materials.
+  - The model is offset `-0.64 m` on Y so its arches sit on the physics wheels.
+  - Glass is dark and matte (roughness 0.75, opacity 0.55, no metal); a low roughness turns the whole greenhouse into a white specular sheet under the directional sun.
+- Triangle budget: the taxi is a hero asset at ~8.8k triangles, one instance, so it is not instanced or LOD'd.

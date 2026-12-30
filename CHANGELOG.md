@@ -7,6 +7,17 @@
 - The hero's home building: hollow shell with a real doorway and canopy, lobby, sliding elevator doors plus the old brass gate, a working elevator car that carries the player between the ground floor and the fifth, call button, mirror, plaque.
 - Facades upgraded: window frames, glass gradients, lit windows, sills, AC units; shop fronts with doors and lit signs.
 
+## Taxi asset pass — 2026-12-30
+
+- The taxi is now a modelled asset built by `assets/blender/build_taxi.py` (headless Blender 3.6, exports `public/assets/vehicles/taxi.glb`, 8.8k triangles, 11 materials).
+- Proportions follow the Egyptian white taxi (Fiat 128 / Skoda Felicia): 4.30 m long, 1.70 m wide, 1.45 m tall, cabin 46% of the length, short bonnet, square boot.
+- Lofted body with cut wheel arches (boolean), raked B and C pillars, chrome bumpers, moustache grille, round headlights, amber indicators, red tail lights, mirrors, plates, checker livery band, roof sign with flat TAXI lettering.
+- Interior: dashboard, steering wheel (spins with the steering), seats, rear bench, rear-view mirror.
+- Doors, wheels and the steering wheel are separate nodes, so the existing physics, suspension travel and door animation drive the model: `door_fl/fr/rl/rr`, `wheel_fl/fr/rl/rr`, `steering_wheel`.
+- Braking and indicators are re-bound to the model's own emissive materials.
+- The Blender script can render three preview angles (`--render`) without a browser; the renders live in `assets/blender/preview/`.
+- Lane markings now receive shadows and are a softer white so they stop reading as floating strips.
+
 ## 0.2.0 — 2026-12-30
 
 - Deterministic city generator (`src/world/city/generator.ts`): 18×18 intersection grid, 2.5 km across, 8 districts (corniche, downtown, popular, market, university, compound, port, ring), avenues/streets/alleys, ~1,240 buildings, street props. Same seed, same city; 10 seeds validated as fully connected in `sim/city-test.ts`.

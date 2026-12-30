@@ -171,7 +171,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
   kerbGeo.translate(0, 0.5, 0);
   const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, city.roads.length * 2);
-  const dashMat = new THREE.MeshStandardMaterial({ color: 0xeee6cf, roughness: 0.85 });
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0xd9d2bb, roughness: 0.9 });
   const dashGeo = new THREE.PlaneGeometry(0.16, 2.6);
   const dashCount = city.roads.reduce((sum, road) => {
     const a = city.intersections[road.a];
@@ -222,7 +222,9 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   }
   kerbs.receiveShadow = true;
   kerbs.castShadow = false;
+  kerbs.receiveShadow = true;
   group.add(kerbs);
+  dashes.receiveShadow = true;
   group.add(dashes);
 
   // ---- buildings --------------------------------------------------------
