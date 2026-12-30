@@ -140,8 +140,11 @@ function microbus(): THREE.BufferGeometry {
   const roof = new THREE.BoxGeometry(1.90, 0.10, 4.70);
   roof.translate(0, 1.95, 0);
   paint.push(roof);
-  const glass = new THREE.BoxGeometry(1.97, 0.58, 3.60);
-  glass.translate(0, 1.56, -0.25);
+  // one glass geometry, not two: the builder hands the merge seven materials
+  // and a separate windscreen made an eighth group with no material at all,
+  // which is what painted the microbus flat white
+  const glassSide = new THREE.BoxGeometry(1.97, 0.58, 3.60);
+  glassSide.translate(0, 1.56, -0.25);
   // window mullions and arches: one long window band and a bare white flank
   // is what made a parked microbus read as a table from the pavement
   const mullions = mergeGeometries(
@@ -155,6 +158,7 @@ function microbus(): THREE.BufferGeometry {
   paint.push(new THREE.BoxGeometry(1.98, 0.12, 4.6).translate(0, 1.12, -0.1));
   const windscreen = new THREE.BoxGeometry(1.80, 0.62, 0.10);
   windscreen.translate(0, 1.48, 2.42);
+  const glass = mergeGeometries([glassSide, windscreen], false) ?? glassSide;
   const darkParts = mergeGeometries(
     [
       new THREE.BoxGeometry(1.92, 0.24, 4.80).translate(0, 0.50, 0),
@@ -179,7 +183,7 @@ function microbus(): THREE.BufferGeometry {
   ) ?? pair(0.80, 1.10, -2.44, 0.16, 0.34, 0.05);
   const paintGeo = mergeGeometries(paint, false);
   paint.forEach((p) => p.dispose());
-  return mergeGeometries([paintGeo!, glass, windscreen, darkParts, wheelGeo, front, rear, caps], true) ?? paintGeo!;
+  return mergeGeometries([paintGeo!, glass, darkParts, wheelGeo, front, rear, caps], true) ?? paintGeo!;
 }
 
 function truck(): THREE.BufferGeometry {
