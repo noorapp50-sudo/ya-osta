@@ -18,7 +18,7 @@ interface Car {
 
 export interface TrafficField {
   group: THREE.Group;
-  update(dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean): void;
+  update(dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean, player?: { x: number; z: number }): void;
   readonly count: number;
 }
 
@@ -183,7 +183,7 @@ export function createTraffic(city: City): TrafficField {
   const lastPos: THREE.Vector3[] = cars.map(() => new THREE.Vector3(1e9, 0, 1e9));
   const lastHeading: number[] = cars.map(() => 0);
 
-  const update = (dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean): void => {
+  const update = (dt: number, focus: THREE.Vector3, isRed?: (road: import('./generator').Road, dir: 1 | -1) => boolean, player?: { x: number; z: number }): void => {
     const local = new Map<Kind, number>();
     for (let i = 0; i < cars.length; i++) {
       const c = cars[i];
@@ -219,7 +219,17 @@ export function createTraffic(city: City): TrafficField {
           break;
         }
       }
-      const holding = redHold || blocked;
+      // the player's taxi is an obstacle too: no driving through it
+      let playerAhead = false;
+      if (player) {
+        const dxp = player.x - here.x;
+        const dzp = player.z - here.z;
+        const dp = Math.hypot(dxp, dzp);
+        if (dp < 9 && dp > 0.001) {
+          playerAhead = (dxp * Math.sin(heading0) + dzp * Math.cos(heading0)) / dp > 0.55;
+        }
+      }
+      const holding = redHold || blocked || playerAhead;
       c.t += holding ? 0 : ((c.speed * dt) / len) * c.dir;
       if (c.t > 0.97) {
         c.t = 0.97;

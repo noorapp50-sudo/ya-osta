@@ -674,7 +674,7 @@ async function boot(): Promise<void> {
       buildingLod?.(frameDt);
       pedestrians?.update(frameDt, camera.position);
       signals?.update(frameDt);
-      traffic?.update(frameDt, camera.position, signals?.isRed);
+      traffic?.update(frameDt, camera.position, signals?.isRed, { x: vehicle.body.translation().x, z: vehicle.body.translation().z });
       doorAmount += (doorTarget - doorAmount) * Math.min(1, frameDt * 7);
       taxi.setDoor(0, doorAmount);
       syncTaxi(taxi, vehicle);
