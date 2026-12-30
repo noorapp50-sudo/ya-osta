@@ -1,5 +1,5 @@
-// Milestone 5 start: one passenger, one trip, one fare. The passenger stands on
-// the kerb under a marker; stop next to them and they get in, then drive to the
+// Milestone 5: one passenger, one trip, one fare. The passenger stands on the
+// kerb under a marker; stop next to them and they get in, then drive to the
 // drop-off marker to be paid.
 import * as THREE from 'three';
 import { createHero, type HeroVisual } from '../characters/hero';
@@ -12,21 +12,33 @@ export interface FareUpdate {
   money: number;
   state: FareState;
   trips: number;
+  metres: number;
 }
 
 export interface FareSystem {
   group: THREE.Group;
   update(dt: number, taxi: { x: number; z: number; speed: number }): FareUpdate;
   readonly money: number;
+  readonly trips: number;
+  points(): { state: FareState; here: KerbPoint; destination: KerbPoint };
 }
 
 const PICKUP_RADIUS = 8;
 const DROP_RADIUS = 12;
 const STOP_SPEED = 4;
-const FARE_PER_METRE = 0.6;
+const FARE_PER_KM = 4;
 const MIN_FARE = 8;
 
-function kerbPoint(city: City, from: { x: number; z: number }, minDist: number, maxDist: number) {
+const PICKUP_COLOUR = 0xffcf4d;
+const DROP_COLOUR = 0x54e08a;
+
+interface KerbPoint {
+  x: number;
+  z: number;
+  facing: number;
+}
+
+function kerbPoint(city: City, from: { x: number; z: number }, minDist: number, maxDist: number): KerbPoint {
   for (let attempt = 0; attempt < 240; attempt++) {
     const road = city.roads[Math.floor(Math.random() * city.roads.length)];
     const a = city.intersections[road.a];
@@ -40,57 +52,100 @@ function kerbPoint(city: City, from: { x: number; z: number }, minDist: number, 
     const dz = b.z - a.z;
     const len = Math.hypot(dx, dz) || 1;
     const side = Math.random() < 0.5 ? -1 : 1;
+    const nx = (-dz / len) * side;
+    const nz = (dx / len) * side;
     const off = road.width / 2 + 2.6;
-    return { x: x + (-dz / len) * off * side, z: z + (dx / len) * off * side };
+    // face the road, so the passenger looks like they are hailing a cab
+    return { x: x + nx * off, z: z + nz * off, facing: Math.atan2(-nx, -nz) };
   }
-  return { x: from.x + minDist, z: from.z };
+  return { x: from.x + minDist, z: from.z, facing: 0 };
 }
 
 export function createFareSystem(city: City, spawn: { x: number; z: number }): FareSystem {
   const group = new THREE.Group();
 
-  const markerMat = new THREE.MeshStandardMaterial({
-    color: 0xffcf4d,
-    emissive: 0xffb300,
-    emissiveIntensity: 0.9,
-    roughness: 0.4,
-  });
-  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.0, 12), markerMat);
-  marker.rotation.x = Math.PI;
-  marker.castShadow = true;
-  group.add(marker);
+  const markerGroup = new THREE.Group();
+  group.add(markerGroup);
 
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6),
-    new THREE.MeshStandardMaterial({ color: 0xffcf4d, roughness: 0.5 }),
-  );
-  group.add(pole);
+  const coneMat = new THREE.MeshStandardMaterial({
+    color: PICKUP_COLOUR,
+    emissive: PICKUP_COLOUR,
+    emissiveIntensity: 0.85,
+    roughness: 0.35,
+  });
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.82, 18), coneMat);
+  cone.rotation.x = Math.PI;
+  cone.castShadow = true;
+  cone.position.y = 2.5;
+  markerGroup.add(cone);
+
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: PICKUP_COLOUR,
+    transparent: true,
+    opacity: 0.8,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.42, 40), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.06;
+  markerGroup.add(ring);
+
+  const pulseMat = new THREE.MeshBasicMaterial({
+    color: PICKUP_COLOUR,
+    transparent: true,
+    opacity: 0.35,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const pulse = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 32), pulseMat);
+  pulse.rotation.x = -Math.PI / 2;
+  pulse.position.y = 0.05;
+  markerGroup.add(pulse);
 
   let passenger: HeroVisual = createHero(0xd9e3ee, 0x37414c, 0xa9744f);
+  passenger.setHail(true);
   group.add(passenger.root);
 
   let state: FareState = 'waiting';
   let money = 0;
   let trips = 0;
   let bob = 0;
-  let tripStart = 0;
+  let pulseAge = 0;
+  let tripMetres = 0;
+  let lastX = 0;
+  let lastZ = 0;
   let message = '';
   let messageFor = 0;
   let here = kerbPoint(city, spawn, 40, 90);
   let destination = kerbPoint(city, spawn, 180, 380);
 
-  const place = (point: { x: number; z: number }) => {
-    marker.position.set(point.x, 3.1, point.z);
-    pole.position.set(point.x, 1.9, point.z);
+  const tint = (colour: number) => {
+    coneMat.color.setHex(colour);
+    coneMat.emissive.setHex(colour);
+    ringMat.color.setHex(colour);
+    pulseMat.color.setHex(colour);
+  };
+
+  const place = (point: KerbPoint, colour: number) => {
+    markerGroup.position.set(point.x, 0, point.z);
+    tint(colour);
     passenger.root.position.set(point.x, 0, point.z);
+    passenger.root.rotation.y = point.facing;
+    passenger.setHail(true);
     passenger.setVisible(true);
   };
-  place(here);
+  place(here, PICKUP_COLOUR);
 
   const update = (dt: number, taxi: { x: number; z: number; speed: number }): FareUpdate => {
     bob += dt;
-    marker.position.y = 3.1 + Math.sin(bob * 2.2) * 0.16;
-    marker.rotation.y += dt * 1.4;
+    pulseAge += dt;
+    cone.position.y = 2.5 + Math.sin(bob * 2.2) * 0.14;
+    cone.rotation.y += dt * 1.6;
+    ring.rotation.z += dt * 0.7;
+    const cycle = (pulseAge % 1.6) / 1.6;
+    pulse.scale.setScalar(0.6 + cycle * 1.35);
+    pulseMat.opacity = 0.4 * (1 - cycle);
     passenger.update(dt, 0, 0);
     messageFor = Math.max(0, messageFor - dt);
 
@@ -101,41 +156,45 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
       if (toHere < PICKUP_RADIUS && taxi.speed < STOP_SPEED) {
         state = 'onboard';
         passenger.setVisible(false);
-        marker.position.set(destination.x, 3.1, destination.z);
-        pole.position.set(destination.x, 1.9, destination.z);
-        tripStart = performance.now();
-        message = 'الراكب ركب — روح للعلامة';
+        place(destination, DROP_COLOUR);
+        passenger.setVisible(false);
+        tripMetres = 0;
+        lastX = taxi.x;
+        lastZ = taxi.z;
+        message = 'الراكب ركب — ودّيه للعلامة الخضرا';
         messageFor = 4;
       }
     } else if (state === 'onboard') {
+      const step = Math.hypot(taxi.x - lastX, taxi.z - lastZ);
+      // ignore teleports so a respawn cannot bill the rider for the jump
+      if (step < 5) tripMetres += step;
+      lastX = taxi.x;
+      lastZ = taxi.z;
       if (toDest < DROP_RADIUS && taxi.speed < STOP_SPEED) {
-        const metres = Math.max(60, ((performance.now() - tripStart) / 1000) * 12);
-        const fare = Math.max(MIN_FARE, Math.round(metres * FARE_PER_METRE));
+        const fare = Math.max(MIN_FARE, Math.round(MIN_FARE + (tripMetres / 1000) * FARE_PER_KM));
         money += fare;
         trips += 1;
         state = 'done';
         message = `وصلت — +${fare} جنيه`;
         messageFor = 5;
-        marker.visible = false;
-        pole.visible = false;
+        markerGroup.visible = false;
       }
     } else if (messageFor <= 0) {
       state = 'waiting';
-      marker.visible = true;
-      pole.visible = true;
+      markerGroup.visible = true;
       here = kerbPoint(city, taxi, 40, 110);
       destination = kerbPoint(city, taxi, 160, 340);
       passenger = createHero(0xd9e3ee, 0x37414c, 0xa9744f);
       group.add(passenger.root);
-      place(here);
+      place(here, PICKUP_COLOUR);
     }
 
     let prompt = '';
     if (messageFor > 0) prompt = message;
     else if (state === 'waiting' && toHere < 30) prompt = 'فيه راكب مستني — اقف جنبه';
-    else if (state === 'onboard') prompt = 'خد الراكب للعلامة الصفرا';
+    else if (state === 'onboard') prompt = 'خد الراكب للعلامة الخضرا';
 
-    return { prompt, money, state, trips };
+    return { prompt, money, state, trips, metres: Math.round(tripMetres) };
   };
 
   return {
@@ -143,6 +202,12 @@ export function createFareSystem(city: City, spawn: { x: number; z: number }): F
     update,
     get money() {
       return money;
+    },
+    get trips() {
+      return trips;
+    },
+    points() {
+      return { state, here, destination };
     },
   };
 }

@@ -208,6 +208,43 @@ body {
   background: linear-gradient(90deg, #f2c94c, #e0533a);
 }
 
+.cash {
+  position: absolute;
+  inset-inline-end: 22px;
+  top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(8, 20, 17, 0.55);
+  border: 1px solid rgba(245, 214, 122, 0.35);
+  color: #fff6df;
+}
+
+.cash-amount {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f5d67a;
+  font-variant-numeric: tabular-nums;
+}
+
+.cash small {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.cash.bump {
+  animation: cash-bump 0.45s ease;
+}
+
+@keyframes cash-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
 .hud-right {
   position: absolute;
   inset-inline-start: 22px;

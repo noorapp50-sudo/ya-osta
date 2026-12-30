@@ -10,6 +10,8 @@ export interface HudState {
   fps: number;
   camera: string;
   handbrake: boolean;
+  money?: number;
+  trips?: number;
 }
 
 function el(id: string): HTMLElement {
@@ -25,6 +27,10 @@ export class Hud {
   private fps = el('hud-fps');
   private camera = el('hud-camera');
   private handbrake = el('hud-handbrake');
+  private money = el('hud-money');
+  private trips = el('hud-trips');
+  private cash = document.querySelector('.cash') as HTMLElement | null;
+  private shownMoney = 0;
   private devPanel = el('dev-panel');
   private devBody = el('dev-body');
   private lastUpdate = 0;
@@ -54,6 +60,15 @@ export class Hud {
     this.fps.textContent = `${state.fps} FPS`;
     this.camera.textContent = state.camera;
     this.handbrake.classList.toggle('on', state.handbrake);
+    if (state.money !== undefined && state.money !== this.shownMoney) {
+      this.shownMoney = state.money;
+      this.money.textContent = state.money.toLocaleString('en');
+      this.cash?.classList.remove('bump');
+      // restart the bump animation on each new fare
+      void this.cash?.offsetWidth;
+      this.cash?.classList.add('bump');
+    }
+    if (state.trips !== undefined) this.trips.textContent = `${state.trips} مشوار`;
   }
 
   dev(text: string): void {

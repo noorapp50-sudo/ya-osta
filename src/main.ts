@@ -750,6 +750,8 @@ async function boot(): Promise<void> {
           fps: loop.fps,
           camera: rig.label(),
           handbrake: input.state().handbrake,
+          money: fareState?.money ?? 0,
+          trips: fareState?.trips ?? 0,
         },
         performance.now(),
       );
@@ -820,6 +822,9 @@ async function boot(): Promise<void> {
     },
     get mode() {
       return mode;
+    },
+    get fare() {
+      return fare;
     },
   };
 
