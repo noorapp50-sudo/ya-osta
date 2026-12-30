@@ -230,7 +230,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const edges = new THREE.InstancedMesh(edgeGeo, lineMat, city.roads.length * 2);
   const zebraGeo = new THREE.PlaneGeometry(0.55, 1);
   zebraGeo.rotateX(-Math.PI / 2);
-  const zebra = new THREE.InstancedMesh(zebraGeo, lineMat, city.roads.length * 12);
+  const zebra = new THREE.InstancedMesh(zebraGeo, lineMat, city.roads.length * 14);
   let edgeIndex = 0;
   let zebraIndex = 0;
   city.roads.forEach((road) => {
@@ -249,14 +249,20 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       m.compose(pos, q, scale);
       edges.setMatrixAt(edgeIndex++, m);
     }
-    // a zebra crossing just inside each junction
-    for (const t of [0.055, 0.945]) {
+    // a zebra crossing just inside each junction: seven equal bars, kerb to
+    // kerb, with a gap the same width as a bar between them
+    for (const t of [0.06, 0.94]) {
       const cx = a.x + (b.x - a.x) * t;
       const cz = a.z + (b.z - a.z) * t;
-      for (let i = 0; i < 6; i++) {
-        const off = (i - 2.5) * 1.05;
-        pos.set(cx + (horizontal ? off : 0), 0.062, cz + (horizontal ? 0 : off));
-        scale.set(horizontal ? 1 : road.width * 0.9, 1, horizontal ? road.width * 0.9 : 1);
+      const span = road.width * 0.9;
+      const bar = 0.62;
+      const gap = 0.62;
+      const bars = 7;
+      const total = bars * bar + (bars - 1) * gap;
+      for (let i = 0; i < bars; i++) {
+        const off = -total / 2 + i * (bar + gap) + bar / 2;
+        pos.set(cx + (horizontal ? off : 0), 0.064, cz + (horizontal ? 0 : off));
+        scale.set(bar / 0.55, 1, span);
         m.compose(pos, q, scale);
         zebra.setMatrixAt(zebraIndex++, m);
       }
@@ -1010,24 +1016,40 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     group.add(body, lid);
   }
 
-  // the fuul cart: a painted box on two wheels under a striped canopy, with two
-  // pots on the counter and a warm bulb over them
+  // the fuul cart: a painted wooden box on two wheels, a steel counter with
+  // three pots on it, a fabric canopy on a slight fall with a valance, and a
+  // bulb hanging over the counter
   const carts = city.props.filter((p) => p.kind === 'cart');
   if (carts.length) {
     const steel = new THREE.MeshStandardMaterial({ color: 0xb9bcc0, roughness: 0.45, metalness: 0.55 });
-    const parts: Array<{ geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }> = [
-      { geo: new THREE.BoxGeometry(1.7, 0.8, 0.95).translate(0, 0.55, 0), mat: new THREE.MeshStandardMaterial({ color: 0x1f5f6b, roughness: 0.75 }) },
-      { geo: new THREE.BoxGeometry(1.82, 0.08, 1.02).translate(0, 1.06, 0), mat: steel },
-      { geo: new THREE.CylinderGeometry(0.32, 0.32, 0.09, 14).rotateZ(Math.PI / 2).translate(-0.55, 0.32, 0.52), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
-      { geo: new THREE.CylinderGeometry(0.32, 0.32, 0.09, 14).rotateZ(Math.PI / 2).translate(0.55, 0.32, 0.52), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
-      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(-0.8, 1.7, -0.42), mat: steel },
-      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(0.8, 1.7, -0.42), mat: steel },
-      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(-0.8, 1.7, 0.42), mat: steel },
-      { geo: new THREE.BoxGeometry(0.05, 1.3, 0.05).translate(0.8, 1.7, 0.42), mat: steel },
-      { geo: new THREE.BoxGeometry(1.9, 0.07, 1.1).translate(0, 2.36, 0), mat: new THREE.MeshStandardMaterial({ color: 0xb03a2e, roughness: 0.9, side: THREE.DoubleSide }) },
-      { geo: new THREE.CylinderGeometry(0.24, 0.2, 0.34, 12).translate(-0.3, 1.27, 0), mat: new THREE.MeshStandardMaterial({ color: 0x8d6b3f, roughness: 0.6, metalness: 0.3 }) },
-      { geo: new THREE.CylinderGeometry(0.2, 0.17, 0.28, 12).translate(0.34, 1.24, 0), mat: new THREE.MeshStandardMaterial({ color: 0x7d5f37, roughness: 0.6, metalness: 0.3 }) },
-      { geo: new THREE.BoxGeometry(0.26, 0.1, 0.26).translate(0, 2.2, 0), mat: new THREE.MeshStandardMaterial({ color: 0xffe2a8, emissive: 0xffcf7a, emissiveIntensity: 0.9, roughness: 0.5 }) },
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6d4a2a, roughness: 0.9 });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0xa8342a, roughness: 0.95, side: THREE.DoubleSide });
+    const brass = new THREE.MeshStandardMaterial({ color: 0x8d6b3f, roughness: 0.55, metalness: 0.4 });
+    const parts: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material }> = [
+      { geo: new THREE.BoxGeometry(1.62, 0.85, 1.0).translate(0, 0.63, 0), mat: new THREE.MeshStandardMaterial({ color: 0x1f5f6b, roughness: 0.72 }) },
+      { geo: new THREE.BoxGeometry(1.72, 0.09, 1.06).translate(0, 1.09, 0), mat: wood },
+      { geo: new THREE.BoxGeometry(1.46, 0.06, 0.9).translate(0, 0.26, 0), mat: wood },
+      { geo: new THREE.CylinderGeometry(0.34, 0.34, 0.11, 16).rotateZ(Math.PI / 2).translate(-0.9, 0.34, 0.05), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
+      { geo: new THREE.CylinderGeometry(0.34, 0.34, 0.11, 16).rotateZ(Math.PI / 2).translate(0.9, 0.34, 0.05), mat: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 }) },
+      { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.12, 10).rotateZ(Math.PI / 2).translate(-0.9, 0.34, 0.05), mat: steel },
+      { geo: new THREE.CylinderGeometry(0.09, 0.09, 0.12, 10).rotateZ(Math.PI / 2).translate(0.9, 0.34, 0.05), mat: steel },
+      { geo: new THREE.BoxGeometry(0.05, 1.32, 0.05).translate(-0.86, 1.78, -0.5), mat: steel },
+      { geo: new THREE.BoxGeometry(0.05, 1.32, 0.05).translate(0.86, 1.78, -0.5), mat: steel },
+      { geo: new THREE.BoxGeometry(0.05, 1.32, 0.05).translate(-0.86, 1.78, 0.5), mat: steel },
+      { geo: new THREE.BoxGeometry(0.05, 1.32, 0.05).translate(0.86, 1.78, 0.5), mat: steel },
+      // canopy, tilted down toward the customer
+      { geo: new THREE.BoxGeometry(2.0, 0.07, 1.34).rotateX(-0.14).translate(0, 2.46, 0), mat: fabric },
+      { geo: new THREE.BoxGeometry(2.0, 0.26, 0.05).rotateX(-0.14).translate(0, 2.3, 0.68), mat: fabric },
+      { geo: new THREE.BoxGeometry(2.0, 0.26, 0.05).rotateX(-0.14).translate(0, 2.3, -0.68), mat: fabric },
+      { geo: new THREE.BoxGeometry(0.05, 0.26, 1.34).rotateX(-0.14).translate(-1.0, 2.3, 0), mat: fabric },
+      { geo: new THREE.BoxGeometry(0.05, 0.26, 1.34).rotateX(-0.14).translate(1.0, 2.3, 0), mat: fabric },
+      // pots of fuul and ta'meya on the counter
+      { geo: new THREE.CylinderGeometry(0.26, 0.23, 0.42, 14).translate(-0.42, 1.35, 0.05), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.2, 0.17, 0.34, 14).translate(0.06, 1.31, 0.08), mat: brass },
+      { geo: new THREE.CylinderGeometry(0.16, 0.14, 0.28, 14).translate(0.48, 1.28, 0.02), mat: brass },
+      // the bulb over the counter
+      { geo: new THREE.SphereGeometry(0.09, 10, 8).translate(0, 2.12, 0.1), mat: new THREE.MeshStandardMaterial({ color: 0xfff3d0, emissive: 0xffd489, emissiveIntensity: 1.6, roughness: 0.4 }) },
+      { geo: new THREE.CylinderGeometry(0.008, 0.008, 0.28, 4).translate(0, 2.26, 0.1), mat: steel },
     ];
     for (const part of parts) {
       const inst = new THREE.InstancedMesh(part.geo, part.mat, carts.length);

@@ -253,7 +253,7 @@ export function generateCity(params: CityParams): City {
         props.push({ x: blockMinX + blockW - 6, z: blockMinZ + 1.3, rotation: rng() * Math.PI, kind: 'bin' });
       }
       if (rng() < 0.22) {
-        props.push({ x: blockMinX + blockW * 0.5, z: blockMinZ + 1.5, rotation: rng() * Math.PI, kind: 'cart' });
+        props.push({ x: blockMinX + blockW * 0.5 + 4.5, z: blockMinZ + 2.0, rotation: rng() * Math.PI, kind: 'cart' });
       }
     }
   }
