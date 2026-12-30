@@ -320,9 +320,11 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   if (tanks.length) {
     // weathered metal, not white: a bright tank on a far roof reads as a box in the sky
     const tankMat = new THREE.MeshStandardMaterial({ color: 0x9ba1a4, roughness: 0.6, metalness: 0.3 });
-    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.8, 0.8, 1.5, 8), tankMat, tanks.length);
+    const inst = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.72, 0.72, 1.25, 8), tankMat, tanks.length);
     tanks.forEach((spec, i) => {
-      pos.set(spec.x + spec.width * 0.22, spec.height + 0.75, spec.z - spec.depth * 0.2);
+      // sunk behind the parapet: a tank standing clear of the roofline reads as a
+      // box floating in the sky once the building is far enough away
+      pos.set(spec.x + spec.width * 0.22, spec.height + 0.45, spec.z - spec.depth * 0.2);
       e.set(0, 0, 0);
       q.setFromEuler(e);
       scale.set(1, 1, 1);

@@ -1,5 +1,14 @@
 # Changelog
 
+## City life — 2026-12-30
+
+- Sidewalk pedestrians: 90 instanced walkers that follow the kerb lines, hop onto roads near the player when they drift out of range.
+- Traffic: 26 vehicles in three body styles (saloon, microbus, small truck) with glazing, wheels, bumpers and per-instance paint, following the road graph in their own lane, keeping a gap to the car in front.
+- Traffic signals: poles with three lamps at 12 junctions around the player on a 14-second cycle; cars hold at the line when their approach is red.
+- Paving reworked: one tiled ground plane under the whole city instead of per-block aprons, so the paving stops exactly at the asphalt (no sand over the road, no bare corners at junctions).
+- Rooftop tanks weathered and sunk behind the parapet (a bright tank on a far roof read as a box floating in the sky).
+- Lane markings softened and made shadow-receiving.
+
 ## 0.3.0 — 2026-12-30
 
 - The driver on foot: procedural figure with a walk cycle, third-person camera with wall collision, first-person camera indoors.
