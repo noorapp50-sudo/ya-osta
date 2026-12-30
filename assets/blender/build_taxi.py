@@ -218,6 +218,10 @@ def sign_text(body, y, face_back):
     txt.data.align_y = 'CENTER'
     txt.data.extrude = 0.004
     rot = Matrix.Rotation(math.radians(-90 if face_back else 90), 3, 'X')
+    if face_back:
+        # the rear face reads mirrored without this: seen from +Y the text's
+        # local +X runs the other way round the screen
+        rot = rot @ Matrix.Rotation(math.radians(180), 3, 'Z')
     txt.rotation_euler = rot.to_euler()
     bpy.context.view_layer.objects.active = txt
     bpy.ops.object.convert(target='MESH')
