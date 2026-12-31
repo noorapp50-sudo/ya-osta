@@ -105,10 +105,12 @@ export function pavingTexture(): THREE.Texture {
 export function kerbTexture(): THREE.Texture {
   const size = 128;
   const [c, ctx] = canvas(size);
-  ctx.fillStyle = '#d9d4c8';
+  // a worn painted kerb: dusty off-white with a muted red band, not a fresh
+  // traffic-cone red down the whole street
+  ctx.fillStyle = '#cbc5b6';
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = '#b23a2c';
-  ctx.fillRect(0, 0, size, size / 2);
+  ctx.fillStyle = '#8e4a3c';
+  ctx.fillRect(0, 0, size, size * 0.55);
   noise(ctx, size, 18, 1);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;

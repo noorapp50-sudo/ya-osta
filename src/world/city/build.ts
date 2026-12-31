@@ -487,7 +487,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   // ---- kerbs and lane markings -----------------------------------------
   const kerbTex = kerbTexture();
   kerbTex.wrapS = kerbTex.wrapT = THREE.RepeatWrapping;
-  kerbTex.repeat.set(30, 1);
+  kerbTex.repeat.set(70, 1);
   const kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, color: 0xbdb8ac, roughness: 0.9 });
   const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
   kerbGeo.translate(0, 0.5, 0);
