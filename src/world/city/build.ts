@@ -1078,7 +1078,6 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
     acs.forEach((a, i) => {
       const dir = { x: Math.sin(a.ry), z: Math.cos(a.ry) };
       pos.set(a.x + dir.x * 0.2, a.y, a.z + dir.z * 0.2);
-      const tilt = a.tilt ?? 0;
       e.set(0, a.ry, 0);
       q.setFromEuler(e);
       const sc = a.s ?? 1;
