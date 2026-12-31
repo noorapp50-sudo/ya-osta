@@ -492,8 +492,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const kerbGeo = new THREE.BoxGeometry(1, 1, 1);
   kerbGeo.translate(0, 0.5, 0);
   const kerbs = new THREE.InstancedMesh(kerbGeo, kerbMat, city.roads.length * 2);
-  const dashMat = new THREE.MeshStandardMaterial({ color: 0xd9d2bb, roughness: 0.9 });
-  const dashGeo = new THREE.PlaneGeometry(0.16, 2.6);
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0xe8e2cc, roughness: 0.85 });
+  const dashGeo = new THREE.PlaneGeometry(0.22, 3.0);
   const dashCount = city.roads.reduce((sum, road) => {
     const a = city.intersections[road.a];
     const b = city.intersections[road.b];
@@ -547,8 +547,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   group.add(kerbs);
 
   // ---- edge lines and zebra crossings ------------------------------------
-  const lineMat = new THREE.MeshStandardMaterial({ color: 0xb8b2a2, roughness: 0.9 });
-  const edgeGeo = new THREE.PlaneGeometry(0.1, 1);
+  const lineMat = new THREE.MeshStandardMaterial({ color: 0xd6d0ba, roughness: 0.88 });
+  const edgeGeo = new THREE.PlaneGeometry(0.14, 1);
   edgeGeo.rotateX(-Math.PI / 2);
   const edges = new THREE.InstancedMesh(edgeGeo, lineMat, city.roads.length * 2);
   const zebraGeo = new THREE.PlaneGeometry(0.55, 1);
@@ -613,7 +613,8 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   const paveTex = pavingTexture();
   paveTex.wrapS = paveTex.wrapT = THREE.RepeatWrapping;
   paveTex.repeat.set(1, 1);
-  const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xafaba2, roughness: 0.95 });
+  paveTex.anisotropy = 8;
+  const paveMat = new THREE.MeshStandardMaterial({ map: paveTex, color: 0xa6a299, roughness: 0.95 });
   // The pavement used to be one long box per road side with a fixed texture
   // repeat, so the slabs stretched with the segment and the joints vanished -
   // which is why the pavement read as a flat grey field. Each segment is now
@@ -883,7 +884,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         z: b.z + outZ * along,
         ry,
         s: 0.82 + Math.random() * 0.4,
-        tilt: (Math.random() - 0.5) * 0.12,
+        tilt: 0,
       });
     }
 
@@ -1078,7 +1079,7 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
       const dir = { x: Math.sin(a.ry), z: Math.cos(a.ry) };
       pos.set(a.x + dir.x * 0.2, a.y, a.z + dir.z * 0.2);
       const tilt = a.tilt ?? 0;
-      e.set(tilt, a.ry, tilt * 0.6);
+      e.set(0, a.ry, 0);
       q.setFromEuler(e);
       const sc = a.s ?? 1;
       scale.set(sc, sc, sc);
@@ -1400,6 +1401,29 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
         place(mesh, i, sp, 0.15, sp.w * 0.21, 1.3, sp.w * 0.36, 2.35, 0.07);
       },
     );
+    // a lit strip under each open shop's soffit: from the street the interior
+    // was a dark hole between a bright awning and a bright pavement
+    chunked(
+      openShops,
+      new THREE.BoxGeometry(0.42, 0.05, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0xfff3d2, emissive: 0xffe4a8, emissiveIntensity: 1.5, roughness: 0.5 }),
+      (sp, mesh, i) => {
+        place(mesh, i, sp, -1.75, 0, 2.96, 1, 1, 1);
+      },
+      false,
+    );
+    // and a warm bounce on the back wall of the recess, so the inside reads as
+    // a room rather than a painted panel
+    chunked(
+      openShops,
+      new THREE.BoxGeometry(0.04, 1.6, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0xb9a888, emissive: 0x6b5330, emissiveIntensity: 0.5, roughness: 0.9 }),
+      (sp, mesh, i) => {
+        place(mesh, i, sp, -2.4, 0, 2.1, 1, 1, sp.w * 0.5);
+      },
+      false,
+    );
+
     // canvas stretched on a frame, not a board: three strips with a fall
     // between them so the top surface bends instead of reading flat
     const awnGeo = mergeGeometries(
