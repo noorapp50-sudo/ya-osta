@@ -1942,18 +1942,28 @@ export function buildCity(city: City, world: RAPIER.World): CityVisual {
   if (benches.length) {
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4b2e, roughness: 0.9 });
     const ironMat = new THREE.MeshStandardMaterial({ color: 0x2b2f33, roughness: 0.7, metalness: 0.3 });
-    const seatGeo = mergeGeometries(
-      [
-        new THREE.BoxGeometry(1.8, 0.08, 0.46).translate(0, 0.45, 0),
-        new THREE.BoxGeometry(1.8, 0.42, 0.07).rotateX(-0.18).translate(0, 0.68, -0.24),
-        new THREE.BoxGeometry(1.8, 0.06, 0.06).translate(0, 0.9, -0.3),
-      ],
-      false,
-    ) ?? new THREE.BoxGeometry(1.8, 0.08, 0.46);
+    // three slats with a gap between them, and a back that leans: a bench was
+    // reading as one orange box on legs
+    const seatSlats: THREE.BufferGeometry[] = [];
+    for (let k = 0; k < 3; k++) {
+      seatSlats.push(new THREE.BoxGeometry(1.8, 0.055, 0.12).translate(0, 0.46, 0.15 - k * 0.15));
+    }
+    for (let k = 0; k < 3; k++) {
+      seatSlats.push(new THREE.BoxGeometry(1.8, 0.115, 0.05).rotateX(-0.22).translate(0, 0.62 + k * 0.14, -0.235 - k * 0.03));
+    }
+    const seatGeo = mergeGeometries(seatSlats, false) ?? new THREE.BoxGeometry(1.8, 0.08, 0.46);
+    seatSlats.forEach((g) => g.dispose());
     const legGeo = mergeGeometries(
       [
-        new THREE.BoxGeometry(0.07, 0.45, 0.42).translate(-0.75, 0.22, 0),
-        new THREE.BoxGeometry(0.07, 0.45, 0.42).translate(0.75, 0.22, 0),
+        // an iron leg at each end: a front and a back post on a foot plate
+        new THREE.BoxGeometry(0.06, 0.46, 0.06).translate(-0.78, 0.23, 0.16),
+        new THREE.BoxGeometry(0.06, 0.46, 0.06).translate(-0.78, 0.23, -0.16),
+        new THREE.BoxGeometry(0.06, 0.5, 0.06).rotateX(-0.22).translate(-0.78, 0.66, -0.3),
+        new THREE.BoxGeometry(0.09, 0.03, 0.42).translate(-0.78, 0.015, 0),
+        new THREE.BoxGeometry(0.06, 0.46, 0.06).translate(0.78, 0.23, 0.16),
+        new THREE.BoxGeometry(0.06, 0.46, 0.06).translate(0.78, 0.23, -0.16),
+        new THREE.BoxGeometry(0.06, 0.5, 0.06).rotateX(-0.22).translate(0.78, 0.66, -0.3),
+        new THREE.BoxGeometry(0.09, 0.03, 0.42).translate(0.78, 0.015, 0),
       ],
       false,
     ) ?? new THREE.BoxGeometry(0.07, 0.45, 0.42);

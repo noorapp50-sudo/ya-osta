@@ -84,12 +84,13 @@ export function figure(): Figure {
     new THREE.CylinderGeometry(rt, rb, h, seg);
 
   const skinParts: THREE.BufferGeometry[] = [
-    // neck and head
-    cyl(0.048, 0.052, 0.1, 8).translate(0, 1.5, 0),
-    sphere(0.104, 0, 1.62, 0, 1, 1.14, 1),
-    box(0.028, 0.05, 0.018, -0.102, 1.62, 0),
-    box(0.028, 0.05, 0.018, 0.102, 1.62, 0),
-    box(0.026, 0.034, 0.028, 0, 1.6, 0.103),
+    // a narrow neck under a wider head, with ears, so the head is not a ball
+    // balanced on the shoulders
+    cyl(0.043, 0.048, 0.13, 8).translate(0, 1.505, 0),
+    sphere(0.112, 0, 1.625, 0, 1, 1.13, 0.98),
+    box(0.026, 0.062, 0.038, -0.111, 1.618, -0.004),
+    box(0.026, 0.062, 0.038, 0.111, 1.618, -0.004),
+    box(0.028, 0.036, 0.03, 0, 1.602, 0.108),
   ];
   // the forearm is a flat-sided block, not a plate: 9 cm through, and it hangs
   // with a slight elbow bend even when the walker is standing still
@@ -140,15 +141,15 @@ export function figure(): Figure {
     // a cap over the crown and the back of the head, cut above the brow: the
     // old geometry put four small boxes across the face, which read as a black
     // headband from the pavement
-    sphere(0.107, 0, 1.678, -0.012, 1.02, 0.62, 1.02),
-    box(0.16, 0.05, 0.10, 0, 1.655, -0.055),
+    sphere(0.115, 0, 1.688, -0.012, 1.02, 0.62, 1.02),
+    box(0.17, 0.05, 0.10, 0, 1.662, -0.058),
     // a face: two eyes, brows over them and a mouth line. Without them the
     // walkers read as dolls at close range
-    box(0.028, 0.020, 0.014, -0.038, 1.628, 0.094),
-    box(0.028, 0.020, 0.014, 0.038, 1.628, 0.094),
-    box(0.040, 0.011, 0.012, -0.038, 1.652, 0.092),
-    box(0.040, 0.011, 0.012, 0.038, 1.652, 0.092),
-    box(0.052, 0.011, 0.012, 0, 1.562, 0.096),
+    box(0.03, 0.022, 0.014, -0.041, 1.632, 0.100),
+    box(0.03, 0.022, 0.014, 0.041, 1.632, 0.100),
+    box(0.042, 0.012, 0.012, -0.041, 1.658, 0.098),
+    box(0.042, 0.012, 0.012, 0.041, 1.658, 0.098),
+    box(0.054, 0.012, 0.012, 0, 1.566, 0.102),
   ];
   return {
     skin: bucket(skinParts),
@@ -254,8 +255,14 @@ export function createPedestrians(city: City): PedestrianField {
       girth: 0.82 + Math.random() * 0.42,
       jitter: (Math.random() - 0.5) * 1.15,
     });
-    const skinCol = pick(SKIN);
     const shirtCol = pick(SHIRTS);
+    // the skin has to read against the shirt: with a pale shirt, pick the
+    // darkest skins, and with a dark shirt the lighter ones
+    const lum = (hex: number): number =>
+      (0.2126 * ((hex >> 16) & 255) + 0.7152 * ((hex >> 8) & 255) + 0.0722 * (hex & 255)) / 255;
+    const shirtLum = lum(shirtCol);
+    const skinPool = shirtLum > 0.55 ? SKIN.slice(0, 3) : SKIN.slice(2);
+    const skinCol = pick(skinPool);
     skinMesh.setColorAt(i, c.setHex(skinCol));
     armLSkinMesh.setColorAt(i, c.setHex(skinCol));
     armRSkinMesh.setColorAt(i, c.setHex(skinCol));
