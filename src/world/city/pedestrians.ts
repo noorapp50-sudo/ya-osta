@@ -92,7 +92,7 @@ export function figure(): Figure {
     sphere(0.112, 0, 1.625, 0, 1, 1.13, 0.98),
     box(0.026, 0.062, 0.038, -0.111, 1.618, -0.004),
     box(0.026, 0.062, 0.038, 0.111, 1.618, -0.004),
-    box(0.028, 0.036, 0.03, 0, 1.602, 0.108),
+    box(0.036, 0.05, 0.042, 0, 1.598, 0.104),
   ];
   // the forearm is a flat-sided block, not a plate: 9 cm through, and it hangs
   // with a slight elbow bend even when the walker is standing still
@@ -119,8 +119,8 @@ export function figure(): Figure {
     sphere(0.196, 0, 1.45, 0, 1, 0.40, 0.84),
     // deltoid caps where the sleeve meets the body, so there is no gap at the
     // armpit and the slope from neck to arm is continuous
-    sphere(0.078, -0.158, 1.45, 0, 1.05, 1.0, 0.92),
-    sphere(0.078, 0.158, 1.45, 0, 1.05, 1.0, 0.92),
+    sphere(0.068, -0.15, 1.428, 0, 1.05, 0.92, 0.92),
+    sphere(0.068, 0.15, 1.428, 0, 1.05, 0.92, 0.92),
     // a back panel, so the torso is not hollow when seen from behind
     box(0.29, 0.4, 0.09, 0, 1.28, -0.088),
   ];
@@ -129,15 +129,15 @@ export function figure(): Figure {
   // swings about the hip instead of sliding along with the whole body
   const thighParts = (sx: number): THREE.BufferGeometry[] => [
     // trousers are not tubes: a tapered block reads as a thigh in cloth
-    box(0.17, 0.43, 0.18, sx * 0.088, 0.725, 0),
-    box(0.145, 0.1, 0.155, sx * 0.088, 0.535, 0),
+    box(0.152, 0.43, 0.176, sx * 0.102, 0.725, 0),
+    box(0.132, 0.1, 0.152, sx * 0.102, 0.535, 0),
   ];
   const calfParts = (sx: number): THREE.BufferGeometry[] => [
     // the knee joint sits on the bend pivot: a rounded cap as wide as the
     // thigh above it, so the calf reads as the same leg, not a second box
-    sphere(0.082, sx * 0.088, 0.52, 0, 1, 0.9, 1),
-    box(0.135, 0.42, 0.15, sx * 0.088, 0.31, 0),
-    box(0.115, 0.12, 0.13, sx * 0.088, 0.15, 0.005),
+    sphere(0.078, sx * 0.102, 0.52, 0, 1, 0.9, 1),
+    box(0.125, 0.42, 0.146, sx * 0.102, 0.31, 0),
+    box(0.108, 0.12, 0.126, sx * 0.102, 0.15, 0.005),
   ];
   const hairParts: THREE.BufferGeometry[] = [
     // a cap over the crown and the back of the head, cut above the brow: the
@@ -159,11 +159,11 @@ export function figure(): Figure {
     // the sleeve starts INSIDE the shoulder: a cap sphere on the arm's own
     // geometry fills the armpit even when the arm swings
     armLShirt: bucket([
-      sphere(0.086, -0.182, 1.455, 0, 1.0, 0.95, 0.95),
+      sphere(0.072, -0.172, 1.432, 0, 1.0, 0.9, 0.95),
       box(0.108, 0.26, 0.118, -0.198, 1.345, 0),
     ]),
     armRShirt: bucket([
-      sphere(0.086, 0.182, 1.455, 0, 1.0, 0.95, 0.95),
+      sphere(0.072, 0.172, 1.432, 0, 1.0, 0.9, 0.95),
       box(0.108, 0.26, 0.118, 0.198, 1.345, 0),
     ]),
     armLSkin: bucket(forearm(-1)),
@@ -175,12 +175,12 @@ export function figure(): Figure {
     calfR: bucket(calfParts(1)),
     // an ankle and a sole, so the shoe joins the leg instead of floating
     shoeL: bucket([
-      box(0.105, 0.13, 0.11, -0.085, 0.075, 0),
-      box(0.115, 0.06, 0.27, -0.085, 0.03, 0.045),
+      box(0.105, 0.13, 0.11, -0.102, 0.075, 0),
+      box(0.115, 0.06, 0.27, -0.102, 0.03, 0.045),
     ]),
     shoeR: bucket([
-      box(0.105, 0.13, 0.11, 0.085, 0.075, 0),
-      box(0.115, 0.06, 0.27, 0.085, 0.03, 0.045),
+      box(0.105, 0.13, 0.11, 0.102, 0.075, 0),
+      box(0.115, 0.06, 0.27, 0.102, 0.03, 0.045),
     ]),
     hair: bucket(hairParts),
   };

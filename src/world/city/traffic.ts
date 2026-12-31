@@ -252,14 +252,15 @@ function truck(): THREE.BufferGeometry {
       // panel lines along the bed sides, and the tailgate split
       pair(0.965, 1.02, -1.10, 0.02, 0.04, 3.10),
       new THREE.BoxGeometry(0.03, 0.56, 0.04).translate(0, 1.16, -2.74),
-      // mudguards over the rear wheels
+      // mudguards over both axles, so a wheel is not a black disc stuck on
       pair(0.99, 0.84, -1.45, 0.08, 0.16, 1.30),
+      pair(0.92, 0.86, 1.65, 0.08, 0.14, 1.24),
     ],
     false,
   ) ?? new THREE.BoxGeometry(1.74, 0.96, 0.30);
 
   const wheelGeo = wheels(0.86, 1.65, -1.45, 0.40);
-  const caps = hubcaps(0.87, 1.65, -1.45, 0.22);
+  const caps = hubcaps(0.87, 1.65, -1.45, 0.27);
   const front = mergeGeometries([pair(0.66, 0.86, 2.52, 0.30, 0.16, 0.06)], false) ?? pair(0.66, 0.86, 2.52, 0.30, 0.16, 0.06);
   const rear = mergeGeometries([pair(0.80, 1.02, -2.74, 0.16, 0.26, 0.05)], false) ?? pair(0.80, 1.02, -2.74, 0.16, 0.26, 0.05);
   const chrome = mergeGeometries(
