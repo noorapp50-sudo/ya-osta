@@ -142,6 +142,13 @@ export function figure(): Figure {
     // headband from the pavement
     sphere(0.107, 0, 1.678, -0.012, 1.02, 0.62, 1.02),
     box(0.16, 0.05, 0.10, 0, 1.655, -0.055),
+    // a face: two eyes, brows over them and a mouth line. Without them the
+    // walkers read as dolls at close range
+    box(0.028, 0.020, 0.014, -0.038, 1.628, 0.094),
+    box(0.028, 0.020, 0.014, 0.038, 1.628, 0.094),
+    box(0.040, 0.011, 0.012, -0.038, 1.652, 0.092),
+    box(0.040, 0.011, 0.012, 0.038, 1.652, 0.092),
+    box(0.052, 0.011, 0.012, 0, 1.562, 0.096),
   ];
   return {
     skin: bucket(skinParts),
