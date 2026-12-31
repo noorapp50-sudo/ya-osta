@@ -110,10 +110,10 @@ export function figure(): Figure {
   const shirtParts: THREE.BufferGeometry[] = [
     // chest wider than the waist, and not a slab: a twelve-sided taper with
     // depth, so it is not a board from behind either
-    cyl(0.186, 0.148, 0.44, 12).scale(1, 1, 0.8).translate(0, 1.28, 0),
+    cyl(0.198, 0.15, 0.44, 12).scale(1, 1, 0.82).translate(0, 1.26, 0),
     // the shoulder line is a dome that falls away toward the arms, not a
-    // horizontal bar: a flat cap on top read as a coat hanger
-    sphere(0.186, 0, 1.47, 0, 1, 0.46, 0.82),
+    // horizontal bar, and it stops short of the neck so the neck reads
+    sphere(0.196, 0, 1.45, 0, 1, 0.40, 0.84),
     // deltoid caps where the sleeve meets the body, so there is no gap at the
     // armpit and the slope from neck to arm is continuous
     sphere(0.078, -0.158, 1.45, 0, 1.05, 1.0, 0.92),
@@ -125,20 +125,23 @@ export function figure(): Figure {
   // thigh and calf, so the leg has a knee; each leg is its own geometry and
   // swings about the hip instead of sliding along with the whole body
   const thighParts = (sx: number): THREE.BufferGeometry[] => [
-    cyl(0.1, 0.08, 0.43, 10).translate(sx * 0.085, 0.725, 0),
+    // trousers are not tubes: a tapered block reads as a thigh in cloth
+    box(0.17, 0.43, 0.18, sx * 0.088, 0.725, 0),
+    box(0.145, 0.1, 0.155, sx * 0.088, 0.535, 0),
   ];
   const calfParts = (sx: number): THREE.BufferGeometry[] => [
     // the knee joint sits on the bend pivot: a rounded cap as wide as the
     // thigh above it, so the calf reads as the same leg, not a second box
-    sphere(0.079, sx * 0.085, 0.52, 0, 1, 0.92, 1),
-    cyl(0.077, 0.056, 0.42, 8).translate(sx * 0.085, 0.31, 0),
+    sphere(0.082, sx * 0.088, 0.52, 0, 1, 0.9, 1),
+    box(0.135, 0.42, 0.15, sx * 0.088, 0.31, 0),
+    box(0.115, 0.12, 0.13, sx * 0.088, 0.15, 0.005),
   ];
   const hairParts: THREE.BufferGeometry[] = [
-    sphere(0.104, 0, 1.664, -0.008, 1, 0.70, 1.0),
-    box(0.022, 0.02, 0.014, -0.042, 1.632, 0.099),
-    box(0.022, 0.02, 0.014, 0.042, 1.632, 0.099),
-    box(0.048, 0.012, 0.012, -0.042, 1.658, 0.098),
-    box(0.048, 0.012, 0.012, 0.042, 1.658, 0.098),
+    // a cap over the crown and the back of the head, cut above the brow: the
+    // old geometry put four small boxes across the face, which read as a black
+    // headband from the pavement
+    sphere(0.107, 0, 1.678, -0.012, 1.02, 0.62, 1.02),
+    box(0.16, 0.05, 0.10, 0, 1.655, -0.055),
   ];
   return {
     skin: bucket(skinParts),
