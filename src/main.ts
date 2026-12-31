@@ -236,7 +236,9 @@ function loadTaxiModel(taxi: TaxiVisual): void {
       model.position.y = -0.64;
       // the modelled body reads as a limousine beside the physics box: pull the
       // rear in and drop the roof line a touch so it sits like a 90s saloon
-      model.scale.set(1, 0.97, 0.93);
+      // the taxi read small against the carriageway: 8% up on the plan, with
+      // the same slight squash that fixed the limousine proportions
+      model.scale.set(1.08, 1.05, 1.0);
       taxi.shell.add(model);
       (window as unknown as { __TAXIMODEL__: unknown }).__TAXIMODEL__ = model;
     },
