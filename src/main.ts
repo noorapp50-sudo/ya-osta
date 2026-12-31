@@ -172,10 +172,12 @@ function loadTaxiModel(taxi: TaxiVisual): void {
               // turning the whole greenhouse into a white specular sheet.
               std.transparent = true;
               std.opacity = 0.55;
-              std.roughness = 0.75;
-              std.metalness = 0.0;
-              std.color.setHex(0x1b2429);
-              std.envMapIntensity = 0.2;
+              // a little gloss and a real reflection: the screen used to read
+              // as a flat black panel because it had no specular at all
+              std.roughness = 0.22;
+              std.metalness = 0.12;
+              std.color.setHex(0x1e2a31);
+              std.envMapIntensity = 0.7;
               std.side = THREE.DoubleSide;
               std.depthWrite = false;
             }
