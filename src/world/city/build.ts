@@ -115,10 +115,15 @@ function facadeTexture(windows: number, floors: number, base: string, lit: strin
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.fillRect(0, f * ch, size, 3);
     for (let i = 0; i < windows; i++) {
-      const x = i * cw + cw * 0.16;
-      const y = f * ch + ch * 0.18;
-      const w = cw * 0.68;
-      const h = ch * 0.58;
+      // no two openings are exactly the same: a hand-built block has windows a
+      // few centimetres off, some wider, some lower, and the odd blank patch
+      if (Math.random() < 0.06) continue;
+      const jx = (Math.random() - 0.5) * cw * 0.09;
+      const jy = (Math.random() - 0.5) * ch * 0.08;
+      const x = i * cw + cw * 0.16 + jx;
+      const y = f * ch + ch * 0.18 + jy;
+      const w = cw * (0.6 + Math.random() * 0.16);
+      const h = ch * (0.5 + Math.random() * 0.16);
 
       // reveal / frame, with a dark outline that holds up at distance
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
